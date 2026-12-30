@@ -1,6 +1,6 @@
 /**
  * **What may be drawn from a document that others wrote** (`packages/components/rich-text-editor/src/live/markup-check.ts`). Each way in has its row, and its CONTROL draws the same
- * answer with no check and shows what would have been: in a jsdom whose scripts run. That a pasted picture's `onerror` does not run before the check is an engine's to
+ * answer with no check and shows what would have been: in a jsdom whose scripts run. That a pasted image's `onerror` does not run before the check is an engine's to
  * say, and has its row in the browser suite with the element that pastes.
  */
 import { registerHooks } from 'node:module';

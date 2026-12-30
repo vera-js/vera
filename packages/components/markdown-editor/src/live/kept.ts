@@ -21,7 +21,7 @@ const opens = (written: string): boolean => {
 
 export const kept = (data: DataTransfer, parse: (text: string) => Tree): string | null => {
   const html = data.getData('text/html');
-  /** Read in a document that runs and loads nothing, whose own method is asked: a picture may have the name. On any element, the body too, since a clipboard may write a copy anew; never a form, whose fields stand in for what is asked of it. */
+  /** Read in a document that runs and loads nothing, whose own method is asked: an image may have the name. On any element, the body too, since a clipboard may write a copy anew; never a form, whose fields stand in for what is asked of it. */
   const markdown = html.includes(KEPT) ? window.Document.prototype.querySelector.call(new DOMParser().parseFromString(html, 'text/html'), `[${KEPT}]:not(form)`)?.getAttribute(KEPT) : null;
   if (!markdown) return null;
   let isSeen = true;

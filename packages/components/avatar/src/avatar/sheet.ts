@@ -7,10 +7,10 @@
  *   the host. Every selector is zero specificity, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight;
  *   `data-vera-look="none"` on the host drops all of it, on one node drops that node's.
  * - **`scale` and `shape` are read here, from the host's attributes**: no script runs when they change.
- * - **A failed picture is transparent, never removed or hidden**: it keeps its box and its `alt`, so it goes on naming
+ * - **A failed image is transparent, never removed or hidden**: it keeps its box and its `alt`, so it goes on naming
  *   the avatar, and one with `loading="lazy"` still loads when its `src` is mended (an engine never loads a lazy
- *   picture that has no box).
- * - **`aspect-ratio: 1` on the picture** keeps it square under a page's `img { height: auto }`, which beats this sheet.
+ *   image that has no box).
+ * - **`aspect-ratio: 1` on the image** keeps it square under a page's `img { height: auto }`, which beats this sheet.
  * - **The hue is a rule per hue, not an inline style**: a strict CSP refuses a `style` attribute.
  * - **The status is told by shape as well as by color**: a disc, a crescent, a bar across, a ring.
  */
@@ -25,7 +25,7 @@ const HOST = '[data-vera-avatar-host]:not([data-vera-look="none"])';
 const host = (more = ''): string => `:where(${HOST}${more})`;
 /** The three things in it, unless the host or that node opted out. */
 const inside = (node: string): string => `:where(${HOST} ${node}:not([data-vera-look="none"]))`;
-const picture = (state = ''): string => inside(`img[data-vera-avatar${state}]`);
+const image = (state = ''): string => inside(`img[data-vera-avatar${state}]`);
 const fallback = (hue = ''): string => inside(`[data-vera-avatar-fallback${hue}]`);
 const status = (kind = ''): string => inside(`> [data-vera-part="status"]${kind}`);
 
@@ -46,9 +46,9 @@ export const LOOK =
   `${host('[shape="square"]')}{--_vera-avatar-radius:0}` +
   `${inside(`img[data-vera-avatar]${SHOWN}`)}{display:block;box-sizing:border-box;inline-size:${SIZE};block-size:${SIZE};max-inline-size:none;aspect-ratio:1;` +
   `object-fit:cover;overflow:hidden;${CORNER}}` +
-  `${picture('="loading"')}{background:${HOVER}}` +
-  `${picture('="failed"')}{opacity:0}` +
-  /** A click lands on what is under it, so a link around the picture stays a link when the picture fails. */
+  `${image('="loading"')}{background:${HOVER}}` +
+  `${image('="failed"')}{opacity:0}` +
+  /** A click lands on what is under it, so a link around the image stays a link when the image fails. */
   `${fallback()}{position:absolute;inset:0;display:grid;place-items:center;box-sizing:border-box;overflow:hidden;pointer-events:none;` +
   `${CORNER};font-size:calc(${SIZE}*.4);font-weight:600;line-height:1;white-space:nowrap;text-transform:uppercase;` +
   `-webkit-user-select:none;user-select:none;background:var(--vera-avatar-bg,${HOVER});color:var(--vera-avatar-fg,${FG_MUTED})}` +

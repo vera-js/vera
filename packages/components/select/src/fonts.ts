@@ -81,7 +81,7 @@ const whenSeen = (win: Window & typeof globalThis, draw: (node: HTMLElement) => 
 };
 
 /**
- * The options with a preview each. One that has an `iconAfter` keeps it: a picture of the name, or your own.
+ * The options with a preview each. One that has an `iconAfter` keeps it: an image of the name, or your own.
  *
  * @example select.options = fontOptions(select.options)
  */

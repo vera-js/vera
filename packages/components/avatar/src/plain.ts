@@ -1,12 +1,12 @@
 /**
- * **The `./plain` entry: your own `<img>` in `<span data-vera-avatar>`, with initials where there is no picture or it fails, no element of ours and no core.** The look is
- * `avatar.css`, which the page links. The script writes the picture's state on it and adds one part, the fallback, only while there is no picture to show. Importing this
+ * **The `./plain` entry: your own `<img>` in `<span data-vera-avatar>`, with initials where there is no image or it fails, no element of ours and no core.** The look is
+ * `avatar.css`, which the page links. The script writes the image's state on it and adds one part, the fallback, only while there is no image to show. Importing this
  * serves the document (its one side effect); `adopt(root)` a shadow root. One that is added later is heard by the start of an animation of nothing, a frame after it is in the page.
  */
 import { adoptRules, listenIn } from '@verajs/components-utils';
 import { watchAvatars } from './avatar/checks.js';
 import { hueOf, initialsOf } from './avatar/initials.js';
-import { following, PLAIN, namingOf } from './avatar/picture.js';
+import { following, PLAIN, namingOf } from './avatar/image.js';
 import type { Fallback } from './types.js';
 
 /** On a root: it is listened to. On an avatar: it is served. Either by whichever copy of this file came first. */

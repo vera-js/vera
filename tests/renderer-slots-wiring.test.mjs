@@ -2,7 +2,7 @@
  * **The two ways to get light-DOM slot wiring wrong, both of which were silent.**
  *
  * A `<slot>` in a LIGHT render needs `@verajs/renderer/slots` wired, and wired BEFORE anything
- * renders. Miss either and the picture is identical and baffling: the slot shows its fallback while
+ * renders. Miss either and the image is identical and baffling: the slot shows its fallback while
  * any content the host was given for it sits beside the component as stray markup, with nothing
  * said. The conditional phrasing is load-bearing — a component that consumes its own children and
  * also declares slots (`@vera-components/select`'s select) warns with nothing stray on the page at all, and the

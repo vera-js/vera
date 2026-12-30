@@ -23,7 +23,7 @@ const VALUES = {
   refused: { stays: [], goes: ['', 'x()', '/x'] },
   any: { stays: ['', 'x', SCRIPT, 'data:text/html,x'], goes: [] },
   address: { stays: ['', '/x', '#x', 'https://a.b/', 'mailto:a@b.c', 'tel:1'], goes: [SCRIPT, PIXEL, 'data:text/html,x', 'blob:https://a.b/x', 'file:///x'] },
-  picture: { stays: ['/x.png', 'https://a.b/x.png'], goes: [SCRIPT, 'data:text/html,x'] },
+  image: { stays: ['/x.png', 'https://a.b/x.png'], goes: [SCRIPT, 'data:text/html,x'] },
   candidates: { stays: ['/x.png', '/x.png 1x, /y.png 2x', `${PIXEL} 1x, /y.png 2x`], goes: [SCRIPT, `/x.png 1x, ${SCRIPT} 2x`, 'data:text/html,x 1x'] },
   addresses: { stays: ['/x', '/x https://a.b/y'], goes: [SCRIPT, `/x ${SCRIPT}`, PIXEL] },
   style: { stays: ['color: red', 'background: url(/x.png)'], goes: [`background: url(${SCRIPT})`] },
@@ -34,7 +34,7 @@ const VALUES = {
 const NAMES = {
   refused: ['on*', 'srcdoc'],
   address: ['href', 'action', 'formaction', 'cite', 'data', 'longdesc', 'manifest', 'xlink:href'],
-  picture: ['src', 'poster', 'background'],
+  image: ['src', 'poster', 'background'],
   candidates: ['srcset', 'imagesrcset'],
   addresses: ['ping'],
   style: ['style'],
@@ -78,23 +78,23 @@ test('a handler is refused by any name that begins with on', () => {
 
 test('a script\'s address is seen as the engine reads it, in every name that holds one', () => {
   const spelled = ['JavaScript:go()', 'java\tscript:go()', 'java\nscript:go()', ' javascript:go()', '\u0001javascript:go()'];
-  for (const name of [...NAMES.address, ...NAMES.picture, ...NAMES.addresses, ...NAMES.candidates, 'data-href', 'id'])
+  for (const name of [...NAMES.address, ...NAMES.image, ...NAMES.addresses, ...NAMES.candidates, 'data-href', 'id'])
     for (const each of spelled) {
       /** Words are cut at a tab and a new line, so a word cut there is no script's address: neither is it to the engine. */
       if (/[\t\n]/.test(each) && (name === 'ping' || name.endsWith('srcset'))) continue;
       assert.equal(isKeepable('a', name, each), false, `${name}=${JSON.stringify(each)}`);
     }
-  for (const name of [...NAMES.address, ...NAMES.picture, 'data-href']) assert.equal(isKeepable('a', name, '/javascript:'), true, `CONTROL: a path in ${name}`);
+  for (const name of [...NAMES.address, ...NAMES.image, 'data-href']) assert.equal(isKeepable('a', name, '/javascript:'), true, `CONTROL: a path in ${name}`);
   assert.equal(isKeepable('p', 'title', 'javascript: the good parts'), true, 'a name that holds prose');
 });
 
-test('a document in an address is refused under a name nobody knows, and a picture is not', () => {
+test('a document in an address is refused under a name nobody knows, and an image is not', () => {
   for (const type of ['text/html', 'TEXT/HTML', ' text/html', 'application/xhtml+xml', 'text/xml', 'application/xml'])
     for (const rest of [',x', ';base64,eA==', ';charset=utf-8,x']) assert.equal(isKeepable('div', 'data-src', `data:${type}${rest}`), false, type + rest);
   for (const type of ['image/svg+xml', 'image/png', 'text/plain', 'application/json']) assert.equal(isKeepable('div', 'data-src', `data:${type},x`), true, `CONTROL: ${type}`);
 });
 
-test('a picture may be written in the address of an img, a poster and a background, and in no other src', () => {
+test('an image may be written in the address of an img, a poster and a background, and in no other src', () => {
   for (const [tag, name] of [['img', 'src'], ['video', 'poster'], ['table', 'background']]) assert.equal(isKeepable(tag, name, PIXEL), true, `${tag} ${name}`);
   for (const [tag, name] of [['audio', 'src'], ['a', 'href']]) assert.equal(isKeepable(tag, name, PIXEL), false, `${tag} ${name}`);
   assert.equal(isKeepable('img', 'src', 'data:text/html,x'), false);

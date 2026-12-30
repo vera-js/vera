@@ -81,14 +81,14 @@ editor.plugins = [
 ```
 
 - It takes pasted files. Add `accepts-files` to the element to take dropped ones too. For a file field of your own, call `uploadFiles(editor, input.files)` from the same import.
-- While a file is on its way, its place in the text says so, and people write on. Then an image becomes a picture and any other file a link.
+- While a file is on its way, its place in the text says so, and people write on. Then an image becomes an image and any other file a link.
 - A file that fails says so, with a button to try again and one to give up.
 - `takes: (file) => file.type.startsWith('image/')` takes only images. For a progress bar, call `onprogress` with a number from 0 to 1. It comes beside `signal`.
 - A file on its way is not in the textarea's value. Before you save, `uploadsOf(editor)` lists those that are missing. `uploadschange` comes when that changes.
 
 To handle files yourself, listen for `beforefiles`. The files are in `detail.files`, and their place is in `detail.at`. Call `preventDefault()`, and then `insert(text, at)` with the Markdown to add.
 
-## Show pictures in the text
+## Show images in the text
 
 ```js
 import { pictures } from '@vera-components/markdown-editor/pictures';
@@ -96,10 +96,10 @@ import { pictures } from '@vera-components/markdown-editor/pictures';
 editor.plugins = [pictures({ address: (written) => new URL(written, 'https://my.site/posts/').href })];
 ```
 
-- A picture is drawn in place of its Markdown. With the cursor in it, the Markdown shows too. A press selects it, and Backspace deletes it.
+- An image is drawn in place of its Markdown. With the cursor in it, the Markdown shows too. A press selects it, and Backspace deletes it.
 - `address` gets the address in the text and returns the one to load. Return `null` to load none. Leave `address` out to load each as it is written.
-- If `address` throws, that one picture stays text, and the console shows the error. `new URL` throws while someone types `http://`.
-- A picture from another site tells that site that someone opened the text. If people write texts for each other, return `null` for those.
+- If `address` throws, that one image stays text, and the console shows the error. `new URL` throws while someone types `http://`.
+- An image from another site tells that site that someone opened the text. If people write texts for each other, return `null` for those.
 
 ## Edit a table's rows and columns
 

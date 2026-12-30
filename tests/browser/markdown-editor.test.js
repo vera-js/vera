@@ -442,13 +442,13 @@ it('richPaste: formatting becomes Markdown, in one undo step, and runs nothing; 
   select(view, 0);
   paste('<p>plain *words*</p>', 'plain *words*');
   expect(field.value.startsWith('plain *words*'), `${ON}: CONTROL, ${field.value}`).to.equal(true);
-  /** As long as a picture of the page's own needs to fail. */
+  /** As long as an image of the page's own needs to fail. */
   await new Promise((resolve) => Object.assign(new Image(), { onerror: resolve, src: 'x' }));
   expect(window.pastedRan, ON).to.equal(false);
   delete window.pastedRan;
 });
 
-it('richPaste keeps every word, whatever the fields and pictures of the page are called: a field stands in for the form\'s own property', async () => {
+it('richPaste keeps every word, whatever the fields and images of the page are called: a field stands in for the form\'s own property', async () => {
   const { richPaste } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-paste.js');
   const { view, field } = await place('', '', '', (host) => (host.plugins = [richPaste()]));
   const paste = (html) => {
@@ -464,7 +464,7 @@ it('richPaste keeps every word, whatever the fields and pictures of the page are
   };
   for (const names of [['given'], ['childNodes', 'childNodes'], ['childNodes'], ['tagName'], ['getAttribute'], ['closest']])
     expect(paste(`<p>a <b>b</b></p><form>${names.map((name) => `<input name="${name}">`).join('')}<p>inside</p></form><p>after</p>`), `${ON}: ${names}`).to.equal('a **b**\n\ninside\n\nafter');
-  expect(paste('<p>a <b>b</b></p><img name="body"><p>after</p>'), `${ON}: a picture named body`).to.equal('a **b**\n\nafter');
+  expect(paste('<p>a <b>b</b></p><img name="body"><p>after</p>'), `${ON}: an image named body`).to.equal('a **b**\n\nafter');
 });
 
 it('a dropped file is kept from opening only with accepts-files, taken or not (CONTROL: without it the drag is not refused)', async () => {
@@ -488,12 +488,12 @@ it('a dropped file is kept from opening only with accepts-files, taken or not (C
   }
 });
 
-it('./pictures: a picture is drawn in its line at its size, a press selects its text and Backspace takes it out; one that cannot be loaded is its text', async () => {
+it('./pictures: an image is drawn in its line at its size, a press selects its text and Backspace takes it out; one that cannot be loaded is its text', async () => {
   const { pictures } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-pictures.js');
-  const PICTURE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='90'%3E%3C/svg%3E";
+  const IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='90'%3E%3C/svg%3E";
   const text = 'one ![b](/c) two\n\nsee ![](/gone)\n\nlast';
   const { host, field, view } = await place(text, '', '', (made) => {
-    made.plugins = [pictures({ address: (written) => (written === '/c' ? PICTURE : 'data:image/png,no') })];
+    made.plugins = [pictures({ address: (written) => (written === '/c' ? IMAGE : 'data:image/png,no') })];
   });
   select(view, text.length);
   const drawn = () => [...host.querySelectorAll('[data-vera-part="picture"]')];

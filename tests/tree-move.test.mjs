@@ -709,7 +709,7 @@ test('data-vera-dragging is on each item a drag took up, in a task after its sta
   click('src', { ctrlKey: true });
   click('readme', { ctrlKey: true });
   fire('readme', 'dragstart');
-  assert.deepEqual(rows(), [], 'not in the picture the engine takes');
+  assert.deepEqual(rows(), [], 'not in the image the engine takes');
   await task();
   assert.deepEqual(rows(), ['src', 'readme'], 'lib is inside src');
   fire('readme', 'dragend');

@@ -4,10 +4,10 @@
  */
 const files = new Map(
   [
-    ['Pictures/'],
-    ['Pictures/Summer/'],
-    ['Pictures/beach.jpg', 2_400_000, '2026-07-02'],
-    ['Pictures/Summer/sunset.jpg', 3_100_000, '2026-08-14'],
+    ['Images/'],
+    ['Images/Summer/'],
+    ['Images/beach.jpg', 2_400_000, '2026-07-02'],
+    ['Images/Summer/sunset.jpg', 3_100_000, '2026-08-14'],
     ['Notes/'],
     ['Notes/ideas 2.md', 1_200, '2026-10-01'],
     ['Notes/ideas 10.md', 900, '2026-11-20'],

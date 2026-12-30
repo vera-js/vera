@@ -71,7 +71,7 @@ be canceled, then `listboxselect` follows; both bubble, with `{ items, reason }`
 toggles one, Shift with a press is the range, and a press on the empty space of the list chooses none. The keys are those of `multiple`: arrows choose nothing and Space toggles.
 Touch has no Ctrl, so there it chooses one at a time: use `multiple` where several must be chosen by touch.
 
-**`layout="grid"`** stands the options in lines of as many as fit, for pictures. Left and Right go to the option before and after, on from line to line (right to left they swap), and
+**`layout="grid"`** stands the options in lines of as many as fit, for images. Left and Right go to the option before and after, on from line to line (right to left they swap), and
 Up and Down to the nearest of the line above or below, by where they are drawn: your own CSS for the list is followed too. A range runs in the order of the document. It is still a listbox: a
 screen reader hears no rows or columns. No screen reader was tried.
 

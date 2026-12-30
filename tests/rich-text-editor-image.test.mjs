@@ -1,5 +1,5 @@
 /**
- * **Images, in jsdom, from source**: a figure read and written back as it was, a bare picture read as a figure, an address that could run
+ * **Images, in jsdom, from source**: a figure read and written back as it was, a bare image read as a figure, an address that could run
  * never drawn, `image` and `image-alt` with one undo each, and a pasted image file handed to the page's upload. Layout, drops and the picker
  * are the browser's and the page's.
  */
@@ -57,7 +57,7 @@ const FIGURE = '<figure><img src="https://a.b/cat.png" alt="A cat asleep"><figca
 /** Something changed elsewhere, so the value is written: a figure read in comes out as it went in. */
 const touch = ({ view }) => view.dispatch(view.state.tr.insertText('!', 2));
 
-test('a figure is read and written back as it was; a bare picture is a figure to the editor, and bare in the value until it has a caption', () => {
+test('a figure is read and written back as it was; a bare image is a figure to the editor, and bare in the value until it has a caption', () => {
   /** With an end tag of nothing: a text with one is written by the editor alone, and not in the page's characters. */
   const one = make(`<p>a</p>${FIGURE}</x>`);
   touch(one);
@@ -75,7 +75,7 @@ test('a figure is read and written back as it was; a bare picture is a figure to
   bare.done();
 });
 
-test('a picture whose address could run is never drawn: the text stays in the textarea', () => {
+test('an image whose address could run is never drawn: the text stays in the textarea', () => {
   let kept = null;
   try {
     make('<p>a</p><img src="javascript:alert(1)">').done();
@@ -85,7 +85,7 @@ test('a picture whose address could run is never drawn: the text stays in the te
   assert.ok(isKept(kept), 'the textarea is kept, as for any element the editor would lose');
   const control = make('<p>a</p><img src="/pictures/ok.png">');
   touch(control);
-  assert.match(control.field.value, /<img src="\/pictures\/ok\.png">/, 'CONTROL: a relative address is a picture, and one with no alt gains none');
+  assert.match(control.field.value, /<img src="\/pictures\/ok\.png">/, 'CONTROL: a relative address is an image, and one with no alt gains none');
   assert.equal(control.view.state.doc.child(1).type.name, 'figure', 'CONTROL');
   control.done();
 });
@@ -110,7 +110,7 @@ test('image puts a figure after the caret\'s block, or in the place of an empty 
   empty.done();
 });
 
-test('image takes only an address a picture may load from', () => {
+test('image takes only an address an image may load from', () => {
   const { live, field, caretAfter, done } = make('<p>one</p>');
   caretAfter('one');
   for (const address of ['javascript:alert(1)', 'mailto:a@b.c', 'data:text/html,x', ''])
@@ -146,7 +146,7 @@ test('an image file pasted goes to the page\'s upload, and the address it answer
     },
   });
   caretAfter('one');
-  assert.equal(pasted(view, [text]), false, 'CONTROL: a file that is no picture is not taken');
+  assert.equal(pasted(view, [text]), false, 'CONTROL: a file that is no image is not taken');
   assert.equal(pasted(view, [file]), true);
   assert.deepEqual(sent, ['cat.png']);
   assert.equal(field.value, '<p>one</p>', 'nothing until the page answers');

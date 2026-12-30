@@ -62,8 +62,8 @@ export const isSafeAddress = (value: string): boolean => {
   }
 };
 
-/** Whether an address is a picture written in the address itself: it runs nothing where a picture is drawn, an SVG's script among it. */
-export const isPictureData = (value: string): boolean => /^ *data:image\//i.test(value);
+/** Whether an address is an image written in the address itself: it runs nothing where an image is drawn, an SVG's script among it. */
+export const isImageData = (value: string): boolean => /^ *data:image\//i.test(value);
 
 /** A value that takes an address, written out or by a function of its own. */
 export const LOADS = /(?:url|src|image|image-set|cross-fade|element|paint)\s*\(/i;
@@ -129,8 +129,8 @@ export const markupCheck = (elements: readonly MarkupElement[] = []): MarkupChec
         /** Not written by the one who draws. */
         if (value === null || value === undefined) continue;
         if (!isPlain(value)) return __DEV__ ? `${name} of <${tag}> is not text` : '';
-        /** A picture in its own address: from the page's text alone, by a `validate` that let it through. */
-        if (tag === 'img' && name === 'src' && isPictureData(String(value)) && passed(String(value))) continue;
+        /** An image in its own address: from the page's text alone, by a `validate` that let it through. */
+        if (tag === 'img' && name === 'src' && isImageData(String(value)) && passed(String(value))) continue;
         if (name === 'style' ? !isStyle(String(value), passed) : !takes(tag, name, String(value))) return __DEV__ ? `${name}=${JSON.stringify(String(value))} of <${tag}> is not allowed` : '';
       }
     }

@@ -1,6 +1,6 @@
 /**
- * **A turned picture in the three engines**: the pixels `toFile` makes on each quarter, the picture as it is seen in its box and in the
- * preview, and a drag of the frame over it. The picture has a color in each corner, so a wrong turn, or one the other way, is another color.
+ * **A turned image in the three engines**: the pixels `toFile` makes on each quarter, the image as it is seen in its box and in the
+ * preview, and a drag of the frame over it. The image has a color in each corner, so a wrong turn, or one the other way, is another color.
  */
 import { expect } from '@esm-bundle/chai';
 import { resetMouse, sendMouse } from '@web/test-runner-commands';
@@ -12,7 +12,7 @@ import { until } from './until.js';
 const SIDES = ['left', 'top', 'width', 'height'];
 const COLORS = { red: [255, 0, 0], lime: [0, 255, 0], blue: [0, 0, 255], yellow: [255, 255, 0] };
 /** 40 by 20, or as many times that: red and lime above, blue and yellow below. */
-const picture = (times) => {
+const image = (times) => {
   const canvas = document.createElement('canvas');
   canvas.width = 40 * times;
   canvas.height = 20 * times;
@@ -30,12 +30,12 @@ let host;
 const part = (name) => host.querySelector(`[data-vera-part="${name}"]`);
 const values = () => SIDES.map((side) => Number(part(side).value));
 const place = async (turn = 0, crop = [0, 0, 100, 100], more = '', times = 1) => {
-  const src = picture(times);
+  const src = image(times);
   box.innerHTML = `<vera-image-cropper><div data-vera-part="picture"><img src="${src}" alt="" draggable="false"></div>
     ${SIDES.map((side, i) => `<input type="number" step="any" data-vera-part="${side}" value="${crop[i]}">`).join('')}
     <input type="number" data-vera-part="turn" value="${turn}"><button type="button" data-vera-part="turn-left" hidden>L</button><button type="button" data-vera-part="turn-right" hidden>R</button>${more.replace('SRC', src)}</vera-image-cropper>`;
   host = box.querySelector('vera-image-cropper');
-  await until(() => part('frame') !== null && !['', 'auto'].includes(host.style.getPropertyValue('--vera-image-cropper-ratio')), 'the picture', 4000);
+  await until(() => part('frame') !== null && !['', 'auto'].includes(host.style.getPropertyValue('--vera-image-cropper-ratio')), 'the image', 4000);
 };
 /** A file's size, and the names of the colors in its four corners, or the numbers where one is none of them. */
 const read = async (file) => {
@@ -70,7 +70,7 @@ afterEach(async () => {
   box.remove();
 });
 
-it('toFile makes each quarter as it is seen, to its corner pixels (CONTROL: the four are four pictures)', async () => {
+it('toFile makes each quarter as it is seen, to its corner pixels (CONTROL: the four are four images)', async () => {
   await place();
   for (const turn of [0, 90, 180, 270]) {
     expect(await read(await toFile(host)), `${ON}: ${turn}`).to.deep.equal(TURNED[turn]);
@@ -80,28 +80,28 @@ it('toFile makes each quarter as it is seen, to its corner pixels (CONTROL: the 
   expect(new Set(Object.values(TURNED).map(String)).size, 'CONTROL').to.equal(4);
 });
 
-it('a crop keeps its part of the picture through every turn: the yellow corner stays yellow, at its own size', async () => {
+it('a crop keeps its part of the image through every turn: the yellow corner stays yellow, at its own size', async () => {
   await place(0, [50, 50, 50, 50]);
   for (const [w, h] of [[20, 10], [10, 20], [20, 10], [10, 20]]) {
     expect(await read(await toFile(host)), `${ON}: ${part('turn').value}`).to.deep.equal([w, h, 'yellow', 'yellow', 'yellow', 'yellow']);
     part('turn-left').click();
   }
   await place(90, [50, 50, 50, 50]);
-  expect((await read(await toFile(host)))[2], 'CONTROL: the same numbers, served with a turn, are of the turned picture').to.equal('lime');
+  expect((await read(await toFile(host)))[2], 'CONTROL: the same numbers, served with a turn, are of the turned image').to.equal('lime');
 });
 
-it('on its side the box has the shape that is seen, the picture fills it, and the frame lies where the numbers say, also when it is narrow', async () => {
+it('on its side the box has the shape that is seen, the image fills it, and the frame lies where the numbers say, also when it is narrow', async () => {
   await place(0, [0, 0, 50, 25]);
   const size = (node) => node.getBoundingClientRect();
-  near(size(part('picture')).width, 40, 'CONTROL: upright');
+  near(size(part('image')).width, 40, 'CONTROL: upright');
   part('turn-right').click();
   /** No narrower: the frame is a quarter of it, and has a border of 2 pixels at each side. */
   for (const limit of ['', '16px']) {
-    part('picture').style.maxInlineSize = limit;
-    const [all, img, frame] = [part('picture'), part('picture').querySelector('img'), part('frame')].map(size);
+    part('image').style.maxInlineSize = limit;
+    const [all, img, frame] = [part('image'), part('image').querySelector('img'), part('frame')].map(size);
     near(all.width, limit === '' ? 20 : 16, 'the width');
     near(all.height, 2 * all.width, 'the height');
-    for (const side of ['left', 'top', 'width', 'height']) near(img[side], all[side], `the picture's ${side}`);
+    for (const side of ['left', 'top', 'width', 'height']) near(img[side], all[side], `the image's ${side}`);
     /** The top left piece is at the top right. */
     near(frame.right, all.right, 'the frame at the right');
     near(frame.top, all.top, 'the frame at the top');
@@ -111,10 +111,10 @@ it('on its side the box has the shape that is seen, the picture fills it, and th
 
 it('the turn is clockwise on the page, as in the file', async () => {
   await place(90);
-  const { a, b, c, d } = new DOMMatrix(`rotate(${getComputedStyle(part('picture').querySelector('img')).rotate})`);
+  const { a, b, c, d } = new DOMMatrix(`rotate(${getComputedStyle(part('image').querySelector('img')).rotate})`);
   expect([a, b, c, d].map(Math.round).map((value) => value + 0), ON).to.deep.equal([0, 1, -1, 0]);
   part('turn-left').click();
-  expect(getComputedStyle(part('picture').querySelector('img')).rotate, 'CONTROL: upright has none').to.equal('none');
+  expect(getComputedStyle(part('image').querySelector('img')).rotate, 'CONTROL: upright has none').to.equal('none');
 });
 
 it('the preview shows the turned crop alone', async () => {
@@ -122,16 +122,16 @@ it('the preview shows the turned crop alone', async () => {
   const [out, img] = [part('preview'), part('preview').firstElementChild].map((node) => node.getBoundingClientRect());
   /** 10 by 10 pixels of 20 by 40, ten times as large. */
   near(out.height, 100, 'the shape of the crop');
-  near(img.width, 200, 'the whole turned picture across');
+  near(img.width, 200, 'the whole turned image across');
   near(img.height, 400, 'and down');
   near(out.left - img.left, 100, 'left');
   near(out.top - img.top, 100, 'top');
 });
 
-it('a drag over a turned picture goes with the pointer', async () => {
+it('a drag over a turned image goes with the pointer', async () => {
   await place(90, [0, 0, 50, 50], '', 10);
   const frame = part('frame').getBoundingClientRect();
-  const all = part('picture').getBoundingClientRect();
+  const all = part('image').getBoundingClientRect();
   const from = [Math.round(frame.left + frame.width / 2), Math.round(frame.top + frame.height / 2)];
   await sendMouse({ type: 'move', position: from });
   await sendMouse({ type: 'down' });

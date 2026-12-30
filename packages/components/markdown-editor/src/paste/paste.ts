@@ -12,7 +12,7 @@ import { placed } from '../markdown-editor/placed.js';
 import { spansOf } from '../markdown-editor/inline.js';
 import type { MarkdownPlugin } from '../types.js';
 
-/** Words of one look. `raw` is Markdown already: a picture, or a line break. */
+/** Words of one look. `raw` is Markdown already: an image, or a line break. */
 type Run = { text: string; marks: string; href: string; raw: boolean };
 type Block = {
   text: string;
@@ -46,7 +46,7 @@ const isTitle = (node: Element): boolean => {
   return !/\p{L}/u.test(rest.textContent ?? '');
 };
 const leftOut = (node: Element): boolean => isNoWords(node) && !isTitle(node);
-/** Mail and social sites draw an emoji as a picture named by it. */
+/** Mail and social sites draw an emoji as an image named by it. */
 const EMOJI = /^(?:[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u{e0020}-\u{e007f}]|\u200d|\ufe0f|[\d#*]\ufe0f?\u20e3)+$/u;
 
 /** The marks around a node's words: its tag's and its style's, which is all that Google Docs gives. A weight taken off is taken off. */

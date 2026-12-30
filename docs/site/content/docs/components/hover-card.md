@@ -17,7 +17,7 @@ Give your link `data-vera-hover-card` with the `id` of the card. Mark the card w
 
 - There is nothing else to connect. Links you add later work too.
 - `popover="manual"` hides the card until it is needed, even before the script runs.
-- The card can hold links and pictures. The pointer can move into it, and it stays open.
+- The card can hold links and images. The pointer can move into it, and it stays open.
 
 ## Use it for links only
 

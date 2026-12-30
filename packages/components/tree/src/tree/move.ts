@@ -3,7 +3,7 @@
  * order of its names, where a place between two items means nothing: a move is into a branch or to the top level, at the end, and what is there
  * already stays where it is. With `movable="between"` a drag also goes in front of an item or after it, and Alt with an arrow moves one place.
  *
- * The drag is the platform's own, so Escape and the picture under the pointer are the engine's. What is dragged is kept here and not
+ * The drag is the platform's own, so Escape and the image under the pointer are the engine's. What is dragged is kept here and not
  * read from the event: during a `dragover` most engines let no data be read, and WebKit loses a type of our own (Playwright's WebKit 27.2
  * on Windows). With nothing kept, a drag is not this tree's. The clipboard is never read or written: the two keys are heard, no more.
  */
@@ -284,7 +284,7 @@ export const serveMove = (wired: Wired): (() => void) => {
     if (item === null || (event.target !== item && !labelOf(item)?.contains(event.target as Node))) return;
     const items = outermost(wired, withSelected(item));
     dragged = items;
-    /** In a task of its own: the engine takes its picture of the row after this event, and what a page draws by the mark would be in it. */
+    /** In a task of its own: the engine takes its image of the row after this event, and what a page draws by the mark would be in it. */
     view.setTimeout(() => {
       if (dragged === items) for (const each of items) each.setAttribute(DRAGGING, '');
     });

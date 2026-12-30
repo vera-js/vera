@@ -42,7 +42,7 @@ export const listboxDemo = {
     {
       title: 'A grid: all four arrows',
       note: 'As many in a line as fit. Up and Down go by where the options are drawn, so make the window narrower and try again.',
-      markup: `<vera-listbox aria-label="Pictures" selection="extended" layout="grid"><ul>${['Beach', 'Sunset', 'Harbor', 'Forest', 'Lake', 'Market', 'Bridge', 'Garden', 'Roof'].map((name) => `<li>${name}</li>`).join('')}</ul></vera-listbox>`,
+      markup: `<vera-listbox aria-label="Images" selection="extended" layout="grid"><ul>${['Beach', 'Sunset', 'Harbor', 'Forest', 'Lake', 'Market', 'Bridge', 'Garden', 'Roof'].map((name) => `<li>${name}</li>`).join('')}</ul></vera-listbox>`,
     },
     { title: 'Disabled', markup: `<vera-listbox aria-label="Closed" disabled><ul>${box('Ann', ' checked')}${box('Ben')}</ul></vera-listbox>` },
     { title: 'Unstyled', markup: `<vera-listbox aria-label="Plain" data-vera-look="none"><ul>${box('Ann', ' checked')}${box('Ben')}</ul></vera-listbox>` },

@@ -1,7 +1,7 @@
 /**
  * **How the rich text editor writes its document**, in jsdom, from source: marks nested as the page had them, an element of the page's never doubled, a holder's
  * first words with no `<p>`, a name the platform's own `setAttribute` refuses, and the last lock on what may be written. The schema here is a plain one with a
- * place for what is the page's own, so the writer is read alone. That it is written in a document no window shows is the browser suite's too: a picture that
+ * place for what is the page's own, so the writer is read alone. That it is written in a document no window shows is the browser suite's too: an image that
  * loads and an element that is made are the engine's.
  */
 import { registerHooks } from 'node:module';

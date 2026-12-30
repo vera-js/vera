@@ -12,7 +12,7 @@ test('a move stops at the edges and keeps the size', () => {
   assert.deepEqual(drag(crop(10, 10, 50, 50), '', 99, 99, free), crop(50, 50, 50, 50));
 });
 
-test('a handle moves its own edges only, and stops at the least size and at the picture', () => {
+test('a handle moves its own edges only, and stops at the least size and at the image', () => {
   assert.deepEqual(drag(crop(20, 20, 40, 40), 'w', 10, 10, free), crop(30, 20, 30, 40));
   assert.deepEqual(drag(crop(20, 20, 40, 40), 'se', 100, 5, free), crop(20, 20, 80, 45));
   assert.deepEqual(drag(crop(20, 20, 40, 40), 'n', 0, 90, free), crop(20, 55, 40, 5));
@@ -38,7 +38,7 @@ test('whole pixels are inside the crop, and never none', () => {
   assert.deepEqual(pixels(crop(99.9, 99.9, 0.1, 0.1), 3, 3), { x: 2, y: 2, width: 1, height: 1 });
 });
 
-test('any drag stays in the picture, keeps the aspect and does not shrink past the least (seeded)', () => {
+test('any drag stays in the image, keeps the aspect and does not shrink past the least (seeded)', () => {
   let seed = 7;
   const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   let checked = 0;
@@ -57,12 +57,12 @@ test('any drag stays in the picture, keeps the aspect and does not shrink past t
   assert.equal(checked, 20000);
 });
 
-test('a zoom: about the middle, the shape kept, moved in at an edge, held at the least size and the whole picture', () => {
+test('a zoom: about the middle, the shape kept, moved in at an edge, held at the least size and the whole image', () => {
   assert.equal(zoomOf(crop(0, 0, 100, 100)), 1);
   assert.equal(zoomOf(crop(10, 10, 25, 50)), 2, 'by the longer side');
   assert.deepEqual(zoomTo(crop(25, 25, 50, 50), 4, free), crop(37.5, 37.5, 25, 25), 'about the middle');
   assert.deepEqual(zoomTo(crop(0, 0, 50, 20), 1, free), crop(0, 0, 100, 40), 'moved in, its shape kept');
-  assert.deepEqual(zoomTo(crop(25, 25, 50, 50), 0.5, free), crop(0, 0, 100, 100), 'no larger than the picture');
+  assert.deepEqual(zoomTo(crop(25, 25, 50, 50), 0.5, free), crop(0, 0, 100, 100), 'no larger than the image');
   assert.deepEqual(zoomTo(crop(40, 40, 20, 20), 100, square), crop(47.5, 47.5, 5, 5), 'no smaller than the least');
   for (const bad of [0, -1, NaN, Infinity * 0]) assert.deepEqual(zoomTo(crop(10, 10, 20, 20), bad, free), crop(10, 10, 20, 20), `zoom ${bad} leaves it`);
   /** A zoom there and back is where it was, where nothing was held. */

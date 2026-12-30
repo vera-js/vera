@@ -110,9 +110,9 @@ export const faults = ({ id, html, css, files }, { tokens, manifests, elements, 
     if (tag === 'img') for (const needed of ['alt', 'width', 'height']) if (!node.hasAttribute(needed)) fault(`an <img> with no ${needed}`);
     for (const attribute of ['src', 'poster']) if (node.hasAttribute(attribute)) own(node.getAttribute(attribute), `${attribute} on <${tag}>`);
     if (node.hasAttribute('srcset')) for (const one of node.getAttribute('srcset').split(',')) own(one.trim().split(/\s+/)[0], `srcset on <${tag}>`);
-    /** A picture's link leads to the picture, which goes along with the copy; any other is the person's to fill in. */
+    /** An image's link leads to the image, which goes along with the copy; any other is the person's to fill in. */
     const href = node.getAttribute('href') ?? '';
-    if (!/^#?$/.test(href) && !(href.startsWith('images/') && files.includes(href))) fault(`href="${href}": a pattern's links are "#", for the person to fill in, or a picture in its folder`);
+    if (!/^#?$/.test(href) && !(href.startsWith('images/') && files.includes(href))) fault(`href="${href}": a pattern's links are "#", for the person to fill in, or an image in its folder`);
   }
   if (Object.hasOwn(once, id) && document.body.querySelector('[id]') === null) fault('listed as once on a page, and holds no id');
   const words = [...used].map((one) => manifests.get(one)).join('\n');

@@ -13,7 +13,7 @@
  * </ul>
  * ```
  *
- * - **The template stays, and the rows stand after it.** Its content is inert, so nothing flashes and no picture loads
+ * - **The template stays, and the rows stand after it.** Its content is inert, so nothing flashes and no image loads
  *   before there is an item; and a row's item is there before the walk reaches the row.
  * - **With a key** a row goes where its item goes, with its focus and what was typed in it. Without one, rows are taken in
  *   order. The rows that already stand in order are not touched, and as many as can be are left so.

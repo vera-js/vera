@@ -218,7 +218,7 @@ const lookPage = async (browser, origin, arm) => {
   return page;
 };
 /** Foreign bytes: a module of about 60 KB that defines and exports, and calls nothing. */
-/** The icon race's picture, as a file for the arm whose docs load an icon by URL (Shoelace's `src`). */
+/** The icon race's image, as a file for the arm whose docs load an icon by URL (Shoelace's `src`). */
 const CHECK_PATH = 'M4 10l4 4 8-8';
 /** The select race's five options, as every arm writes them. */
 const FLAVORS = ['Vanilla', 'Chocolate', 'Strawberry', 'Pistachio', 'Mango'];

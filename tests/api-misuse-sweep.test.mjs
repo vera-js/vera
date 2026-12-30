@@ -141,7 +141,7 @@ const doorTwice = () =>
     stdin: { contents: "import { useDefaults } from './packages/core/src/services/door.ts'; const f = () => undefined; useDefaults(f); useDefaults(f);", resolveDir: join(root), loader: 'ts' },
     bundle: true, write: false, format: 'esm', platform: 'node', define: { __DEV__: 'true' }, tsconfigRaw: '{}', logLevel: 'silent',
   }).outputFiles[0].text)}`);
-/** image-cropper's toFile(): no parts, a picture with no size of its own, and an engine that makes no file. This DOM has no decode and no canvas. */
+/** image-cropper's toFile(): no parts, an image with no size of its own, and an engine that makes no file. This DOM has no decode and no canvas. */
 const { toFile } = await load('vera-components/image-cropper/export');
 const cropper = (across) => {
   const host = document.createElement('div');

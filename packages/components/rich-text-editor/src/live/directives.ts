@@ -21,7 +21,7 @@ export const isUntrusted = (element: Element): boolean => {
   for (let at: Element | undefined = element; at !== undefined; ) {
     if (Element.prototype.closest.call(at, `[${UNTRUSTED}]`) !== null) return true;
     const root: Node = Node.prototype.getRootNode.call(at);
-    /** A document is asked for nothing: a picture may have the name. */
+    /** A document is asked for nothing: an image may have the name. */
     at = Reflect.get(Node.prototype, 'nodeType', root) === 11 ? (root as Partial<ShadowRoot>).host : undefined;
   }
   return false;

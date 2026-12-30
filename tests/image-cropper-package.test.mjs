@@ -83,11 +83,11 @@ if (SCENARIO === 'ssr') {
     assert.deepEqual(said, []);
   });
 
-  test('defineAs registers under the caller\'s tag, and the element puts its frame over the picture', () => {
+  test('defineAs registers under the caller\'s tag, and the element puts its frame over the image', () => {
     const { registered, untouched, rendered, said } = run('define-as');
     assert.equal(registered, true, 'the returned class serves the tag');
     assert.equal(untouched, true, `<${TAG}> stays free`);
-    assert.equal(rendered, true, 'the frame is in the picture');
+    assert.equal(rendered, true, 'the frame is in the image');
     assert.deepEqual(said, []);
   });
 

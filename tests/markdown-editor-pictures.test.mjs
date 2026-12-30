@@ -1,6 +1,6 @@
 /**
- * **The pictures of a text, drawn in it** (`./pictures`), in jsdom, from source, in the element itself: which are drawn, when their text is in sight, a press, and what
- * fails. jsdom loads no picture, so the two answers are given here; the real ones are the browser suite's.
+ * **The images of a text, drawn in it** (`./pictures`), in jsdom, from source, in the element itself: which are drawn, when their text is in sight, a press, and what
+ * fails. jsdom loads no image, so the two answers are given here; the real ones are the browser suite's.
  */
 import { registerHooks } from 'node:module';
 import { afterEach, test } from 'node:test';
@@ -31,7 +31,7 @@ win.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, 
 const { ensureSyntaxTree } = await import('@codemirror/language');
 const { EditorView } = await import('@codemirror/view');
 await import(at(`${EDITOR}register.ts`));
-const { pictures } = await import(at(`${EDITOR}pictures/pictures.ts`));
+const { pictures } = await import(at(`${EDITOR}images/pictures.ts`));
 
 let boxes = [];
 afterEach(() => {
@@ -53,12 +53,12 @@ const open = async (text, options, attributes = {}) => {
   ensureSyntaxTree(view.state, text.length, 1000);
   view.dispatch({ selection: { anchor: 0 } });
   const drawn = () => [...host.querySelectorAll('[data-vera-part="picture"]')];
-  /** What is seen: a picture is its address in braces. */
+  /** What is seen: an image is its address in braces. */
   const seen = () => {
     const copy = view.contentDOM.cloneNode(true);
-    /** CodeMirror puts an empty picture at each side of what it draws. */
+    /** CodeMirror puts an empty image at each side of what it draws. */
     for (const each of copy.querySelectorAll('.cm-widgetBuffer')) each.remove();
-    for (const picture of copy.querySelectorAll('img')) picture.replaceWith(`{${picture.getAttribute('src')}}`);
+    for (const image of copy.querySelectorAll('img')) image.replaceWith(`{${image.getAttribute('src')}}`);
     return [...copy.querySelectorAll('.cm-line')].map((line) => line.textContent).join('\n');
   };
   return { box, host, field, view, drawn, seen, put: (from, to = from) => view.dispatch({ selection: { anchor: from, head: to } }) };
@@ -80,7 +80,7 @@ test('it stands in place of its text, and with the caret in that, behind it; the
   assert.equal((await open(TEXT, {}, { symbols: '' })).seen(), 'a ![b](/c "d"){/c} e', 'with symbols its text is always there');
 });
 
-test('Backspace right behind a picture and Delete right before it take it whole, as one step, where its signs are never seen; where they are in sight they take a letter', async () => {
+test('Backspace right behind an image and Delete right before it take it whole, as one step, where its signs are never seen; where they are in sight they take a letter', async () => {
   const { runScopeHandlers } = await import('@codemirror/view');
   const { undo } = await import('@codemirror/commands');
   const press = (view, key) => runScopeHandlers(view, new win.KeyboardEvent('keydown', { key }), 'editor');
@@ -109,7 +109,7 @@ test('Backspace right behind a picture and Delete right before it take it whole,
   assert.equal(locked.field.value, TEXT, 'a read-only text stays');
 });
 
-test('only a picture with an address of its own is one: not a link, code, a list of addresses or one over two lines', async () => {
+test('only an image with an address of its own is one: not a link, code, a list of addresses or one over two lines', async () => {
   const none = ['[b](/c)', '`![b](/c)`', '    ![b](/c)', '![b][1]\n\n[1]: /c', '![b\nx](/c)', '![b]()', '\\![b](/c)'];
   for (const text of none) assert.equal((await open(text)).drawn().length, 0, text);
   assert.equal((await open('![b](/c) [![x](</y z>)](/l)\n\n- ![q](/r\\_&amp;s)')).seen(), '{/c} {/y z}\n\n- {/r_&s}', 'CONTROL');
@@ -191,7 +191,7 @@ test('one that fails is its text, and is not asked for again as one types; one t
   assert.deepEqual([room.firstChild.getAttribute('width'), room.firstChild.getAttribute('height')], ['40', '30']);
 });
 
-/** The addresses asked for: each picture the document makes with an address on it. */
+/** The addresses asked for: each image the document makes with an address on it. */
 const askedFor = (t) => {
   const asked = [];
   const { set, get } = Object.getOwnPropertyDescriptor(win.HTMLImageElement.prototype, 'src');
@@ -206,7 +206,7 @@ const type = (view, at, text) => {
   }
 };
 
-test('an address typed letter by letter is asked for once, when typing rests or the caret leaves, and the picture before stays meanwhile', async (t) => {
+test('an address typed letter by letter is asked for once, when typing rests or the caret leaves, and the image before stays meanwhile', async (t) => {
   const asked = askedFor(t);
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const real = win.setTimeout;

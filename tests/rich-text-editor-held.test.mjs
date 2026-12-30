@@ -1,6 +1,6 @@
 /**
  * **What the page wrote comes back as it was, or is held as it is**, through the live rich text module in jsdom, from source: comments among words, two marks over the
- * same words, a `pre` with no `code`, a picture with no figure; and what the editor has no place for, held as the page's HTML, block by block, never live and never
+ * same words, a `pre` with no `code`, an image with no figure; and what the editor has no place for, held as the page's HTML, block by block, never live and never
  * lost. Then seeded texts of any shape, broken ones too: nothing of one goes, and a second opening writes the same bytes. What the engines draw is the browser suite's.
  */
 import { registerHooks } from 'node:module';

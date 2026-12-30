@@ -23,7 +23,7 @@ export type MarkdownPlugin = {
 
 /** `beforeformat`'s detail. */
 export type MarkdownFormatDetail = { name: string; value: string | undefined; change: MarkdownChange };
-/** `beforefiles`' detail: the files, where in the text they would go, and the words that were pasted beside them (Excel and Word copy a picture of the words too). */
+/** `beforefiles`' detail: the files, where in the text they would go, and the words that were pasted beside them (Excel and Word copy an image of the words too). */
 export type MarkdownFilesDetail = { files: File[]; at: number; text: string };
 
 /** One of `commands()`'s list. */

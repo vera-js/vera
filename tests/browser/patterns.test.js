@@ -341,7 +341,7 @@ if (versions.includes('entry/1'))
       const { doc, win } = await open('entry/1', { width: 320 });
       const body = doc.querySelector('.vp-entry > div');
       body.innerHTML = `${all}<div tabindex="0" role="region" aria-label="Prices">${table}</div>`;
-      await until(() => body.querySelector('img').complete, `${ON}: the picture`, 5000);
+      await until(() => body.querySelector('img').complete, `${ON}: the image`, 5000);
       const [plain, boxed] = body.querySelectorAll('table');
       const wide = [...body.querySelectorAll('*')].filter((node) => node.closest('pre, [role="region"]') === null && node.getBoundingClientRect().right > 320.5).map((node) => node.localName);
       expect([wide, doc.documentElement.scrollWidth <= 320], ON).to.deep.equal([[], true]);
@@ -421,16 +421,16 @@ if (versions.includes('gallery/1'))
     const opened = async (width) => {
       const page = await open('gallery/1', { width });
       page.doc.querySelector('figure a').click();
-      await until(() => page.doc.querySelector('dialog')?.open && page.doc.querySelector('[data-vera-part="slides"] img')?.complete, `${ON}: the viewer and its first picture`, 5000);
+      await until(() => page.doc.querySelector('dialog')?.open && page.doc.querySelector('[data-vera-part="slides"] img')?.complete, `${ON}: the viewer and its first image`, 5000);
       return page;
     };
     const part = (doc, name) => doc.querySelector(`[data-vera-part="${name}"]`);
 
     /**
      * The one finding is the viewer's list: it scrolls sideways, and neither it nor anything in it is marked as taking the focus, which axe reads as out of a
-     * keyboard's reach. The arrow keys turn the pictures from wherever the focus is in the viewer, and two of the buttons do too: the row after this one.
+     * keyboard's reach. The arrow keys turn the images from wherever the focus is in the viewer, and two of the buttons do too: the row after this one.
      */
-    it('axe finds the list of pictures alone, on a light page and on a dark one, and the viewer is dark on both', async () => {
+    it('axe finds the list of images alone, on a light page and on a dark one, and the viewer is dark on both', async () => {
       const page = await opened(1000);
       for (const scheme of ['light', 'dark']) {
         page.doc.documentElement.style.colorScheme = scheme;
@@ -442,17 +442,17 @@ if (versions.includes('gallery/1'))
       expect(page.win.said, ON).to.deep.equal([]);
     });
 
-    it('a keyboard reaches every picture: the arrow keys from what has the focus at the opening and from each button, and the buttons', async () => {
+    it('a keyboard reaches every image: the arrow keys from what has the focus at the opening and from each button, and the buttons', async () => {
       const { doc, win } = await opened(1000);
       const count = () => part(doc, 'count').textContent;
       const all = doc.querySelectorAll('figure a').length;
       let told = 0;
       doc.addEventListener('lightboxchange', (event) => (told = event.detail.index));
       /**
-       * At rest, by the viewer's own event: the count turns halfway, and a key pressed in the second half of a slide goes to the picture that is
+       * At rest, by the viewer's own event: the count turns halfway, and a key pressed in the second half of a slide goes to the image that is
        * coming already, so one step of two is lost. This row does not cover that.
        */
-      const at = (n) => until(() => count() === `${n} of ${all}` && told === n - 1, () => `${ON}: picture ${n}, at "${count()}", told ${told + 1}`, 4000);
+      const at = (n) => until(() => count() === `${n} of ${all}` && told === n - 1, () => `${ON}: image ${n}, at "${count()}", told ${told + 1}`, 4000);
       expect(all, `${ON}: CONTROL`).to.be.above(2);
       /** Taken by the viewer, so the browser does not scroll the list by the same key. */
       const press = (key) => expect(doc.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })), `${ON}: ${key} is taken`).to.equal(false);
@@ -493,7 +493,7 @@ if (versions.includes('gallery/1'))
         expect(words.getBoundingClientRect().bottom, ON).to.be.at.most(Math.min(...buttons.map((node) => node.getBoundingClientRect().top)));
       });
 
-    it('fills the window with its picture, and closing gives the focus back to the link', async () => {
+    it('fills the window with its image, and closing gives the focus back to the link', async () => {
       const { doc } = await opened(1000);
       expect(part(doc, 'slides').querySelector('img').getBoundingClientRect().width, `${ON}: not the small one`).to.be.above(900);
       part(doc, 'close').click();

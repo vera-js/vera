@@ -66,7 +66,7 @@ export interface RichTextEditor extends HTMLElement, RichTextMethods {
   keptNote?: string;
   /** Said where the live editor could not load. */
   failedNote?: string;
-  /** An image file pasted or dropped, sent where the page keeps pictures: the address it answers is put in as a figure. */
+  /** An image file pasted or dropped, sent where the page keeps images: the address it answers is put in as a figure. */
   upload?: (file: File) => Promise<string>;
   toolbar: string | null;
 }

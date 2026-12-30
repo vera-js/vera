@@ -1,5 +1,5 @@
 /**
- * **Images in a real engine**: a page's button puts a figure in, the picture is drawn, and the keys the user types go into its caption.
+ * **Images in a real engine**: a page's button puts a figure in, the image is drawn, and the keys the user types go into its caption.
  * Reading, writing, alt text and uploads are the jsdom file's.
  */
 import { expect } from '@esm-bundle/chai';

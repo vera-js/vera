@@ -57,7 +57,7 @@ What follows is written with the tag's names, and holds for both.
   the host carries a note (`data-kept-note`, `data-failed-note`; the `keptNote` and `failedNote` properties, English by default) that is also the
   textarea's `aria-description`.
 - **What may not be in the editor keeps the textarea:** what runs, loads or styles by itself (`<script>`, `<style>`, `<iframe>`, `<svg>`, an
-  `on…` attribute, `srcdoc`, a script's address, a `data:` address that is no picture's, `rel="opener"`), the tags of a whole document (`<html>`,
+  `on…` attribute, `srcdoc`, a script's address, a `data:` address that is no image's, `rel="opener"`), the tags of a whole document (`<html>`,
   `<body>`), and under a `data-vd-untrusted`, on the element or above it, every `data-vd-*` too. The host is `kept`, and development lists what. `lossy`
   on the host opens such a text all the same, without it. A value your script writes later is read the same way: where it holds one of these, the
   editor gives the textarea its place back, with your script's text in it, and the host is `kept`. A letter typed at that very moment is lost.
@@ -68,7 +68,7 @@ What follows is written with the tag's names, and holds for both.
   - **A block that is changed keeps** every attribute (`class`, `id`, `style`, `data-…`, `@click`), a `<b>`, `<i>` or `<del>`, an item's or a quote's words with
     no `<p>` around them, words beside a block, the order of two marks over the same words, a `<pre>` with no `<code>`, an `<img>` with no figure or no `alt`, and
     its comments. It is written in the editor's characters: names in small letters, values in double quotes, white space as a browser shows it.
-  - **What the editor has no place for is held** as your HTML, where it stands: a `<table>`, `<details>`, `<video>`, `<form>` or an element of your own as a block; a picture,
+  - **What the editor has no place for is held** as your HTML, where it stands: a `<table>`, `<details>`, `<video>`, `<form>` or an element of your own as a block; an image,
     a button, an empty anchor or a comment among words. It is shown as its tag and its first words (`<table> Name Price`) in a `data-vera-part="held"`, never as a live
     element. It can be moved, taken out and brought back, and not edited; copied to another place, it is its words. Only the block it is in is held, not the text around it. Development names
     what for, and a plugin that reads the element makes a block of it. A form with a field named as something a reader asks an element for (`nextSibling`, `childNodes`,
@@ -123,9 +123,9 @@ What follows is written with the tag's names, and holds for both.
   scrolled pane or a transformed ancestor never clips or moves it, anchored to a node of ours on the selection's box (the
   `selection-anchor` part); the look places it with `position-anchor: var(--_vera-rich-text-editor-anchor)`. A toolbar that is already
   a popover of the page's stays the page's, and development says so. Where the engine has no popovers, it stays where the page put it.
-- **Images:** a figure, its picture and a caption the user writes, as `<figure><img src alt><figcaption>…</figcaption></figure>`; a bare
-  `<img>` in a text is read as one with no caption. It is written bare again until it gets a caption. Its address loads from http, https or a relative path, or in your own HTML is the picture
-  itself (`data:image/…`), and a text with any other is kept in the textarea. A picture in a sentence is held (above). `image` (its value is the address) puts a figure after the block the caret is in, or in the place of an empty one,
+- **Images:** a figure, its image and a caption the user writes, as `<figure><img src alt><figcaption>…</figcaption></figure>`; a bare
+  `<img>` in a text is read as one with no caption. It is written bare again until it gets a caption. Its address loads from http, https or a relative path, or in your own HTML is the image
+  itself (`data:image/…`), and a text with any other is kept in the textarea. An image in a sentence is held (above). `image` (its value is the address) puts a figure after the block the caret is in, or in the place of an empty one,
   with the caret in its caption; `image-alt` (its value is the words) sets the alt text of the figure the caret is in or that is chosen. Your
   picker or field runs them, as for `link`. **Uploads are yours:** an image file pasted or dropped on the text goes to `editor.upload`,
   and the address it answers is put in by `image`, so `beforeformat` is asked. Each file is its own upload: one it refuses puts nothing in, and the next still comes; an answer that
@@ -135,7 +135,7 @@ What follows is written with the tag's names, and holds for both.
   ```js
   editor.upload = async (file) => {
     const body = new FormData();
-    body.append('picture', file);
+    body.append('image', file);
     const response = await fetch('/pictures', { method: 'POST', body });
     return (await response.json()).address;
   };

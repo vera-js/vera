@@ -26,11 +26,11 @@ test('with no finger down only its coming is listened for; the rest while one is
   const holder = document.createElement('div');
   holder.innerHTML = `<vera-image-cropper><div data-vera-part="picture"><img alt=""></div>${['left', 'top', 'width', 'height'].map((side) => `<input type="number" data-vera-part="${side}">`).join('')}</vera-image-cropper>`;
   const host = holder.firstElementChild;
-  const picture = host.firstElementChild;
+  const image = host.firstElementChild;
   const heard = new Set();
   for (const [method, act] of [['addEventListener', 'add'], ['removeEventListener', 'delete']]) {
-    const native = picture[method];
-    picture[method] = function (type, ...rest) {
+    const native = image[method];
+    image[method] = function (type, ...rest) {
       heard[act](type);
       return native.call(this, type, ...rest);
     };
@@ -38,11 +38,11 @@ test('with no finger down only its coming is listened for; the rest while one is
   document.body.replaceChildren(host);
   await settle();
   assert.deepEqual([...heard].sort(), ['pointerdown', 'wheel']);
-  picture.dispatchEvent(finger('pointerdown', 1));
+  image.dispatchEvent(finger('pointerdown', 1));
   assert.deepEqual([...heard].sort(), ['pointercancel', 'pointerdown', 'pointermove', 'pointerup', 'wheel'], 'CONTROL: a finger is down');
-  picture.dispatchEvent(finger('pointerup', 1));
+  image.dispatchEvent(finger('pointerup', 1));
   assert.deepEqual([...heard].sort(), ['pointerdown', 'wheel']);
-  picture.dispatchEvent(finger('pointerdown', 1));
+  image.dispatchEvent(finger('pointerdown', 1));
   host.remove();
   await settle();
   assert.deepEqual([...heard], []);

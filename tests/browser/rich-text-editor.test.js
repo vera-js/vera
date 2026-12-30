@@ -121,9 +121,9 @@ describe('rich-text-editor', () => {
   /**
    * Our cleaning runs on a paste: the text of a raw-text element (`iframe`, `xmp`) is what it removes and what the schema alone keeps, since
    * ProseMirror's parser reads an element it does not know by its children. Red with the cleaning taken out (planted, Chromium and WebKit,
-   * Windows). A picture's handler does not run either way: ProseMirror reads a paste in a document of its own.
+   * Windows). An image's handler does not run either way: ProseMirror reads a paste in a document of its own.
    */
-  it('a paste is cleaned: a raw-text element\'s text does not come in, and a picture\'s handler does not run (Chromium and WebKit; Firefox pins why not)', async () => {
+  it('a paste is cleaned: a raw-text element\'s text does not come in, and an image\'s handler does not run (Chromium and WebKit; Firefox pins why not)', async () => {
     const html = '<p>t</p><iframe>evil-iframe</iframe><xmp>evil-xmp</xmp><img src="data:," onerror="window.__veraRan = (window.__veraRan ?? 0) + 1">';
     const data = new DataTransfer();
     data.setData('text/html', html);
@@ -1188,7 +1188,7 @@ it('a cut and a paste by real keys and the real clipboard bring back what the pa
   await until(() => field.value === '<p>one <b class="b">two</b></p>\n<p>end<b class="b" id="j">twotwo</b></p>', () => `the third, elsewhere, in ${field.value}`, 2000);
 });
 
-it('a table, a picture in a sentence and a comment are held by this engine too: none is live, a letter beside them leaves them as they were', async () => {
+it('a table, an image in a sentence and a comment are held by this engine too: none is live, a letter beside them leaves them as they were', async () => {
   const text = '<p>one <img src="/no-such.png" alt="a"> two <!-- c --> three</p>\n<table id="held-table" class="t"><tbody><tr><td>cell</td></tr></tbody></table>\n<p>end</p>';
   const { host, field } = place(text);
   await settled(host);
@@ -1200,11 +1200,11 @@ it('a table, a picture in a sentence and a comment are held by this engine too: 
   await frame();
   await sendKeys({ type: 'x' });
   await until(() => field.value === text.replace('three', 'threex'), () => `the letter, in ${field.value}`, 2000);
-  /** Beside the picture, the caret there by this engine's own selection. */
+  /** Beside the image, the caret there by this engine's own selection. */
   caretAfter(host, 'one ');
   await frame();
   await sendKeys({ type: 'y' });
-  await until(() => field.value === text.replace('three', 'threex').replace('one ', 'one y'), () => `the letter before the picture, in ${field.value}`, 2000);
+  await until(() => field.value === text.replace('three', 'threex').replace('one ', 'one y'), () => `the letter before the image, in ${field.value}`, 2000);
 });
 
 it('an arrow key goes past what is held among words, and Backspace takes it out', async () => {

@@ -24,7 +24,7 @@ Add `data-vera-card` to your own element, and mark the parts you want. Every par
 - `raised` adds a shadow. Leave the value out for a flat card.
 - `header`, `footer` and `media` must be direct children of the card.
 
-## Add a picture
+## Add an image
 
 Mark the image `media`. It runs to the edges of the card. As the first or last child, it takes the card's round corners too.
 

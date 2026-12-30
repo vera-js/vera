@@ -1,7 +1,7 @@
 /**
- * **Images**: a figure, its picture and a caption the user writes, with alt text, as Gutenberg's Image block is. In the HTML it is
+ * **Images**: a figure, its image and a caption the user writes, with alt text, as Gutenberg's Image block is. In the HTML it is
  * `<figure><img src alt><figcaption>…</figcaption></figure>`; a bare `<img>` read from a text or a paste becomes one with no caption, and
- * the page's own is written back bare until it has one. The address is held to a link's rules (http, https or relative), so a document can never make the picture load a script.
+ * the page's own is written back bare until it has one. The address is held to a link's rules (http, https or relative), so a document can never make the image load a script.
  *
  * `image` (its value is the address) puts a figure after the block the caret is in, or in the place of an empty one, with the caret in its
  * caption; `image-alt` (its value is the words) sets the alt text of the figure chosen or the caret is in. The page's own picker or field
@@ -17,30 +17,30 @@ import type { Node as ProseNode } from 'prosemirror-model';
 import { misuse } from '@verajs/shared-utils';
 import type { RichTextPlugin } from '../types.js';
 import { PROSE } from '../diagnostics.js';
-import { isPictureData, isSafeAddress } from './markup-check.js';
+import { isImageData, isSafeAddress } from './markup-check.js';
 
-/** An address a picture may load: a link's rules, less mailto and tel, which load nothing. */
-const isPictureAddress = (value: string): boolean => value.trim() !== '' && isSafeAddress(value) && !/^\s*(?:mailto|tel):/i.test(value);
-/** In a document, a picture written in the address itself too: the page's text may have one. A paste loses it before this, and the `image` command takes none. */
-const isPicture = (value: string): boolean => isPictureAddress(value) || isPictureData(value);
+/** An address an image may load: a link's rules, less mailto and tel, which load nothing. */
+const isImageAddress = (value: string): boolean => value.trim() !== '' && isSafeAddress(value) && !/^\s*(?:mailto|tel):/i.test(value);
+/** In a document, an image written in the address itself too: the page's text may have one. A paste loses it before this, and the `image` command takes none. */
+const isImage = (value: string): boolean => isImageAddress(value) || isImageData(value);
 
 const SRC = {
   validate: (value: unknown) => {
-    if (typeof value !== 'string' || !isPicture(value)) throw new RangeError(misuse('src', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('a picture loads from http, https or a relative address')));
+    if (typeof value !== 'string' || !isImage(value)) throw new RangeError(misuse('src', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('an image loads from http, https or a relative address')));
   },
 };
 const ALT = {
   default: '',
-  /** None at all is not the same as an empty one: this says the picture is nothing to read out, and none that nobody said. */
+  /** None at all is not the same as an empty one: this says the image is nothing to read out, and none that nobody said. */
   validate: (value: unknown) => {
     if (value !== null && typeof value !== 'string') throw new RangeError(misuse('alt', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('alt text is text')));
   },
 };
 
-/** The picture's address and words from an `<img>`, or false where it has none a picture may load. */
-const pictureOf = (img: Element | null): { src: string; alt: string | null } | false => {
+/** The image's address and words from an `<img>`, or false where it has none an image may load. */
+const imageOf = (img: Element | null): { src: string; alt: string | null } | false => {
   const src = img?.getAttribute('src') ?? '';
-  return img !== null && src !== '' && isPicture(src) ? { src, alt: img.getAttribute('alt') } : false;
+  return img !== null && src !== '' && isImage(src) ? { src, alt: img.getAttribute('alt') } : false;
 };
 
 /** The figure the selection is on or in, with its position, or null. */
@@ -66,11 +66,11 @@ export const image: RichTextPlugin = {
       parseDOM: [
         {
           tag: 'figure',
-          getAttrs: (dom) => pictureOf((dom as HTMLElement).querySelector('img')),
+          getAttrs: (dom) => imageOf((dom as HTMLElement).querySelector('img')),
           /** The caption is the content; a figure with none has an empty one. */
           contentElement: (dom) => (dom as HTMLElement).querySelector('figcaption') ?? (dom as HTMLElement).ownerDocument.createElement('figcaption'),
         },
-        { tag: 'img', getAttrs: (dom) => pictureOf(dom as HTMLElement) },
+        { tag: 'img', getAttrs: (dom) => imageOf(dom as HTMLElement) },
       ],
       toDOM: (node) => ['figure', ['img', { src: node.attrs.src as string, alt: node.attrs.alt as string | null }], ['figcaption', 0]],
     },
@@ -78,7 +78,7 @@ export const image: RichTextPlugin = {
   commands: {
     image: (value) => (state, dispatch) => {
       const type = state.schema.nodes.figure;
-      if (type === undefined || value === undefined || !isPictureAddress(value)) return false;
+      if (type === undefined || value === undefined || !isImageAddress(value)) return false;
       const { $from } = state.selection;
       if ($from.depth === 0) return false;
       const top = $from.before(1);
@@ -111,7 +111,7 @@ type UploadingOptions = {
 };
 
 /** The image files of a paste or a drop. */
-const picturesOf = (data: DataTransfer | null): File[] => [...(data?.files ?? [])].filter((file) => file.type.startsWith('image/'));
+const imagesOf = (data: DataTransfer | null): File[] => [...(data?.files ?? [])].filter((file) => file.type.startsWith('image/'));
 
 /** Nothing: a refused upload is the page's to say. */
 const ignore = (): void => {};
@@ -141,10 +141,10 @@ const start = (view: EditorView, files: readonly File[], options: UploadingOptio
 export const uploading = (options: UploadingOptions): Plugin =>
   new Plugin({
     props: {
-      handlePaste: (view, event) => start(view, picturesOf(event.clipboardData), options),
+      handlePaste: (view, event) => start(view, imagesOf(event.clipboardData), options),
       /** Where it was let go: the caret goes there once the page has taken the first file, so a drop it has no upload for is the engine's. */
       handleDrop: (view: EditorView, event) =>
-        start(view, picturesOf(event.dataTransfer), options, () => {
+        start(view, imagesOf(event.dataTransfer), options, () => {
           const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
           if (at !== null) view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(at.pos))));
         }),

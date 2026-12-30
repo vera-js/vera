@@ -66,7 +66,7 @@ type Marks = {
 
 /** The signs of these belong to the whole node they are in. */
 const INLINE_SIGN = /^(?:EmphasisMark|StrikethroughMark|CodeMark|LinkMark|URL|LinkTitle)$/;
-/** An image keeps its signs: with no picture drawn, hiding them would leave a caption that looks like text. */
+/** An image keeps its signs: with no image drawn, hiding them would leave a caption that looks like text. */
 const OWNER = /^(?:StrongEmphasis|Emphasis|Strikethrough|InlineCode|Link|Autolink)$/;
 
 /** What stands between `from` and `to`: the looks, and the signs that may go. */

@@ -1,5 +1,5 @@
 /**
- * **The document written as HTML**, in a document that no window shows: there a detached picture loads nothing and a plugin's custom element is not made at each
+ * **The document written as HTML**, in a document that no window shows: there a detached image loads nothing and a plugin's custom element is not made at each
  * letter. What the page wrote and the schema does not name (`own`) is written back here, all of it; the editor shows a few of those attributes.
  *
  * It is not the engine's serializer, which nests marks by their rank in the schema: `<strong id="s">some <span>in</span> more</strong>` came back as three `strong`

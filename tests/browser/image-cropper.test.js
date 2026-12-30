@@ -12,7 +12,7 @@ import { until } from './until.js';
 const SIDES = ['left', 'top', 'width', 'height'];
 
 /** 400 by 200, the left half red and the right half blue. */
-const picture = () => {
+const image = () => {
   const canvas = document.createElement('canvas');
   canvas.width = 400;
   canvas.height = 200;
@@ -32,11 +32,11 @@ const values = () => SIDES.map((side) => Number(field(side).value));
 const frame = () => host.querySelector('[data-vera-part="frame"]');
 const area = () => host.querySelector('[data-vera-part="picture"]');
 const place = async (attributes = '', crop = [10, 10, 50, 50], more = '') => {
-  const src = picture();
+  const src = image();
   box.innerHTML = `<form style="margin:0"><vera-image-cropper ${attributes}><div data-vera-part="picture"><img src="${src}" alt="" draggable="false"></div>
     ${SIDES.map((side, i) => `<input type="number" step="any" data-vera-part="${side}" value="${crop[i]}">`).join('')}${more.replace('SRC', src)}</vera-image-cropper></form>`;
   host = box.querySelector('vera-image-cropper');
-  await until(() => frame() !== null && host.querySelector('img').naturalWidth === 400 && !host.style.getPropertyValue('--vera-image-cropper-ratio').includes('auto'), 'the picture', 4000);
+  await until(() => frame() !== null && host.querySelector('img').naturalWidth === 400 && !host.style.getPropertyValue('--vera-image-cropper-ratio').includes('auto'), 'the image', 4000);
   events = [];
   for (const type of ['input', 'change']) host.addEventListener(type, (event) => events.push(`${type} ${event.target.getAttribute('data-vera-part')}`));
 };
@@ -64,12 +64,12 @@ afterEach(async () => {
   box.remove();
 });
 
-it('the frame lies where the fields say, also after the picture is made smaller', async () => {
+it('the frame lies where the fields say, also after the image is made smaller', async () => {
   await place();
   for (const width of ['400px', '200px']) {
     area().style.width = width;
     const [all, part] = [area().getBoundingClientRect(), frame().getBoundingClientRect()];
-    near(all.width, parseInt(width, 10), 'CONTROL: the picture');
+    near(all.width, parseInt(width, 10), 'CONTROL: the image');
     near(part.left - all.left, all.width * 0.1, 'left');
     near(part.width, all.width * 0.5, 'width');
     near(part.height, all.height * 0.5, 'height');
@@ -153,7 +153,7 @@ it('a scroll in a drag is followed', async () => {
   expect(Math.abs(values()[1] - 20) < 1, `${ON}: ${values()}`).to.equal(true);
 });
 
-it('a picture the page hides is hidden (CONTROL: it is there before)', async () => {
+it('an image the page hides is hidden (CONTROL: it is there before)', async () => {
   await place();
   const image = area().querySelector('img');
   expect(image.getClientRects().length > 0, 'CONTROL').to.equal(true);
@@ -223,7 +223,7 @@ it('a disabled fieldset or a read-only field stops the frame (CONTROL: it moves 
   expect(values()[0]).to.equal(20);
 });
 
-it('the whole picture: a touch on the frame scrolls, on a handle it does not', async () => {
+it('the whole image: a touch on the frame scrolls, on a handle it does not', async () => {
   await place('', [0, 0, 100, 100]);
   const action = (node) => getComputedStyle(node).touchAction;
   expect([action(frame()), action(frame().firstElementChild)]).to.deep.equal(['auto', 'none']);
@@ -243,8 +243,8 @@ it('the preview shows the crop alone', async () => {
   await place('', [50, 25, 25, 50], '<div data-vera-part="preview" style="width:100px"><img src="SRC" alt=""></div>');
   const preview = host.querySelector('[data-vera-part="preview"]');
   const [out, img] = [preview.getBoundingClientRect(), preview.firstElementChild.getBoundingClientRect()];
-  near(out.height, 100, '100 by 100 pixels of the picture');
-  near(img.width, 400, 'the whole picture at that scale');
+  near(out.height, 100, '100 by 100 pixels of the image');
+  near(img.width, 400, 'the whole image at that scale');
   near(out.left - img.left, 200, 'left');
   near(out.top - img.top, 50, 'top');
 });

@@ -13,13 +13,13 @@ export type ToFileOptions = {
   type?: string;
   /** From 0 to 1, for a type that loses. */
   quality?: number;
-  /** The most pixels of the longer side. The crop is never made larger than it is in the picture. */
+  /** The most pixels of the longer side. The crop is never made larger than it is in the image. */
   max?: number;
   /** The file's name; default `crop`. */
   name?: string;
 };
 
-/** The crop of a `<vera-image-cropper>`, turned as it is seen, in whole pixels of the picture, rounded inward. Rejects where no such file can be made. */
+/** The crop of a `<vera-image-cropper>`, turned as it is seen, in whole pixels of the image, rounded inward. Rejects where no such file can be made. */
 export const toFile = async (cropper: HTMLElement, { type = 'image/png', quality, max = Infinity, name = 'crop' }: ToFileOptions = {}): Promise<File> => {
   const { image, fields, turn, missing } = partsIn(cropper);
   if (missing !== '' || image === null) throw new Error(misuse('toFile()', 'image-cropper-no-parts', __DEV__ && PROSE['image-cropper-no-parts']()));
@@ -37,14 +37,14 @@ export const toFile = async (cropper: HTMLElement, { type = 'image/png', quality
   const context = canvas.getContext('2d');
   if (context === null) throw new Error(misuse('toFile()', 'image-cropper-no-file', __DEV__ && PROSE['image-cropper-no-file']()));
   context.imageSmoothingQuality = 'high';
-  /** The crop's place in the picture before the turn, drawn about the canvas's middle. The turn is in whole numbers: a sine of 90 degrees would blur the edges. */
+  /** The crop's place in the image before the turn, drawn about the canvas's middle. The turn is in whole numbers: a sine of 90 degrees would blur the edges. */
   const from = turned({ left: x, top: y, width, height }, -quarters, wide, high);
   const cos = [1, 0, -1, 0][quarters] as number;
   const sin = [0, 1, 0, -1][quarters] as number;
   const [w, h] = sideways ? [canvas.height, canvas.width] : [canvas.width, canvas.height];
   context.setTransform(cos, sin, -sin, cos, canvas.width / 2, canvas.height / 2);
   context.drawImage(image, from.left, from.top, from.width, from.height, -w / 2, -h / 2, w, h);
-  /** A picture of another origin without CORS makes this throw, which rejects with the engine's own words. */
+  /** An image of another origin without CORS makes this throw, which rejects with the engine's own words. */
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
   /** An engine that cannot write a type answers a PNG without a word, and null for a canvas too large. */
   if (blob === null || blob.type !== type) throw new Error(misuse('toFile()', 'image-cropper-no-file', __DEV__ && PROSE['image-cropper-no-file']()));

@@ -1,5 +1,5 @@
 /**
- * **What a name becomes when there is no picture: its initials and its hue, both pure**, so a server and a browser
+ * **What a name becomes when there is no image: its initials and its hue, both pure**, so a server and a browser
  * write the same markup for the same name.
  */
 

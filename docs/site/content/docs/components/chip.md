@@ -45,7 +45,7 @@ list.addEventListener('click', (event) => {
 
 Here `list` holds the chips, and `input` is the field that adds them. For a row of chips, use a [chip group](/docs/components/chip-group). It moves the focus to the next chip for you.
 
-## Add a picture or a sign
+## Add an image or a sign
 
 Mark it `start`. It stands before the text.
 

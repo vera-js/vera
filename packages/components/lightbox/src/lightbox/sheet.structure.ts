@@ -17,7 +17,7 @@ export const RULES =
   ':where([data-vera-lightbox-slides]>li>img){display:block;max-inline-size:100%;max-block-size:100%;grid-area:1/1}' +
   ':where([data-vera-lightbox-slides]>li>[data-vera-part="failed"]){grid-area:1/1;margin:0;padding:16px;text-align:center}' +
   ':where([data-vera-lightbox-slides]>li>[data-vera-part="caption"]){grid-area:1/1;align-self:end;margin:0;padding-block-end:84px}' +
-  /** Over the list, which has the whole height: after it, the viewer would cut the bar off. A press between its buttons is the picture's. */
+  /** Over the list, which has the whole height: after it, the viewer would cut the bar off. A press between its buttons is the image's. */
   ':where([data-vera-lightbox-viewer]>[data-vera-part="bar"]){position:absolute;inset:auto 12px 20px;pointer-events:none}' +
   ':where([data-vera-lightbox-viewer]>[data-vera-part="bar"]>*){pointer-events:auto}' +
   ':where([data-vera-lightbox-ease]){transition:transform 180ms ease-out}' +

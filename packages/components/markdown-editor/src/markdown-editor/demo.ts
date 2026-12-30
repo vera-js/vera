@@ -61,9 +61,9 @@ editor.append(...root.childNodes);
 root.append(editor);`,
     },
     {
-      title: 'Pictures drawn in the text',
-      note: 'The ./pictures entry. Press the picture: its text stands before it, selected. The second one is not there.',
-      markup: `<textarea aria-label="Text with pictures" rows="8" cols="50">A leaf: ![A green leaf](leaf.svg "From the garden")\n\nAnd one that is gone: ![No leaf](gone.png)</textarea>`,
+      title: 'Images drawn in the text',
+      note: 'The ./pictures entry. Press the image: its text stands before it, selected. The second one is not there.',
+      markup: `<textarea aria-label="Text with images" rows="8" cols="50">A leaf: ![A green leaf](leaf.svg "From the garden")\n\nAnd one that is gone: ![No leaf](gone.png)</textarea>`,
       script: `import { pictures } from '@vera-components/markdown-editor/pictures';
 
 const LEAF = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='90'%3E%3Cpath d='M10 80C10 20 80 10 150 10 150 70 90 90 30 70' fill='%234a8f5a'/%3E%3C/svg%3E";
@@ -75,10 +75,10 @@ root.append(editor);`,
     },
     {
       title: 'Files, sent where they are put',
-      note: 'The ./uploads entry. Paste a picture, drop files, or choose some. Nothing leaves this page: each takes two seconds, and every third fails.',
+      note: 'The ./uploads entry. Paste an image, drop files, or choose some. Nothing leaves this page: each takes two seconds, and every third fails.',
       markup:
         '<label>Add files <input type="file" multiple></label> <vera-markdown-editor accepts-files upload-label="Sending {name}" upload-done-label="{name} is in the text" upload-failed-label="{name} was not sent" upload-cancel-label="Stop" upload-retry-label="Send again">' +
-        '<textarea aria-label="Text with files" rows="6" cols="50">Put a picture here: \n\n</textarea></vera-markdown-editor>',
+        '<textarea aria-label="Text with files" rows="6" cols="50">Put an image here: \n\n</textarea></vera-markdown-editor>',
       script: `import { uploadFiles, uploads } from '@vera-components/markdown-editor/uploads';
 
 let count = 0;
@@ -95,7 +95,7 @@ const upload = async (file, { signal, onprogress }) => {
 /** A new one, since plugins are asked as an editor loads, and this one may have. */
 const before = root.querySelector('vera-markdown-editor');
 const editor = before.cloneNode();
-editor.append(Object.assign(document.createElement('textarea'), { rows: 6, cols: 50, ariaLabel: 'Text with files', value: 'Put a picture here: \\n\\n' }));
+editor.append(Object.assign(document.createElement('textarea'), { rows: 6, cols: 50, ariaLabel: 'Text with files', value: 'Put an image here: \\n\\n' }));
 editor.plugins = [uploads({ upload })];
 before.replaceWith(editor);
 root.querySelector('input').addEventListener('change', ({ target }) => {
@@ -182,8 +182,8 @@ for (const field of root.querySelectorAll('textarea')) {
   ],
   interactive: [
     { part: 'task', how: 'In a task list, once the editor is there: the box in the place of `[ ]`.' },
-    { part: 'picture', how: 'In the editor with pictures, once it is there.' },
-    { part: 'upload', how: 'In the editor with files, paste a picture or choose a file: it is there until the file is sent.' },
+    { part: 'picture', how: 'In the editor with images, once it is there.' },
+    { part: 'upload', how: 'In the editor with files, paste an image or choose a file: it is there until the file is sent.' },
     { part: 'mark', how: 'With the ./marks plugin, which this page does not wire: setMarks puts one on words.' },
     { part: 'suggestion-added', how: 'With the ./suggestions plugin, which this page does not wire: words that would come.' },
     { part: 'suggestion-removed', how: 'With the ./suggestions plugin, which this page does not wire: words that would go.' },

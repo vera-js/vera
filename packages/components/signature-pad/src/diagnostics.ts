@@ -7,11 +7,11 @@ export const PROSE: Record<string, Prose> = {
     'Write <label>Type your full name <input name="signed-by" autocomplete="name"></label> in it.',
   ],
   'signature-pad-nothing-drawn': () => [
-    'was given a signature with nothing drawn, so there is no picture to make.',
+    'was given a signature with nothing drawn, so there is no image to make.',
     'Check the value first, or give the element required-drawing and check :invalid.',
   ],
   'signature-pad-no-file': () => [
-    'got no file of that type from the engine: it cannot write the type, or the picture is too large for it.',
+    'got no file of that type from the engine: it cannot write the type, or the image is too large for it.',
     'Ask for image/png or image/jpeg, with a width.',
   ],
   'signature-pad-required-drawing': () => [

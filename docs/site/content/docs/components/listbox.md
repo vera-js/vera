@@ -56,7 +56,7 @@ Rows without checkboxes work with `selection`: `single`, `multiple`, or `extende
 </vera-listbox>
 ```
 
-`layout="grid"` puts the rows side by side, for pictures.
+`layout="grid"` puts the rows side by side, for images.
 
 ## Know what would surprise you
 

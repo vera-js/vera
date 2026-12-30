@@ -153,10 +153,10 @@ define('exit-list', list);
 define({ tag: 'exit-shadow', shadow: 'open' }, list);
 const drop = (id) => removal(() => { state.rows = state.rows.filter((row) => row.id !== id); });
 
-/** Every animation of a picture; those of the row that left; and the pictures that travel. */
-const pictures = () => document.getAnimations().filter((a) => a.effect?.pseudoElement?.startsWith('::view-transition'));
-const leaving = () => pictures().filter((a) => a.animationName === 'row-out').length;
-const sliding = () => pictures().filter((a) => {
+/** Every animation of an image; those of the row that left; and the images that travel. */
+const images = () => document.getAnimations().filter((a) => a.effect?.pseudoElement?.startsWith('::view-transition'));
+const leaving = () => images().filter((a) => a.animationName === 'row-out').length;
+const sliding = () => images().filter((a) => {
   if (!a.effect.pseudoElement.startsWith('::view-transition-group')) return false;
   const keys = a.effect.getKeyframes();
   const end = keys.at(-1).transform ?? getComputedStyle(document.documentElement, a.effect.pseudoElement).transform;
@@ -192,7 +192,7 @@ it('a removed row fades and the rows below it slide', async () => {
     drop(1);
     await last.ready;
     expect(ids(), 'the row is gone').to.equal('0,2,3,4,5');
-    expect(pictures().length, 'CONTROL: without names nothing moves').to.equal(0);
+    expect(images().length, 'CONTROL: without names nothing moves').to.equal(0);
   });
 });
 
@@ -237,7 +237,7 @@ it('the rest of the page can be pressed while a row leaves', async () => {
       await withStyle(':root::view-transition { pointer-events: auto !important; }', async () => {
         await frame();
         expect(leaving(), 'CONTROL: still under way').to.equal(1);
-        expect(reached(), 'CONTROL: without the rule the pictures take the press').to.equal(false);
+        expect(reached(), 'CONTROL: without the rule the images take the press').to.equal(false);
       });
     });
   } finally {
@@ -276,7 +276,7 @@ it('a list of 100 rows is animated and one of 101 is not', async () => {
     drop(1);
     await last.ready;
     expect(ids().startsWith('0,2,'), 'the row of 101 is gone').to.equal(true);
-    expect(pictures().length, 'at once').to.equal(0);
+    expect(images().length, 'at once').to.equal(0);
   });
 });
 
@@ -291,7 +291,7 @@ it('rows in a shadow root are named by their part', async () => {
   await withList('exit-shadow', 6, REMOVAL, async () => {
     drop(1);
     await last.ready;
-    expect(pictures().length, 'CONTROL: the page has no other way in').to.equal(0);
+    expect(images().length, 'CONTROL: the page has no other way in').to.equal(0);
   });
 });
 

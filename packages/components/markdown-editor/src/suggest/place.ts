@@ -10,7 +10,7 @@ import type { SuggestSign } from '../types.js';
 /** A sign in the text: where it begins, and what stands between it and the caret. */
 type SuggestPlace<Sign> = { trigger: Sign; from: number; text: string };
 
-/** The most characters after a sign: a line may be a picture as data, a megabyte with a slash in every hundred. */
+/** The most characters after a sign: a line may be an image as data, a megabyte with a slash in every hundred. */
 const LONGEST = 100;
 
 const mayBegin = (line: string, at: number, begins: SuggestSign['begins']): boolean => {

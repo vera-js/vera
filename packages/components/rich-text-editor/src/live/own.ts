@@ -7,14 +7,14 @@
  * meaning tomorrow is not live in the editor. A refused attribute is never taken out in silence: the text stays in the textarea, and the attribute is named.
  */
 import { isDirective } from './directives.js';
-import { NEVER, isPictureData, isSafeAddress } from './markup-check.js';
+import { NEVER, isImageData, isSafeAddress } from './markup-check.js';
 import type { Keeps, Own } from '../types.js';
 
 /**
  * What a value is held to: `refused` whatever it is, `any` at all, an `address` a link may have, a `picture`'s (that, or one written in the address), `candidates`
  * (a `srcset`) and `addresses` (words), each one of them held to it, a `style` and a `rel` by their own checks, and `other`: any that is no script's address.
  */
-type Held = 'refused' | 'any' | 'address' | 'picture' | 'candidates' | 'addresses' | 'style' | 'rel' | 'other';
+type Held = 'refused' | 'any' | 'address' | 'image' | 'candidates' | 'addresses' | 'style' | 'rel' | 'other';
 /** Whether the editor shows it: on every element, on a list and its items alone, or some of its declarations. */
 type Shown = 'yes' | 'lists' | 'some';
 
@@ -26,7 +26,7 @@ export const ownOf = (attrs: Readonly<Record<string, unknown>>): Own | null => (
 export const TABLE: readonly { readonly names: string; readonly value: Held; readonly shown?: Shown }[] = [
   { names: 'on* srcdoc', value: 'refused' },
   { names: 'href action formaction cite data longdesc manifest xlink:href', value: 'address' },
-  { names: 'src poster background', value: 'picture' },
+  { names: 'src poster background', value: 'image' },
   { names: 'srcset imagesrcset', value: 'candidates' },
   { names: 'ping', value: 'addresses' },
   { names: 'style', value: 'style', shown: 'some' },
@@ -48,7 +48,7 @@ const rowOf = (name: string): Row => BY_NAME.get(name) ?? BY_START.find(([start]
 /** A name as the HTML parser gives one: no capitals, and nothing that would end it where it is written. A document that comes as JSON can hold any. */
 const isName = (name: string): boolean => /^[^\t\n\f\r />A-Z\0][^\t\n\f\r />=A-Z\0]*$/.test(name);
 
-/** A document in an address runs its scripts where it is opened. A picture in one, an SVG too, is a lazy picture's placeholder. */
+/** A document in an address runs its scripts where it is opened. An image in one, an SVG too, is a lazy image's placeholder. */
 const DOCUMENTS = ['text/html', 'application/xhtml+xml', 'text/xml', 'application/xml'];
 /** Read as the engine reads an address, which drops the tabs and new lines in it: a library may follow what is in a `data-href`. */
 const isScript = (value: string): boolean => {
@@ -102,11 +102,11 @@ export const isKeepable = (tag: string, name: string, value: string): boolean =>
       return true;
     case 'address':
       return isSafeAddress(value);
-    case 'picture':
-      /** An address in a frame's or a sound's `src` is no picture. */
-      return isSafeAddress(value) || ((name !== 'src' || tag === 'img') && isPictureData(value));
+    case 'image':
+      /** An address in a frame's or a sound's `src` is no image. */
+      return isSafeAddress(value) || ((name !== 'src' || tag === 'img') && isImageData(value));
     case 'candidates':
-      return /*@__NOINLINE__*/ candidatesOf(value).every((each) => isSafeAddress(each) || isPictureData(each));
+      return /*@__NOINLINE__*/ candidatesOf(value).every((each) => isSafeAddress(each) || isImageData(each));
     case 'addresses':
       return value.split(/[\t\n\f\r ]+/).every(isSafeAddress);
     case 'style':
@@ -191,7 +191,7 @@ export const isOwn = (value: unknown, tags: readonly string[], inner: readonly s
     (lacks === undefined || Array.isArray(lacks)) &&
     [before, after].every((text) => text === undefined || (typeof text === 'string' && isBetween(text))) &&
     (nth === undefined || typeof nth === 'number') &&
-    /** As on a picture, the one element whose rules let more through: a node may be any element, and the writer asks again with the one it is. */
+    /** As on an image, the one element whose rules let more through: a node may be any element, and the writer asks again with the one it is. */
     isPairs('img', attributes) &&
     (inside === undefined || (typeof inside === 'object' && inside !== null && Object.entries(inside).every(([name, pairs]) => inner.includes(name) && isPairs(name, pairs))))
   );

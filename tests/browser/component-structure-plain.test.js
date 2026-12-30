@@ -1,6 +1,6 @@
 /**
  * **Components whose own rules are all look or nearly so, with no look (`./structure`), against the whole ones**, as `component-structure.test.js`
- * reads the others: a file input, a field edited in place, a list of contents and a progress bar, whose structure adopts no rule; a tour, a picture to cut, and a toolbar.
+ * reads the others: a file input, a field edited in place, a list of contents and a progress bar, whose structure adopts no rule; a tour, an image to cut, and a toolbar.
  *
  * - Every state of the demos (`structure-rows.js`): with no sheet, and with `<name>.css` linked.
  * - The same presses, keys and drops give the same events, values, states and focus.
@@ -105,10 +105,10 @@ it('a tour walked to its end, and a crop typed and pulled: the same steps, numbe
     }
     out.push([part(tour, 'panel') === null, tour.querySelectorAll('[data-vera-tour-target]').length]);
     const crop = await place(`<vera-image-cropper><div data-vera-part="picture"><img src="${canvas.toDataURL()}" alt="" draggable="false"></div>${SIDES.map((side, i) => `<input type="number" step="any" aria-label="${side}" data-vera-part="${side}" value="${[10, 10, 50, 50][i]}">`).join('')}</vera-image-cropper>`, { whole });
-    await until(() => part(crop, 'frame') !== null && crop.querySelector('img').naturalWidth === 400, `${ON}: the picture`, 4000);
+    await until(() => part(crop, 'frame') !== null && crop.querySelector('img').naturalWidth === 400, `${ON}: the image`, 4000);
     for (const type of ['input', 'change']) crop.addEventListener(type, ({ target }) => heard.push(`${type} ${target.dataset.veraPart}`));
     const where = () => {
-      const [from, at] = [part(crop, 'picture'), part(crop, 'frame')].map((node) => node.getBoundingClientRect());
+      const [from, at] = [part(crop, 'image'), part(crop, 'frame')].map((node) => node.getBoundingClientRect());
       return [at.left - from.left, at.top - from.top, at.width, at.height].map(Math.round);
     };
     out.push(where());

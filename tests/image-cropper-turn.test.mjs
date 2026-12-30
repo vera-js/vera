@@ -1,6 +1,6 @@
 /**
  * **<vera-image-cropper>'s turn, through its built bundle in jsdom, both builds**: the buttons, the typed field, the events and their order,
- * what is said, a reset, a field that is off, and what is given back. The picture's size is planted, since jsdom loads none; what is seen and
+ * what is said, a reset, a field that is off, and what is given back. The image's size is planted, since jsdom loads none; what is seen and
  * what `toFile` draws are the browser's rows (`tests/browser/image-cropper-turn.test.js`).
  */
 import { test } from 'node:test';
@@ -35,7 +35,7 @@ const mount = async (attributes = '', crop = [10, 20, 30, 40], more = FIELD.repl
   document.body.innerHTML = '';
   await settle();
   warned.length = 0;
-  /** Outside the page until the picture has its size: the element is served as it comes in. */
+  /** Outside the page until the image has its size: the element is served as it comes in. */
   const holder = document.createElement('div');
   holder.innerHTML = `<form><vera-image-cropper ${attributes}><div data-vera-part="picture"><img alt=""></div>${SIDES.map((side, i) => `<input type="number" step="any" data-vera-part="${side}" value="${crop[i]}">`).join('')}${more}</vera-image-cropper></form>`;
   host = holder.querySelector('vera-image-cropper');
@@ -56,7 +56,7 @@ const type = (name, value, kinds = ['input', 'change']) => {
   for (const kind of kinds) part(name).dispatchEvent(new win.Event(kind, { bubbles: true }));
 };
 
-test('a button turns by a quarter each press: the numbers are of the picture as it is seen, and four presses put them back', async () => {
+test('a button turns by a quarter each press: the numbers are of the image as it is seen, and four presses put them back', async () => {
   await mount();
   assert.deepEqual([part('turn-left').hidden, part('turn-right').hidden], [false, false], 'shown once they work');
   assert.equal(host.getAttribute('data-vera-image-cropper'), '', 'CONTROL: upright');

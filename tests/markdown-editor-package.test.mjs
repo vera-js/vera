@@ -154,7 +154,7 @@ if (SCENARIO === 'ssr') {
     for (const [state, names] of Object.entries(states))
       assert.deepEqual(names.filter((name) => !parts.includes(name)), [], `a part rendered ${state} and not declared: add it to surface.ts with the element`);
     /** Drawn by an entry a page asks for: each has rows of its own, in tests/browser/markdown-editor.test.js. */
-    const others = ['picture', 'upload', 'link-card', 'link-address', 'link-input'];
+    const others = ['image', 'upload', 'link-card', 'link-address', 'link-input'];
     assert.deepEqual(parts.filter((name) => !rendered.includes(name)), others, 'a part declared and rendered in no state the scenario drives: drive that state, or remove the part');
     /** One way only: an attribute read at connect (`getAttribute`) is declared and never observed, which is not drift. */
     const declared = markdownEditorSurface.attributes.map((attribute) => attribute.name);

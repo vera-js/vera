@@ -1,6 +1,6 @@
 /**
- * **<vera-avatar> in the three engines: what jsdom cannot answer.** A picture that really loads, really fails, and had
- * failed before the script ran; an SVG with no size; a mended `src`; the author's picture with scripts blocked; the
+ * **<vera-avatar> in the three engines: what jsdom cannot answer.** An image that really loads, really fails, and had
+ * failed before the script ran; an SVG with no size; a mended `src`; the author's image with scripts blocked; the
  * square crop, sizes and shapes; the initials' contrast in light and dark, over every hue; a click through the
  * fallback; the status shapes; look none; the forced-colors rules as the engine parsed them (this runner emulates no
  * forced colors); hydration over server markup; and axe. Who speaks is read from the DOM (no row here can read an
@@ -26,7 +26,7 @@ console.warn = (...args) => {
 };
 
 const svg = (size) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" ${size}><rect width="100%" height="100%" fill="#0a0"/></svg>`)}`;
-const PICTURE = svg('width="120" height="60"');
+const IMAGE = svg('width="120" height="60"');
 const BROKEN = 'data:image/png;base64,broken';
 
 const mount = async (inner) => {
@@ -41,7 +41,7 @@ const mount = async (inner) => {
 const style = (el) => getComputedStyle(el);
 const box = (el) => el.getBoundingClientRect();
 const fallbackOf = (wrap) => wrap.querySelector('[data-vera-part="fallback"]');
-const stateIs = (img, state) => until(() => img.getAttribute('data-vera-avatar') === state, `the picture is ${state}`, 4000);
+const stateIs = (img, state) => until(() => img.getAttribute('data-vera-avatar') === state, `the image is ${state}`, 4000);
 /** A CSS color as the engine paints it: one opaque pixel, read back. */
 const painted = (color) => {
   const canvas = document.createElement('canvas');
@@ -60,9 +60,9 @@ const contrast = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-describe('vera-avatar: the picture', () => {
+describe('vera-avatar: the image', () => {
   it('one that loads shows, with no fallback; one that fails shows the initials; the alt is the one voice in both', async () => {
-    const wrap = await mount(`<vera-avatar><img src="${PICTURE}" alt="Ada Lovelace"></vera-avatar><vera-avatar><img src="${BROKEN}" alt="Ada Lovelace"></vera-avatar>`);
+    const wrap = await mount(`<vera-avatar><img src="${IMAGE}" alt="Ada Lovelace"></vera-avatar><vera-avatar><img src="${BROKEN}" alt="Ada Lovelace"></vera-avatar>`);
     const [good, bad] = wrap.querySelectorAll('img');
     await stateIs(good, 'loaded');
     await stateIs(bad, 'failed');
@@ -72,17 +72,17 @@ describe('vera-avatar: the picture', () => {
     expect(style(good).opacity, `${ON}: loaded`).to.equal('1');
     expect(fallbackOf(failed).textContent, `${ON}: failed`).to.equal('AL');
     expect(fallbackOf(failed).getAttribute('aria-hidden'), `${ON}: the fallback is silent`).to.equal('true');
-    expect(style(bad).opacity, `${ON}: the broken picture is not painted`).to.equal('0');
+    expect(style(bad).opacity, `${ON}: the broken image is not painted`).to.equal('0');
     expect([style(bad).display, style(bad).visibility, bad.getAttribute('aria-hidden')], `${ON}: and stays where a reader finds its alt`).to.deep.equal(['block', 'visible', null]);
     wrap.remove();
   });
 
   it('one that had failed before the element was served is read as failed, and one that had loaded as loaded', async () => {
     const wrap = document.createElement('div');
-    wrap.innerHTML = `<img src="${BROKEN}" alt="Ada Lovelace"><img src="${PICTURE}" alt="Ada Lovelace">`;
+    wrap.innerHTML = `<img src="${BROKEN}" alt="Ada Lovelace"><img src="${IMAGE}" alt="Ada Lovelace">`;
     const [bad, good] = wrap.querySelectorAll('img');
     document.body.append(wrap);
-    await until(() => bad.complete && good.complete, 'both pictures settled', 4000);
+    await until(() => bad.complete && good.complete, 'both images settled', 4000);
     /** Their events are a task after `complete`. */
     await frames(2);
     let late = 0;
@@ -102,7 +102,7 @@ describe('vera-avatar: the picture', () => {
     wrap.remove();
   });
 
-  it('an SVG with no size of its own is a loaded picture, heard or read', async () => {
+  it('an SVG with no size of its own is a loaded image, heard or read', async () => {
     const wrap = await mount(`<vera-avatar><img src="${svg('viewBox="0 0 10 10"')}" alt="Ada"></vera-avatar><img src="${svg('')}" alt="Ada">`);
     const [heard, read] = wrap.querySelectorAll('img');
     await stateIs(heard, 'loaded');
@@ -117,13 +117,13 @@ describe('vera-avatar: the picture', () => {
     wrap.remove();
   });
 
-  it('a failed picture, a lazy one included, is tried again when its src is mended, and the initials go', async () => {
+  it('a failed image, a lazy one included, is tried again when its src is mended, and the initials go', async () => {
     const wrap = await mount(`<vera-avatar><img loading="lazy" src="${BROKEN}" alt="Ada"></vera-avatar>`);
     const img = wrap.querySelector('img');
     await stateIs(img, 'failed');
     flush();
     expect(fallbackOf(wrap), `${ON}: CONTROL: the initials show`).to.not.equal(null);
-    img.src = PICTURE;
+    img.src = IMAGE;
     await stateIs(img, 'loaded');
     flush();
     expect(fallbackOf(wrap), ON).to.equal(null);
@@ -135,7 +135,7 @@ describe('vera-avatar: the picture', () => {
       const frame = document.createElement('iframe');
       if (sandbox !== null) frame.setAttribute('sandbox', sandbox);
       frame.srcdoc =
-        `<vera-avatar><img src="${PICTURE}" alt="Ada Lovelace"></vera-avatar>` +
+        `<vera-avatar><img src="${IMAGE}" alt="Ada Lovelace"></vera-avatar>` +
         '<script type="module" src="/tests/browser/fixtures/avatar-in-frame.js"></script>';
       const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
       document.body.append(frame);
@@ -148,18 +148,18 @@ describe('vera-avatar: the picture', () => {
     const frame = await framed('allow-same-origin');
     const img = frame.contentDocument.querySelector('img');
     expect(img.hasAttribute('data-vera-avatar'), `${ON}: the script did not run`).to.equal(false);
-    expect([box(img).width, img.naturalWidth, img.alt], `${ON}: the picture shows at its own size`).to.deep.equal([120, 120, 'Ada Lovelace']);
+    expect([box(img).width, img.naturalWidth, img.alt], `${ON}: the image shows at its own size`).to.deep.equal([120, 120, 'Ada Lovelace']);
     frame.remove();
   });
 });
 
 describe('vera-avatar: the look', () => {
-  it('2.5em and round by default; scale and shape; the size and radius tokens; a wide picture is cropped square, under height: auto too', async () => {
+  it('2.5em and round by default; scale and shape; the size and radius tokens; a wide image is cropped square, under height: auto too', async () => {
     const wrap = await mount(
       `<style>.reset img { max-width: 100%; height: auto }</style><div class="reset" style="font-size: 16px">` +
         `<vera-avatar name="A B"></vera-avatar><vera-avatar scale="sm" shape="square" name="A B"></vera-avatar>` +
         `<vera-avatar scale="lg" shape="rounded" name="A B"></vera-avatar>` +
-        `<vera-avatar style="--vera-avatar-size: 100px; --vera-avatar-radius: 12px"><img src="${PICTURE}" alt="A B"></vera-avatar></div>`,
+        `<vera-avatar style="--vera-avatar-size: 100px; --vera-avatar-radius: 12px"><img src="${IMAGE}" alt="A B"></vera-avatar></div>`,
     );
     const avatars = [...wrap.querySelectorAll('vera-avatar')];
     const widths = avatars.map((avatar) => box(avatar).width);
@@ -200,7 +200,7 @@ describe('vera-avatar: the look', () => {
     wrap.remove();
   });
 
-  it('a link around the picture stays a link where the initials are: a click on them follows it', async () => {
+  it('a link around the image stays a link where the initials are: a click on them follows it', async () => {
     const wrap = await mount(`<vera-avatar><a href="#ada"><img src="${BROKEN}" alt="Ada Lovelace"></a></vera-avatar>`);
     await stateIs(wrap.querySelector('img'), 'failed');
     flush();
@@ -210,7 +210,7 @@ describe('vera-avatar: the look', () => {
       clicked += 1;
     });
     const r = box(fallbackOf(wrap));
-    expect(r.width, `${ON}: CONTROL: the initials cover the picture`).to.be.closeTo(box(wrap.querySelector('img')).width, 0.5);
+    expect(r.width, `${ON}: CONTROL: the initials cover the image`).to.be.closeTo(box(wrap.querySelector('img')).width, 0.5);
     await sendMouse({ type: 'click', position: [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)] });
     expect(clicked, ON).to.equal(1);
     wrap.remove();
@@ -240,24 +240,24 @@ describe('vera-avatar: the look', () => {
   });
 
   /**
-   * The dot is drawn over the fallback and the picture. Both the dot and the fallback are positioned and the element writes
+   * The dot is drawn over the fallback and the image. Both the dot and the fallback are positioned and the element writes
    * the fallback after the author's dot, so without its own stacking the fallback painted over the dot. The fallback takes
    * no pointer, so the row lends it one (an inline style of the test's own) to ask the engine which is on top. It asks a
    * quarter of the way into the dot toward the avatar's middle, not at the dot's center: hit testing follows the fallback's
    * round clip, and the dot's center sits just outside that circle (0.36 of the side from the middle on both axes, past
    * the radius of 0.5), so a probe there found the dot whatever was painted over it. The control hides the dot and finds
-   * the fallback or the picture at the same point.
+   * the fallback or the image at the same point.
    */
-  it('the status is drawn over the fallback and over a picture', async () => {
+  it('the status is drawn over the fallback and over an image', async () => {
     const wrap = await mount(
       '<vera-avatar name="A B"><span data-vera-part="status">Online</span></vera-avatar>' +
-        `<vera-avatar><img alt="A B" src="${PICTURE}"><span data-vera-part="status">Online</span></vera-avatar>`,
+        `<vera-avatar><img alt="A B" src="${IMAGE}"><span data-vera-part="status">Online</span></vera-avatar>`,
     );
-    const [initials, pictured] = wrap.querySelectorAll('vera-avatar');
+    const [initials, withImage] = wrap.querySelectorAll('vera-avatar');
     await until(() => fallbackOf(initials) !== null, `${ON}: the fallback`, 2000);
-    await stateIs(pictured.querySelector('img'), 'loaded');
+    await stateIs(withImage.querySelector('img'), 'loaded');
     fallbackOf(initials).style.pointerEvents = 'auto';
-    for (const host of [initials, pictured]) {
+    for (const host of [initials, withImage]) {
       const dot = host.querySelector('[data-vera-part="status"]');
       const { left, top, width, height } = box(dot);
       /** Toward the avatar's middle in both axes, whichever corner the dot sits in. */
@@ -268,16 +268,16 @@ describe('vera-avatar: the look', () => {
       dot.style.visibility = 'hidden';
       const beneath = host.ownerDocument.elementFromPoint(x, y);
       dot.style.visibility = '';
-      expect(beneath !== null && beneath !== host && host.contains(beneath), `${ON}: CONTROL: with the dot hidden, the point is on the fallback or picture: ${name(beneath)}`).to.equal(true);
+      expect(beneath !== null && beneath !== host && host.contains(beneath), `${ON}: CONTROL: with the dot hidden, the point is on the fallback or image: ${name(beneath)}`).to.equal(true);
       const under = host.ownerDocument.elementFromPoint(x, y);
       expect(under === dot, `${ON}: on top inside the dot: ${name(under)}`).to.equal(true);
     }
     wrap.remove();
   });
 
-  it('look none drops it all: the picture at its own size, the fallback plain text; on the status alone, only the dot', async () => {
+  it('look none drops it all: the image at its own size, the fallback plain text; on the status alone, only the dot', async () => {
     const wrap = await mount(
-      `<vera-avatar data-vera-look="none"><img src="${PICTURE}" alt="Ada"></vera-avatar><vera-avatar data-vera-look="none" name="A B"></vera-avatar>` +
+      `<vera-avatar data-vera-look="none"><img src="${IMAGE}" alt="Ada"></vera-avatar><vera-avatar data-vera-look="none" name="A B"></vera-avatar>` +
         '<vera-avatar name="A B"><span data-vera-part="status" data-vera-look="none">On</span></vera-avatar>',
     );
     const [plain, initials, dotless] = wrap.querySelectorAll('vera-avatar');
@@ -367,7 +367,7 @@ describe('vera-avatar: in a page', () => {
       document.head.appendChild(script);
     });
     const wrap = await mount(
-      `<vera-avatar><img src="${PICTURE}" alt="Ada"></vera-avatar><vera-avatar><img src="${BROKEN}" alt="Ada"></vera-avatar>` +
+      `<vera-avatar><img src="${IMAGE}" alt="Ada"></vera-avatar><vera-avatar><img src="${BROKEN}" alt="Ada"></vera-avatar>` +
         '<vera-avatar name="Ada Lovelace"><span data-vera-part="status" data-status="busy">Busy</span></vera-avatar><vera-avatar aria-hidden="true"></vera-avatar>',
     );
     await stateIs(wrap.querySelectorAll('img')[1], 'failed');
@@ -375,7 +375,7 @@ describe('vera-avatar: in a page', () => {
     const names = async () => (await window.axe.run(wrap)).violations.map((v) => `${v.id}: ${v.nodes.length}`);
     expect(await names(), ON).to.deep.equal([]);
     wrap.querySelector('img').removeAttribute('alt');
-    expect(await names(), `${ON}: CONTROL: axe sees a picture with no alt`).to.include('image-alt: 1');
+    expect(await names(), `${ON}: CONTROL: axe sees an image with no alt`).to.include('image-alt: 1');
     wrap.remove();
   });
 });

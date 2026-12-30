@@ -1,7 +1,7 @@
 /**
  * **<vera-lightbox> in the three engines**: a plain click opens the viewer and a modified one is the browser's; only the shown
- * picture and its neighbors load; the count turns as the list passes halfway, before the snap ends; keys move and zoom; a
- * failed picture says so; and closing gives focus to the link of the picture last seen. The pinch, and a pinch begun mid-swipe,
+ * image and its neighbors load; the count turns as the list passes halfway, before the snap ends; keys move and zoom; a
+ * failed image says so; and closing gives focus to the link of the image last seen. The pinch, and a pinch begun mid-swipe,
  * are read by hand on a phone (no engine here gives two real fingers).
  */
 import { expect } from '@esm-bundle/chai';
@@ -10,7 +10,7 @@ import '../../packages/components/lightbox/dist/development/vera-lightbox.js';
 import { ON } from './engine.js';
 import { frames, until } from './until.js';
 
-/** A picture as SVG text: no file to fetch, and a size of its own. */
+/** An image as SVG text: no file to fetch, and a size of its own. */
 const svg = (n) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><text y="250">${n}</text></svg>`)}`;
 const BROKEN = new URL(`/missing-${Math.random()}.png`, location.href).href;
 
@@ -22,7 +22,7 @@ const part = (name) => host.querySelector(`[data-vera-part="${name}"]`);
 const viewer = () => part('viewer');
 const slides = () => [...part('slides').children];
 const place = async (hrefs = [svg(1), svg(2), svg(3)]) => {
-  box.innerHTML = `<vera-lightbox>${hrefs.map((href, i) => `<a href="${href}"><img alt="Picture ${i + 1}" width="40" height="25" src="${svg(i + 1)}"></a>`).join('')}</vera-lightbox>`;
+  box.innerHTML = `<vera-lightbox>${hrefs.map((href, i) => `<a href="${href}"><img alt="Image ${i + 1}" width="40" height="25" src="${svg(i + 1)}"></a>`).join('')}</vera-lightbox>`;
   host = box.firstElementChild;
   await until(() => host.hasAttribute('data-vera-lightbox'), 'the host to be served', 4000);
 };
@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 describe('vera-lightbox', () => {
-  it('a plain click opens the viewer, modal, on its picture (CONTROL: a click with Ctrl is the browser\'s)', async () => {
+  it('a plain click opens the viewer, modal, on its image (CONTROL: a click with Ctrl is the browser\'s)', async () => {
     await place();
     let left = null;
     host.addEventListener('click', (event) => (left = event.defaultPrevented), { once: true });
@@ -51,7 +51,7 @@ describe('vera-lightbox', () => {
     await open(1);
     expect(viewer().matches(':modal'), ON).to.equal(true);
     expect(part('count').textContent).to.equal('2 of 3');
-    expect(slides()[1].querySelector('img').alt).to.equal('Picture 2');
+    expect(slides()[1].querySelector('img').alt).to.equal('Image 2');
   });
 
   it("the buttons' words are read at each opening, as the README says (CONTROL: the first ones)", async () => {
@@ -65,7 +65,7 @@ describe('vera-lightbox', () => {
     expect(words(), ON).to.deep.equal(['Cerrar', 'Previous', 'Siguiente', 'Ampliar']);
   });
 
-  it("a caption is the figure's figcaption, else the link's title, and describes the picture (CONTROL: a figure around the whole element is not one)", async () => {
+  it("a caption is the figure's figcaption, else the link's title, and describes the image (CONTROL: a figure around the whole element is not one)", async () => {
     box.innerHTML = `<figure><vera-lightbox>
       <figure><a href="${svg(1)}"><img alt="One" src="${svg(1)}"></a><figcaption> The  harbor <b>at dawn</b> </figcaption></figure>
       <a href="${svg(2)}" title="A boat"><img alt="Two" src="${svg(2)}"></a>
@@ -101,7 +101,7 @@ describe('vera-lightbox', () => {
     expect(await wheel(-16, 0), 'its pixels').to.equal('true');
   });
 
-  it("the page's actions: cloned into the bar, told with the picture, a download link follows it (CONTROL: a disabled one tells nothing)", async () => {
+  it("the page's actions: cloned into the bar, told with the image, a download link follows it (CONTROL: a disabled one tells nothing)", async () => {
     box.innerHTML = `<vera-lightbox>${[1, 2].map((n) => `<a href="${svg(n)}"><img alt="P${n}" src="${svg(n)}"></a>`).join('')}
       <template data-vera-part="actions"><a data-vera-href="picture" download value="save">Save</a><button type="button">Share</button><button type="button" value="off" aria-disabled="true">Off</button></template>
     </vera-lightbox>`;
@@ -113,19 +113,19 @@ describe('vera-lightbox', () => {
     await open(1);
     expect(host.index).to.equal(1);
     const [save, share, off] = part('bar').querySelectorAll('[data-vera-part="action"]');
-    expect(save.getAttribute('href'), 'the shown picture\'s').to.equal(links()[1].getAttribute('href'));
+    expect(save.getAttribute('href'), 'the shown image\'s').to.equal(links()[1].getAttribute('href'));
     save.addEventListener('click', (event) => event.preventDefault(), { once: true });
     save.click();
     share.click();
     off.click();
     expect(told).to.deep.equal([['save', 1, true], ['Share', 1, true]]);
     await sendKeys({ press: 'ArrowLeft' });
-    await until(() => host.index === 0, 'the first picture', 4000);
-    expect(save.getAttribute('href'), 'follows the picture').to.equal(links()[0].getAttribute('href'));
+    await until(() => host.index === 0, 'the first image', 4000);
+    expect(save.getAttribute('href'), 'follows the image').to.equal(links()[0].getAttribute('href'));
     expect(host.querySelector(':scope > template').content.children.length, 'the template is left as written').to.equal(3);
   });
 
-  it('only the picture shown and its neighbors load', async () => {
+  it('only the image shown and its neighbors load', async () => {
     await place([svg(1), svg(2), svg(3), svg(4)]);
     await open(0);
     expect(slides().map((slide) => slide.querySelector('img').getAttribute('src') !== null)).to.deep.equal([true, true, false, false]);
@@ -145,15 +145,15 @@ describe('vera-lightbox', () => {
   });
 
   /**
-   * A picture is dragged by the engine itself unless something stops it, and WebKit ends such a drag with neither
-   * `pointerup` nor `pointercancel`: the pointer would stay down for the viewer, and the picture follow a mouse with no button held.
+   * An image is dragged by the engine itself unless something stops it, and WebKit ends such a drag with neither
+   * `pointerup` nor `pointercancel`: the pointer would stay down for the viewer, and the image follow a mouse with no button held.
    */
-  it('the mouse pulls a zoomed picture up to its release and no further, and one pulled before the zoom is let go too', async () => {
+  it('the mouse pulls a zoomed image up to its release and no further, and one pulled before the zoom is let go too', async () => {
     await place();
     await open();
-    const picture = () => slides()[0].querySelector('img');
-    await until(() => picture().naturalWidth > 0, 'the picture', 4000);
-    const where = () => new DOMMatrixReadOnly(getComputedStyle(picture()).transform).e;
+    const image = () => slides()[0].querySelector('img');
+    await until(() => image().naturalWidth > 0, 'the image', 4000);
+    const where = () => new DOMMatrixReadOnly(getComputedStyle(image()).transform).e;
     const zoomIn = async () => {
       await sendKeys({ press: '+' });
       await until(() => part('zoom').getAttribute('aria-pressed') === 'true', 'the zoom', 2000);
@@ -187,7 +187,7 @@ describe('vera-lightbox', () => {
     expect(Math.round(where() - was), `${ON}: after the release, no button held`).to.equal(24);
   });
 
-  it('the arrow keys move between pictures, + and - zoom, and the change is told once it settles', async () => {
+  it('the arrow keys move between images, + and - zoom, and the change is told once it settles', async () => {
     await place();
     await open(0);
     part('close').focus();
@@ -202,7 +202,7 @@ describe('vera-lightbox', () => {
     await until(() => part('zoom').getAttribute('aria-pressed') === 'false', 'the zoom out', 2000);
   });
 
-  it('opens with the focus on its close button, Tab goes through the buttons and never to the list, and the keys work after a press on a picture (CONTROL: Tab leaves the close button)', async () => {
+  it('opens with the focus on its close button, Tab goes through the buttons and never to the list, and the keys work after a press on an image (CONTROL: Tab leaves the close button)', async () => {
     await place();
     links()[0].focus();
     await sendKeys({ press: 'Enter' });
@@ -224,7 +224,7 @@ describe('vera-lightbox', () => {
     expect([changes, part('count').textContent], ON).to.deep.equal([[2], '3 of 3']);
   });
 
-  /** The presses come in one task, so all but the first are made before the list has reached a picture, however fast the engine slides. */
+  /** The presses come in one task, so all but the first are made before the list has reached an image, however fast the engine slides. */
   const FIVE = [1, 2, 3, 4, 5].map(svg);
   const key = (name) => part('close').dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
   const rests = async (n, why) => {
@@ -235,7 +235,7 @@ describe('vera-lightbox', () => {
     expect(part('count').textContent, `${ON}, ${why}`).to.equal(`${n + 1} of ${slides().length}`);
   };
 
-  it('every press of a key or a button counts while the list still slides, and one change is told, at its rest (CONTROL: one press is one picture)', async () => {
+  it('every press of a key or a button counts while the list still slides, and one change is told, at its rest (CONTROL: one press is one image)', async () => {
     await place(FIVE);
     await open(0);
     key('ArrowRight');
@@ -254,17 +254,17 @@ describe('vera-lightbox', () => {
     expect(changes, `${ON}: two clicks`).to.deep.equal([1, 3, 1]);
   });
 
-  it('a press halfway through a slide goes on from the picture it slides to', async () => {
+  it('a press halfway through a slide goes on from the image it slides to', async () => {
     await place(FIVE);
     await open(0);
     part('next').click();
     await until(() => part('count').textContent === '2 of 5', 'the count to turn', 4000);
     part('next').click();
-    await until(() => changes.includes(2), () => `${ON}: the third picture, told ${changes}`, 4000);
+    await until(() => changes.includes(2), () => `${ON}: the third image, told ${changes}`, 4000);
     await rests(2, 'a press halfway');
   });
 
-  it('there and back in one slide ends where it began, and more presses than pictures stop at the last', async () => {
+  it('there and back in one slide ends where it began, and more presses than images stop at the last', async () => {
     await place(FIVE);
     await open(0);
     key('ArrowRight');
@@ -281,10 +281,10 @@ describe('vera-lightbox', () => {
   });
 
   /**
-   * The finger is an event of ours, so no engine stops the slide for it as a real one does: the row puts the list on the second picture itself.
-   * The key back comes before the engine tells that scroll: from the first picture it goes nowhere, from the End still aimed at it would go to the fourth.
+   * The finger is an event of ours, so no engine stops the slide for it as a real one does: the row puts the list on the second image itself.
+   * The key back comes before the engine tells that scroll: from the first image it goes nowhere, from the End still aimed at it would go to the fourth.
    */
-  it('a finger or the wheel on the list takes over from a press: the next one does not go on from its picture', async () => {
+  it('a finger or the wheel on the list takes over from a press: the next one does not go on from its image', async () => {
     const touch = (type) => new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch' });
     for (const name of ['finger', 'wheel']) {
       changes.length = 0;
@@ -305,8 +305,8 @@ describe('vera-lightbox', () => {
     }
   });
 
-  /** The lift and the key come within the swipe's own scroll event, so before the engine can tell its end: once told, the picture in frame is the one shown. */
-  it("a press during a hand's own swipe goes on from the picture in frame, the one the count shows", async () => {
+  /** The lift and the key come within the swipe's own scroll event, so before the engine can tell its end: once told, the image in frame is the one shown. */
+  it("a press during a hand's own swipe goes on from the image in frame, the one the count shows", async () => {
     await place(FIVE);
     await open(0);
     const list = part('slides');
@@ -325,11 +325,11 @@ describe('vera-lightbox', () => {
     );
     list.scrollTo({ left: list.clientWidth * 0.6, behavior: 'instant' });
     await until(() => shown !== '', 'the swipe', 4000);
-    expect(shown, `${ON}: CONTROL, the second picture in frame and nothing told`).to.equal('2 of 5, told ');
+    expect(shown, `${ON}: CONTROL, the second image in frame and nothing told`).to.equal('2 of 5, told ');
     await rests(2, 'a press in a swipe');
   });
 
-  it('closed in a slide and opened at another picture, it steps from that one', async () => {
+  it('closed in a slide and opened at another image, it steps from that one', async () => {
     await place(FIVE);
     await open(0);
     key('End');
@@ -380,7 +380,7 @@ describe('vera-lightbox', () => {
     expect(part('count').textContent).to.equal('2 of 3');
   });
 
-  it('closing gives focus to the link of the picture last seen', async () => {
+  it('closing gives focus to the link of the image last seen', async () => {
     await place();
     await open(0);
     part('next').click();
@@ -410,7 +410,7 @@ describe('vera-lightbox', () => {
     }
   });
 
-  it('a picture that did not load says so, with its link and a retry (CONTROL: a picture that loads says nothing)', async () => {
+  it('an image that did not load says so, with its link and a retry (CONTROL: an image that loads says nothing)', async () => {
     await place([svg(1), BROKEN]);
     await open(1);
     await until(() => slides()[1].querySelector('[data-vera-part="failed"]') !== null, 'the failed note', 4000);

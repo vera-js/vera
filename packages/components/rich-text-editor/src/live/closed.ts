@@ -15,7 +15,7 @@ export const ASKED: ReadonlySet<string> = new Set(
 const parentOf = (node: Node): Node => Reflect.get(Node.prototype, 'parentNode', node) as Node;
 
 /**
- * The nodes at the top of `body` that have such a form in them, each with the first such name. Every form of the text is taken for one where any field or picture has such a name: a
+ * The nodes at the top of `body` that have such a form in them, each with the first such name. Every form of the text is taken for one where any field or image has such a name: a
  * field can be of a form it does not stand in.
  */
 export const closedIn = (body: Element): ReadonlyMap<Node, string> => {

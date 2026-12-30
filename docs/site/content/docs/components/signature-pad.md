@@ -46,7 +46,7 @@ Like all form data, it can be faked. Before you keep it, check on your server th
 
 `pen-width` is 8 without it. The line gets wider with pressure, or where the hand is slow. `thinning="0"` keeps it at one width.
 
-## Save it as a picture
+## Save it as an image
 
 `toFile` makes a file in the page. It fails when nothing is drawn.
 

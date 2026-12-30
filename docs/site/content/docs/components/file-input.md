@@ -18,7 +18,7 @@ Put your own `<input type="file">` and its label inside `<vera-file-input>`.
 
 - People can press the input or drop files anywhere on the element.
 - Each chosen file is listed with a button that removes it.
-- `previews` shows small pictures of image files.
+- `previews` shows small images of image files.
 
 It uploads nothing by itself. The files are in the input, and your form sends them. The form needs `method="post" enctype="multipart/form-data"`.
 

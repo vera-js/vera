@@ -24,7 +24,7 @@ const says = (cases) => {
   for (const [html, markdown] of cases) assert.equal(markdownOf(html), markdown, html);
 };
 
-test('words and their looks, links and pictures; none of these is a plain paste', () => {
+test('words and their looks, links and images; none of these is a plain paste', () => {
   says([
     ['<p>only words, 2 * 3 and [a]</p>', null],
     ['<div>one</div><div>two</div>', null],

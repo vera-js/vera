@@ -294,7 +294,7 @@ export const createLive = ({ field: textarea, host, label, plugins: given, lossy
     float: (toolbar) => floats.set(toolbar),
     selectionBox: () => {
       const { selection } = view.state;
-      /** Text only: a block or a picture selected as a whole (the handle's press) is no place for Bold or a link. */
+      /** Text only: a block or an image selected as a whole (the handle's press) is no place for Bold or a link. */
       if (!(selection instanceof TextSelection) || selection.empty || !view.hasFocus()) return null;
       const start = view.coordsAtPos(selection.from, 1);
       const end = view.coordsAtPos(selection.to, -1);

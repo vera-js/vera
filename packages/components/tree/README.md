@@ -245,7 +245,7 @@ arrow. A refused place takes no mark and no drop; refused by a key, "Not moved" 
 what `beforetreemove` would tell, and that event comes after it, so a refusal fires none. To tell a person why, do it in your function where `reason` is `'keyboard'`: a key asks once (held down, Alt with an up or down arrow asks again), and a drag, `'pointer'`, at every place it comes to. `moveInto` does not ask: your script knows. Answer at once, not with a promise.
 
 While a drag is over the tree `data-vera-drop` is on the branch it would go into, empty, or on the item it would go beside, as `before` or `after`. Each item being dragged has `data-vera-dragging`, from just after the drag starts, so that
-what you draw by it is not in the picture under the pointer, to its end. An item that is dragged because it is inside another has none of its own. No look of ours uses it, and a drag from elsewhere (below) marks none.
+what you draw by it is not in the image under the pointer, to its end. An item that is dragged because it is inside another has none of its own. No look of ours uses it, and a drag from elsewhere (below) marks none.
 
 **A drag from elsewhere on the page**, such as a list of a folder's contents beside the tree. In that node's `dragstart` call `tree.takeDrag(event, data, may)`: `data` is anything of yours, and `may(to, before)`, which you can leave out, answers
 whether a branch (or `null`, the top level) may take it, in front of `before` (or at the end for `null`); it is asked at each place entered and again at the drop, and a function that ignores `items` can be `mayMove` too. Branches are marked and open as under the tree's own drag, and the drop fires `treedrop`, bubbling, with `detail: { data, to, before }`. The tree

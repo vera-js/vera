@@ -4,7 +4,7 @@
  * `@verajs/components-utils`): a scheduler's month lists and days, a step's note, a virtual list's rows across and in a
  * grid, the stepper's buttons (input's README: "A hidden part stays hidden") and a split view's collapsed pane, which kept
  * an invisible box beside the open one; a chip group and its list, a tablist, a pagination's form, a disclosure's summary, an
- * avatar's picture and a dialog's handle. `tests/component-hidden-sweep.test.mjs` reads every sheet for one that forgets. Each row reads the part's display shown first (its CONTROL: the rule applies),
+ * avatar's image and a dialog's handle. `tests/component-hidden-sweep.test.mjs` reads every sheet for one that forgets. Each row reads the part's display shown first (its CONTROL: the rule applies),
  * then hidden; `hidden="until-found"` keeps the box where find-in-page needs it.
  */
 import { expect } from '@esm-bundle/chai';
@@ -101,7 +101,7 @@ for (const [label, markup, part, shown] of [
   ["a pagination's form", '<nav data-vera-pagination aria-label="Pages"><ul><li><a href="#1">1</a></li></ul><form><label>Page <input></label></form></nav>', 'form', 'flex'],
   ["a disclosure's summary", '<details data-vera-disclosure><summary>More</summary>text</details>', 'summary', 'flex'],
   ["an accordion's summary", '<div data-vera-accordion><details><summary>More</summary>text</details></div>', 'summary', 'flex'],
-  ["an avatar's picture", '<vera-avatar><img alt="Ada" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="></vera-avatar>', 'img', 'block'],
+  ["an avatar's image", '<vera-avatar><img alt="Ada" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="></vera-avatar>', 'img', 'block'],
   ["a dialog's handle", '<vera-dialog nonmodal open><dialog aria-label="Panel"><div data-vera-part="handle"></div>text</dialog></vera-dialog>', '[data-vera-part="handle"]', 'grid'],
 ])
   it(`${label}: hidden hides it`, async () => {

@@ -10,17 +10,17 @@ This folder is not a package. Nothing in it is published to npm.
 | --- | --- | --- |
 | Header: your name and your links, which fold where it is narrow; Escape and a press outside do not close them | [`header/1`](header/1) | none |
 | Header with menus: links under a link, without a script; Escape and a press outside close them, a press on a link does not. It has ids, so once on a page | [`header-menu/1`](header-menu/1) | none |
-| Hero: a headline, two links and a picture | [`hero/1`](hero/1) | none |
-| Features in tabs, a picture in each | [`features/1`](features/1) | tabs, motion |
+| Hero: a headline, two links and an image | [`hero/1`](hero/1) | none |
+| Features in tabs, an image in each | [`features/1`](features/1) | tabs, motion |
 | Numbers: four of them, a word below each | [`numbers/1`](numbers/1) | none |
 | Pricing: three plans, one that stands out | [`pricing/1`](pricing/1) | none |
 | Questions: answers that open | [`questions/1`](questions/1) | none |
 | Quotes: what customers say, three beside each other | [`quotes/1`](quotes/1) | none |
 | Logos: who works with you, in a row | [`logos/1`](logos/1) | none |
-| Team: a picture, a name and what they do | [`team/1`](team/1) | none |
-| Gallery: pictures that open full screen, with a swipe and a zoom | [`gallery/1`](gallery/1) | lightbox |
+| Team: an image, a name and what they do | [`team/1`](team/1) | none |
+| Gallery: images that open full screen, with a swipe and a zoom | [`gallery/1`](gallery/1) | lightbox |
 | Branches: places in regions, of which one can be chosen | [`branches/1`](branches/1) | none |
-| Entries: a card for each, with a picture, a title, a date and a few words; one card or none stands too | [`entries/1`](entries/1) | none |
+| Entries: a card for each, with an image, a title, a date and a few words; one card or none stands too | [`entries/1`](entries/1) | none |
 | Entry: the page of one, with room for what an editor writes | [`entry/1`](entry/1) | none |
 | Action: one sentence and one thing to press | [`action/1`](action/1) | none |
 | Contact: a form of the browser's own fields; needs an address to send to | [`contact/1`](contact/1) | none |
@@ -44,7 +44,7 @@ To see one, build, run `node examples/components/serve.js`, and open `/packages/
   edge of what you put it in. Give that some padding.
 - **Its colors are the page's** `--vera-*` properties, each with Vera's own default after it, light and dark.
 - **What tells one of several apart is seen in forced colors too** (a high contrast theme drops fills and shadows): the chosen tab, the row in use.
-- **Its pictures stand for yours**: small drawings in Vera's own accent, the same in light and in dark. Put in your own, for a dark page too.
+- **Its images stand for yours**: small drawings in Vera's own accent, the same in light and in dark. Put in your own, for a dark page too.
 - **A `display` on something that can be `hidden` says `:not([hidden])`.**
 - **It names what is published**: every tag, attribute, slot, part and property is in the packages' own data.
 - **It asks nothing of another site**, and holds no script.

@@ -1,7 +1,7 @@
 /**
  * **<vera-avatar> in jsdom, through the built bundle, both builds**: the initials and the hue of a name, the fallback
- * coming and going with the picture's events, who speaks the name, the author's nodes kept, hydration over the
- * server's markup, and the development warnings. jsdom loads no picture, so its events are dispatched here; a picture
+ * coming and going with the image's events, who speaks the name, the author's nodes kept, hydration over the
+ * server's markup, and the development warnings. jsdom loads no image, so its events are dispatched here; an image
  * that really loads or fails, the paint and the contrast are the browser rows'.
  */
 import { after, test } from 'node:test';
@@ -90,7 +90,7 @@ test('the hue: the same for one name however it is spaced or composed, and names
   assert.ok(new Set(['Ada Lovelace', 'Grace Hopper', 'Alan Turing', 'Katherine Johnson'].map(hueOf)).size > 1);
 });
 
-test('no picture: the initials, one image named once; a name that changes is followed; none is a person, hidden', async () => {
+test('no image: the initials, one image named once; a name that changes is followed; none is a person, hidden', async () => {
   const avatar = await mount('<vera-avatar name="Ada Lovelace"></vera-avatar>');
   assert.equal(fallbackOf(avatar).textContent, 'AL');
   assert.deepEqual(spoken(fallbackOf(avatar)), { role: 'img', label: 'Ada Lovelace', hidden: null });
@@ -107,7 +107,7 @@ test('no picture: the initials, one image named once; a name that changes is fol
   assert.deepEqual(said, []);
 });
 
-test('fallback-delay: a picture still loading after the delay has the fallback over it, gone when it loads; a new source waits again (CONTROL: without it, none while loading)', async () => {
+test('fallback-delay: an image still loading after the delay has the fallback over it, gone when it loads; a new source waits again (CONTROL: without it, none while loading)', async () => {
   const plain = await mount('<vera-avatar><img src="/a.png" alt="Ada Lovelace"></vera-avatar>');
   await new Promise((resolve) => setTimeout(resolve, 120));
   await settle();
@@ -132,7 +132,7 @@ test('fallback-delay: a picture still loading after the delay has the fallback o
   plain.remove();
 });
 
-test("a picture's life: nothing over it while it loads, the initials when it fails, gone when it loads, and the <img> is the author's throughout", async () => {
+test("an image's life: nothing over it while it loads, the initials when it fails, gone when it loads, and the <img> is the author's throughout", async () => {
   const avatar = await mount('<vera-avatar><img src="/a.png" alt="Ada Lovelace" class="mine"></vera-avatar>');
   const img = avatar.querySelector('img');
   assert.equal(img.getAttribute('data-vera-avatar'), 'loading');
@@ -143,7 +143,7 @@ test("a picture's life: nothing over it while it loads, the initials when it fai
   assert.deepEqual(spoken(fallbackOf(avatar)), { role: null, label: null, hidden: 'true' }, 'the alt already speaks');
   img.setAttribute('alt', 'Grace Hopper');
   await settle();
-  assert.equal(fallbackOf(avatar).textContent, 'GH', 'an alt that changes is followed, and the picture is still failed');
+  assert.equal(fallbackOf(avatar).textContent, 'GH', 'an alt that changes is followed, and the image is still failed');
   img.setAttribute('src', '/b.png');
   await settle();
   assert.equal(img.getAttribute('data-vera-avatar'), 'loading', 'a new src is a new try');
@@ -163,7 +163,7 @@ test("a picture's life: nothing over it while it loads, the initials when it fai
   assert.deepEqual(said.filter((line) => !line.includes('avatar-no-name')), []);
 });
 
-test('the picture\'s mark is written once a state: the fallback coming and an alt changing write it no more (CONTROL: a new state does)', async () => {
+test('the image\'s mark is written once a state: the fallback coming and an alt changing write it no more (CONTROL: a new state does)', async () => {
   const avatar = await mount('<vera-avatar><img src="/a.png" alt="Ada Lovelace"></vera-avatar>');
   const img = avatar.querySelector('img');
   await fire(img, 'error');
@@ -201,7 +201,7 @@ test('which <img>: inside a <picture> yes; inside the status or another custom e
     '<vera-avatar name="Ada"><span data-vera-part="status"><img src="/dot.png" alt="Online"></span><x-other><img src="/x.png" alt="x"></x-other></vera-avatar>',
   );
   assert.equal(avatar.querySelectorAll('img[data-vera-avatar]').length, 0);
-  assert.ok(fallbackOf(avatar), 'CONTROL: no picture of its own, so the initials');
+  assert.ok(fallbackOf(avatar), 'CONTROL: no image of its own, so the initials');
   avatar.insertAdjacentHTML('afterbegin', '<picture><source srcset="/a.webp"><img alt="Ada"></picture>');
   /** jsdom reads no <picture>, so it calls an <img> with no src complete; an engine is still loading the source's. */
   const first = avatar.querySelector('picture img');
@@ -217,7 +217,7 @@ test('which <img>: inside a <picture> yes; inside the status or another custom e
   assert.equal(first.hasAttribute('data-vera-avatar'), false);
   assert.equal(second.getAttribute('data-vera-avatar'), 'loading');
   await fire(first, 'error');
-  assert.equal(fallbackOf(avatar), null, "the old picture's event is not heard");
+  assert.equal(fallbackOf(avatar), null, "the old image's event is not heard");
 });
 
 test("hostile names are text: no element and no handler beyond the fallback's own", async () => {
@@ -230,7 +230,7 @@ test("hostile names are text: no element and no handler beyond the fallback's ow
   }
 });
 
-test('development says: no name and no picture, an <img> with no alt, a status with no word; aria-hidden quiets all three', async () => {
+test('development says: no name and no image, an <img> with no alt, a status with no word; aria-hidden quiets all three', async () => {
   await mount('<vera-avatar></vera-avatar>');
   assert.deepEqual(codes(), isProduction ? [] : ['avatar-no-name']);
   if (!isProduction) assert.match(said[0], /^\[vera\] /);

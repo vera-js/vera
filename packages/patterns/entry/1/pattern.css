@@ -1,6 +1,6 @@
 /* Vera pattern: entry, version 1
    Yours to change. Plain CSS, no component and no script. The words go in the <div>, as an editor writes them: headings, lists,
-   quotes, tables, code, pictures and links need no class. A table's words break to fit a phone; one of many columns reads better
+   quotes, tables, code, images and links need no class. A table's words break to fit a phone; one of many columns reads better
    in a <div tabindex="0" role="region" aria-label="What it shows">, which is moved sideways.
    Colors and corners follow the page's --vera-* properties; the value after each is Vera's own, light and dark.
    All of it is in @layer vera, so a rule of yours in no layer wins, and so does a Tailwind class once your CSS says

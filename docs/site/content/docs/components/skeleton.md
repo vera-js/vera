@@ -29,7 +29,7 @@ When the content is there, take the shapes out and remove `aria-busy`.
 
 - With no value it is a block. It fills the width, so give it a height.
 - `text` is one line of text. `--vera-skeleton-width` is its width, 10em without it.
-- `circle` is a round one, for a picture of a person. `--vera-skeleton-size` is its size, 2.5em without it.
+- `circle` is a round one, for an image of a person. `--vera-skeleton-size` is its size, 2.5em without it.
 
 ## Cover content that is already there
 

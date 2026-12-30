@@ -153,7 +153,7 @@ select.options = fontOptions(select.options);
 
 - **The fonts are yours:** declared in your page with `@font-face`, or on the reader's computer. Nothing is asked of a font service.
 - **A font is loaded once its row is in sight** in the open menu. The whole file is then fetched; `preview: (option) => '"Inter Names"'` draws it in a small subset you made,
-  and null leaves the preview out. An option with an `iconAfter` keeps it, a picture of the name for one. So does one that
+  and null leaves the preview out. An option with an `iconAfter` keeps it, an image of the name for one. So does one that
   has a preview of ours: to change `sample` or `preview`, start from your own options again.
 - **A font that does not load** (its file is missing, or the network failed) is not shown in another font under its
   name: its preview is dimmed and marked `data-font="failed"`, and its name stays. Set `--vera-select-font-failed-opacity`

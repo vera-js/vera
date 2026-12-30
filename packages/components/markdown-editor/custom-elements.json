@@ -186,7 +186,7 @@
             },
             {
               "name": "picture",
-              "description": "A picture of the text, with the ./pictures plugin: an img in it, or, with data-state=\"failed\", its text."
+              "description": "An image of the text, with the ./pictures plugin: an img in it, or, with data-state=\"failed\", its text."
             },
             {
               "name": "upload",

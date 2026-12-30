@@ -3,7 +3,7 @@ title: Rich text editor
 entry-id: verarichte
 entry-type: component
 status: published
-summary: An editor for text with headings, lists, links and pictures, saved as HTML.
+summary: An editor for text with headings, lists, links and images, saved as HTML.
 package: rich-text-editor
 ---
 ## Write it
@@ -40,14 +40,14 @@ With `aria-pressed`, a button shows whether its format is on. To run a command f
 <vera-rich-text-editor toolbar="floating">…</vera-rich-text-editor>
 ```
 
-## Take pictures
+## Take images
 
-Set `upload` to a function that sends the file and returns the picture's address. It runs when someone pastes or drops an image.
+Set `upload` to a function that sends the file and returns the image's address. It runs when someone pastes or drops an image.
 
 ```js
 editor.upload = async (file) => {
   const body = new FormData();
-  body.append('picture', file);
+  body.append('image', file);
   const response = await fetch('/pictures', { method: 'POST', body });
   return (await response.json()).address;
 };

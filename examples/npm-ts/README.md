@@ -45,4 +45,4 @@ its exercise ground: `hello-component` / `goodbye-component` (toggled subtrees o
 large store), `wcc-single-element` (a template-clone footer from an earlier era), `name-acquire`
 and `logic-chunk` are kept as working history rather than curated teaching material. Read the
 numbered files above first; treat the rest as a demo app that grew by hand — which is also a more
-honest picture of real usage than a polished tour.
+honest image of real usage than a polished tour.

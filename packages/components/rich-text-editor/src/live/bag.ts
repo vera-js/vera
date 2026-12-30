@@ -77,7 +77,7 @@ export const bagged = (rule: TagParseRule, { reading, keeps, holds, mark, drawin
   const bagOf = (dom: HTMLElement, given: Attrs | null): Own | null => {
     const { localName } = dom;
     const isInner = inner.includes(localName);
-    /** A picture on its own is the figure's `img`: what is on it is the picture's. */
+    /** An image on its own is the figure's `img`: what is on it is the image's. */
     const root = isInner ? NONE : pairsOf(dom);
     const parts: [tag: string, attributes: readonly Pair[]][] = [];
     const lacks: string[] = [];
@@ -145,9 +145,9 @@ export const bagged = (rule: TagParseRule, { reading, keeps, holds, mark, drawin
 const SHOWN = /^(?:color|background-color|font-.+|text-(?!wrap).+|line-height|letter-spacing|word-spacing|vertical-align|list-style-type|border-.+|padding-.+)$/;
 
 /** The declarations of a style that the editor shows, read by the engine's own parser on an element of a document that no window shows. */
-export const styling = (): ((text: string, picture: boolean) => string) => {
+export const styling = (): ((text: string, image: boolean) => string) => {
   let spare: HTMLElement | null = null;
-  return (text, picture) => {
+  return (text, image) => {
     spare ??= document.implementation.createHTMLDocument('').createElement('i');
     const { style } = spare;
     style.cssText = text;
@@ -155,14 +155,14 @@ export const styling = (): ((text: string, picture: boolean) => string) => {
     for (let i = 0; i < style.length; i++) {
       const name = style[i];
       const value = style.getPropertyValue(name);
-      if (value !== '' && !LOADS.test(value) && (SHOWN.test(name) || (picture && (name === 'width' || name === 'height')))) shown += `${name}: ${value};`;
+      if (value !== '' && !LOADS.test(value) && (SHOWN.test(name) || (image && (name === 'width' || name === 'height')))) shown += `${name}: ${value};`;
     }
     return shown;
   };
 };
 
 /** A drawing with what the editor shows of the page's own. Everything else is in the value alone, so there is nothing of it to run or to be found by a script. */
-export const dressed = (drawing: DOMOutputSpec, own: Own, { tags = [] }: Keeps, styleOf: (text: string, picture: boolean) => string): DOMOutputSpec => {
+export const dressed = (drawing: DOMOutputSpec, own: Own, { tags = [] }: Keeps, styleOf: (text: string, image: boolean) => string): DOMOutputSpec => {
   if (!Array.isArray(drawing)) return drawing;
   const dress = (part: readonly unknown[], tag: string, attributes: readonly Pair[]): unknown[] => {
     const given = attributesIn(part);

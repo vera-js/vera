@@ -118,7 +118,7 @@ describe('rich-text-editor, a field named as a property of the platform', () => 
     }
   });
 
-  it('a paste keeps its words, whatever its fields and pictures are called', async () => {
+  it('a paste keeps its words, whatever its fields and images are called', async () => {
     const paste = async (html, plugins) => {
       const { field, editor } = await place('<p>one</p>', { plugins });
       caretAfter(editor, 'one');
@@ -136,6 +136,6 @@ describe('rich-text-editor, a field named as a property of the platform', () => 
       /** The form is asked to give its handler up, before any field of it has been read. */
       expect(await paste(formOf(...names).replace('<form>', '<form onsubmit="go()">'), [FORMS]), `${ON}: ${names}`).to.equal('1,1,1');
     }
-    expect(await paste('<p>before</p><img name="body" src="data:,"><p>inside</p><p>after</p>', []), `${ON}: a picture named body`).to.equal('1,1,1');
+    expect(await paste('<p>before</p><img name="body" src="data:,"><p>inside</p><p>after</p>', []), `${ON}: an image named body`).to.equal('1,1,1');
   });
 });

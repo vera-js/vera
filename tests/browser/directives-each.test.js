@@ -101,7 +101,7 @@ it('nothing in the pattern loads or runs before there is an item', async () => {
   await until(() => window.eachRan.length > 0, "the control's error", 5000);
   expect(window.eachRan).to.deep.equal(['control']);
   stateOf(host.firstElementChild).rows = [1];
-  await until(() => window.eachRan.includes('img'), "the row's picture", 5000);
+  await until(() => window.eachRan.includes('img'), "the row's image", 5000);
   delete window.eachRan;
 });
 

@@ -366,7 +366,7 @@ it('a carousel and a lightbox: the same presses and keys give the same events an
     await sendKeys({ press: 'Enter' });
     await until(() => count() === '1 of 3', `${ON}: open`, 4000);
     await sendKeys({ press: 'ArrowRight' });
-    await until(() => count() === '2 of 3' && heard.includes('lightboxchange 1'), () => `${ON}: the next picture, ${count()}, heard ${heard}`, 4000);
+    await until(() => count() === '2 of 3' && heard.includes('lightboxchange 1'), () => `${ON}: the next image, ${count()}, heard ${heard}`, 4000);
     await sendKeys({ press: 'Escape' });
     await until(() => lightbox.querySelector('dialog').open === false, `${ON}: closed`, 2000);
     const links = [...lightbox.querySelectorAll('[data-vera-lightbox] a')];
@@ -376,7 +376,7 @@ it('a carousel and a lightbox: the same presses and keys give the same events an
   const [whole, structure] = [await run(true), await run(false)];
   expect(structure, ON).to.deep.equal(whole);
   expect(structure[0], `${ON}: CONTROL, it moved`).to.deep.equal([0, 1, 2, 1]);
-  expect(structure[2], `${ON}: CONTROL, on the picture last seen`).to.equal(1);
+  expect(structure[2], `${ON}: CONTROL, on the image last seen`).to.equal(1);
 });
 
 /** Where a part stands is not in its computed style alone: what places it can be a rule of its parent that was left in the look. */

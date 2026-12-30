@@ -1504,7 +1504,7 @@ Each is `@vera-components/<name>`. Find the word here, then read that package's 
 
 <!--search-words-->
 - `alert`: callout, notice, banner, inline message
-- `avatar`: profile picture, user image, initials
+- `avatar`: profile image, user image, initials
 - `avatar-group`: avatar stack, facepile
 - `badge`: tag, pill, status label, count
 - `breadcrumb`: breadcrumbs, page trail

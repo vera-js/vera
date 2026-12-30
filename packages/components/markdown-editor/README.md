@@ -91,7 +91,7 @@ What follows is written with the tag's names, and holds for both.
     - a table: `| a | b |`, then `| - | - |` on the next line or in the next paragraph, with as many cells. A row to write in comes with it, and `| c | d |` written right under a table is its next row.
   - **Its look** follows the text's size and direction. The parts `bullet` and `divider` are yours to style, and `.cm-line[data-vera-drawn="item"]` and `[data-vera-drawn="quote"]` are the lines; `.cm-line[data-vera-gap]`
     is a gap, whose height is its `line-height`.
-  - **Still seen:** the signs of code blocks; a table and a picture (of `./pictures`) as text while the caret is in them; signs with no words in them yet; and signs Markdown itself takes for text. One
+  - **Still seen:** the signs of code blocks; a table and an image (of `./pictures`) as text while the caret is in them; signs with no words in them yet; and signs Markdown itself takes for text. One
     case of these can come up: where the space before `**(a)**` is taken out, a letter stands against the look, and Markdown has no way to write that.
 - **Install it** with `@codemirror/state`, `view`, `commands`, `language`, `lang-markdown` and `@lezer/common`. With no bundler, map those and the
   `live` entry in the page's import map.
@@ -129,11 +129,11 @@ What follows is written with the tag's names, and holds for both.
 - **A press has a limit.** Bold, italic or strikethrough over a very long selection that cannot be worked out in a set number of tries and
   characters does nothing, and never half of it.
 - **Files:** pasted files fire `beforefiles`, and with `accepts-files` dropped ones too. Cancel it to take them, then `insert()` what you want in the
-  text, at `detail.at`: the caret, or where they were dropped. `detail.text` is what was pasted beside them: Excel and Word copy a picture of the words too. With `accepts-files` a dropped file nobody takes does nothing.
-- **Pictures** of the text are drawn in it by a plugin in an entry of its own: `import { pictures } from '@vera-components/markdown-editor/pictures'`, then `editor.plugins = [pictures()]`. `![words](address)` is its picture while the caret is
-  not in it; with the caret in it the text stands there, and the picture behind it. A press selects the whole, so Backspace takes it out. With `symbols="never"` Backspace right behind it, or Delete right before it, does too, as one step to undo; elsewhere these take a letter of its text. An address one types is loaded when typing rests, not at each letter. One that
+  text, at `detail.at`: the caret, or where they were dropped. `detail.text` is what was pasted beside them: Excel and Word copy an image of the words too. With `accepts-files` a dropped file nobody takes does nothing.
+- **Images** of the text are drawn in it by a plugin in an entry of its own: `import { pictures } from '@vera-components/markdown-editor/pictures'`, then `editor.plugins = [pictures()]`. `![words](address)` is its image while the caret is
+  not in it; with the caret in it the text stands there, and the image behind it. A press selects the whole, so Backspace takes it out. With `symbols="never"` Backspace right behind it, or Delete right before it, does too, as one step to undo; elsewhere these take a letter of its text. An address one types is loaded when typing rests, not at each letter. One that
   cannot be loaded is shown as its text, and is asked for again once its text was gone into and left.
-  - `pictures({ address: (written) => … })` gives the address to load for the one in the text, for a path that is relative to the page the text becomes, or `null` for none. Where it throws, as `new URL` does for the `http://` of an address half typed, that one picture is not drawn and the console has the error. A picture from another site tells that site that the text
+  - `pictures({ address: (written) => … })` gives the address to load for the one in the text, for a path that is relative to the page the text becomes, or `null` for none. Where it throws, as `new URL` does for the `http://` of an address half typed, that one image is not drawn and the console has the error. An image from another site tells that site that the text
     was opened, so refuse those where people write texts for each other.
   - One in a drawn table, and one whose address stands elsewhere in the text (`![words][1]`), stays text. The look is `[data-vera-part="picture"]`.
 - **Uploads** are a plugin in an entry of its own. You send the file; it holds the place, shows that the file is on its way, and writes the address.
@@ -151,9 +151,9 @@ What follows is written with the tag's names, and holds for both.
   ```
 
   - Pasted files are taken, and dropped ones with `accepts-files`; `takes: (file) => file.type.startsWith('image/')` says which. From an `<input type="file">` of yours: `uploadFiles(editor, input.files)`, from the same entry, puts
-    them at the caret, or at a place given third. A picture pasted beside words is left, and the words are pasted.
+    them at the caret, or at a place given third. An image pasted beside words is left, and the words are pasted.
   - **On its way** it is drawn in the text and not written, so the form holds no sign of it. People write on, and the place goes with its words. Call `onprogress(share)`, beside `signal`, with 0 to 1, for the bar.
-  - **Then** a picture is written for an image, with the file's name as its words, and a link for the rest; `write: (file, address) => '…'` writes what you like. It is one undo step and one `input`, and no caret moves. Several files stay in their order, whichever comes first.
+  - **Then** an image is written for an image, with the file's name as its words, and a link for the rest; `write: (file, address) => '…'` writes what you like. It is one undo step and one `input`, and no caret moves. Several files stay in their order, whichever comes first.
   - **What fails** says so in its place, with a button that sends it again and one that gives it up. So does one that would go over `maxlength`, and one with no address. Given up, or with the editor gone, its `signal` is aborted and its answer writes nothing.
   - **Before you save:** `uploadsOf(editor)` lists what is not in the text yet, as `[{ file, failed }]`, and `uploadschange`, bubbling, says `{ waiting, failed }` at each change.
   - **The words** are the element's attributes: `upload-label`, `upload-done-label` and `upload-failed-label`, with `{name}` for the file's, `upload-cancel-label`, `upload-retry-label`. The look is `[data-vera-part="upload"]`, its `data-state` `waiting` or `failed`.
@@ -218,8 +218,8 @@ What follows is written with the tag's names, and holds for both.
     as a list or a heading does. A row with too few cells is filled up as far as a move needs. A cell past the header's last is of no column.
   - `aria-pressed` on an alignment's button follows the caret, and so does `aria-disabled` on any of these: write it on the button, and it is `true` where the command has nothing to do.
 - **A paste with formatting,** from a web page, Word or Google Docs, becomes Markdown with a plugin in an entry of its own: `import { richPaste } from '@vera-components/markdown-editor/paste'`,
-  then `editor.plugins = [richPaste()]`. Headings, lists, tasks, quotes, code, tables, links, pictures by address, bold, italic and strikethrough are kept, and a table's caption stands above it; colors, fonts, pictures that come as data and
-  buttons (but one that is all a heading has) are not. An emoji that a page draws as a picture comes in as the emoji. It is read in a document that runs and loads nothing. Words with no formatting come in as they are, as does anything pasted into a code block, out of a code editor, or with Ctrl+Shift+V. Where words of
+  then `editor.plugins = [richPaste()]`. Headings, lists, tasks, quotes, code, tables, links, images by address, bold, italic and strikethrough are kept, and a table's caption stands above it; colors, fonts, images that come as data and
+  buttons (but one that is all a heading has) are not. An emoji that a page draws as an image comes in as the emoji. It is read in a document that runs and loads nothing. Words with no formatting come in as they are, as does anything pasted into a code block, out of a code editor, or with Ctrl+Shift+V. Where words of
   several looks touch with no space between, Markdown may have no signs for all of them: some looks are left out then, never a word. `markdownOf(html)`, from the same entry, is that reading alone: the
   Markdown of some HTML, or null where it has no formatting.
 - **A menu at the caret,** opened by a sign you name (`/` for blocks, `:` for emoji, `@` for people, `[[` for pages), is a plugin in an entry of its own. You give the items; it has the list, the keys,

@@ -63,7 +63,7 @@ type SequenceOptions = {
 /**
  * A live scrubber over one canvas — the handle `createSequence` returns.
  *
- * `draw` is safe to call on every frame because it quantizes and returns early when the picture
+ * `draw` is safe to call on every frame because it quantizes and returns early when the image
  * would not change, so a caller never has to rate-limit it; it also takes a fractional index, and
  * the window fetching and eviction happen as a side effect of drawing rather than on a schedule
  * of their own.

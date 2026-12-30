@@ -674,9 +674,9 @@ const swipe: Directive = {
       tracking = false;
     };
     /**
-     * **A picture or a link dragged from here is no swipe**, and WebKit ends its drag with neither `pointerup` nor
+     * **An image or a link dragged from here is no swipe**, and WebKit ends its drag with neither `pointerup` nor
      * `pointercancel` (`docs/BROWSER-LEDGER.md`), so the next release here, of another press, was taken for its end. Read
-     * at the release and not now: a page that cancels the drag, so that a picture can be swiped, may do so after this.
+     * at the release and not now: a page that cancels the drag, so that an image can be swiped, may do so after this.
      */
     const onDrag = (event: Event) => {
       drag = event;

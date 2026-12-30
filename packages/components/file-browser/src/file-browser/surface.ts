@@ -91,7 +91,7 @@ export const fileBrowserSurface = {
     { name: 'rows', description: 'The <vera-listbox> of what is in the folder; its list is a <ul>.' },
     { name: 'folder', description: 'The sign before a folder, or what holds its thumbnail.' },
     { name: 'file', description: 'The sign before a file, or what holds its thumbnail.' },
-    { name: 'thumbnail', description: "An item's picture, where it has one." },
+    { name: 'thumbnail', description: "An item's image, where it has one." },
     { name: 'description', description: "An item's size and date." },
     { name: 'empty', description: 'Says that there is nothing.' },
     { name: 'message', description: 'What an act came to, until the next act or until it is dismissed.' },

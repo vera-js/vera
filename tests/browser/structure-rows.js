@@ -143,7 +143,7 @@ export const compareDemos = (names, place) => {
             const link = box.querySelector('[data-vera-lightbox] a');
             if (link !== null) {
               link.click();
-              await until(() => box.querySelector('dialog')?.open && [...box.querySelectorAll('dialog img[src]')].every((image) => image.complete && image.naturalWidth > 0), `${ON}: the viewer and its pictures`, 4000);
+              await until(() => box.querySelector('dialog')?.open && [...box.querySelectorAll('dialog img[src]')].every((image) => image.complete && image.naturalWidth > 0), `${ON}: the viewer and its images`, 4000);
               await frame();
             }
             await frame();

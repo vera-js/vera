@@ -58,7 +58,7 @@ test('the node a form with such a field stands in is held, at the top of the tex
   assert.deepEqual(['name', 'title', 'x', ''].map((name) => closed(field(name))), [[], [], [], []]);
   assert.deepEqual([...closedIn(bodyOf('<form><input name="x"><input name="style"><input name="matches"></form>', window)).values()], ['style'], 'said by its name');
   assert.deepEqual(closed('<form><output id="nodeType"></output></form><p>c</p>'), [0], 'by its id');
-  assert.deepEqual(closed('<form><img name="matches"></form>'), [0], 'a picture');
+  assert.deepEqual(closed('<form><img name="matches"></form>'), [0], 'an image');
   assert.deepEqual(closed('<form id="f"></form><p><input form="f" name="nextSibling"></p><p>c</p>'), [0], 'a field that stands elsewhere');
   assert.deepEqual(closed('<p>a<input name="nextSibling"></p>'), [], 'no form, nothing stands in');
   assert.deepEqual(closed('<form name="nextSibling"><p>b</p></form>'), [], 'the form\'s own name');
@@ -82,7 +82,7 @@ test('what decides asks by the platform\'s own methods, and every page is parsed
   assert.deepEqual(plain(partOf(live('directives'), 'askFor')), []);
   /** What is gone is an element that never may be, and no form. */
   assert.deepEqual(plain(partOf(live('own'), 'refusedIn')), ['gone.contains']);
-  /** Of a field or a picture, never of a form. */
+  /** Of a field or an image, never of a form. */
   assert.deepEqual(plain(partOf(live('closed'), 'closedIn')), ['field.getAttribute']);
   assert.deepEqual(plain('x.closest(a); (node as Element).parentNode; y?.attributes; Element.prototype.closest.call(z)'), ['node.parentNode', 'x.closest', 'y.attributes'], 'CONTROL');
   const parsing = [];
@@ -95,6 +95,6 @@ test('what decides asks by the platform\'s own methods, and every page is parsed
     }
   assert.ok(read > 60, `CONTROL: the sources are read (${read})`);
   /** The one that asks the whole document, by the platform's own method. */
-  assert.deepEqual(parsing, ['markdown-editor/live/kept.ts'], 'a parsed page\'s `body` may be a picture of that name');
+  assert.deepEqual(parsing, ['markdown-editor/live/kept.ts'], 'a parsed page\'s `body` may be an image of that name');
   assert.ok(bare(readFileSync(new URL('markdown-editor/src/live/kept.ts', COMPONENTS), 'utf8')).includes('window.Document.prototype.querySelector.call(new DOMParser().parseFromString('));
 });

@@ -18,9 +18,9 @@ type Fields = Record<Side, HTMLInputElement>;
 const part = <T extends Element>(host: Element, name: string): T | null => host.querySelector<T>(`[data-vera-part="${name}"]`);
 /** `missing` names the first part that is not there, or is empty. */
 export const partsIn = (host: Element) => {
-  const picture = part<HTMLElement>(host, 'picture');
+  const area = part<HTMLElement>(host, 'picture');
   const fields = {} as Fields;
-  let missing = picture?.querySelector('img') ? '' : 'a picture';
+  let missing = area?.querySelector('img') ? '' : 'an image';
   for (const side of SIDES) {
     const field = part<HTMLInputElement>(host, side);
     if (field === null) missing ||= `the field "${side}"`;
@@ -32,8 +32,8 @@ export const partsIn = (host: Element) => {
   const turn = part<HTMLInputElement>(host, 'turn');
   const beside = <T extends HTMLElement>(name: string): T | null => (turn === null ? null : part<T>(host, name));
   return {
-    picture,
-    image: picture?.querySelector('img') ?? null,
+    area,
+    image: area?.querySelector('img') ?? null,
     fields,
     zoom,
     turn,
@@ -44,7 +44,7 @@ export const partsIn = (host: Element) => {
   };
 };
 
-/** How many quarters the picture is turned, clockwise, from 0 to 3: the nearest to the field's degrees, and none where it holds no number. */
+/** How many quarters the image is turned, clockwise, from 0 to 3: the nearest to the field's degrees, and none where it holds no number. */
 export const quartersOf = (turn: HTMLInputElement | null): number => (turn === null ? 0 : quarter(Math.round(Number(turn.value) / 90)));
 
 /** The four numbers as they stand; NaN where a field holds none. */

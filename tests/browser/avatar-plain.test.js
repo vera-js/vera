@@ -1,5 +1,5 @@
 /**
- * **The plain avatar in the three engines**: its look held to the tag's, a picture that really loads and one that really fails, its size before any script, and how one added later is
+ * **The plain avatar in the three engines**: its look held to the tag's, an image that really loads and one that really fails, its size before any script, and how one added later is
  * heard. What it writes is `tests/avatar-plain.test.mjs`'s. Correctness only.
  */
 import { expect } from '@esm-bundle/chai';
@@ -22,7 +22,7 @@ const linked = (into) => {
 };
 await linked(document.head);
 
-const PICTURE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><rect width="100%" height="100%" fill="#0a0"/></svg>')}`;
+const IMAGE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><rect width="100%" height="100%" fill="#0a0"/></svg>')}`;
 const BROKEN = 'data:image/png;base64,broken';
 const mount = async (inner) => {
   const wrap = document.createElement('div');
@@ -58,7 +58,7 @@ describe('the plain avatar', () => {
     expect(seen.size, `${ON}: CONTROL, they differ`).to.equal(4);
   });
 
-  it('a picture has its size and crop with no script, in a root nobody adopted; adopted, one that fails has its initials (CONTROL)', async () => {
+  it('an image has its size and crop with no script, in a root nobody adopted; adopted, one that fails has its initials (CONTROL)', async () => {
     const [bare, adopted] = [...(await mount('<section></section><section></section>')).children].map((host) => host.attachShadow({ mode: 'open' }));
     for (const root of [bare, adopted]) {
       root.innerHTML = '<p></p>';
@@ -66,7 +66,7 @@ describe('the plain avatar', () => {
     }
     adopt(adopted);
     adopt(adopted);
-    for (const root of [bare, adopted]) root.querySelector('p').innerHTML = `<span data-vera-avatar style="font-size:20px"><img src="${PICTURE}" alt="Ada Lovelace"></span><span data-vera-avatar><img src="${BROKEN}" alt="Ada Lovelace"></span>`;
+    for (const root of [bare, adopted]) root.querySelector('p').innerHTML = `<span data-vera-avatar style="font-size:20px"><img src="${IMAGE}" alt="Ada Lovelace"></span><span data-vera-avatar><img src="${BROKEN}" alt="Ada Lovelace"></span>`;
     const { width, height } = bare.querySelector('img').getBoundingClientRect();
     expect([width, height, getComputedStyle(bare.querySelector('img')).objectFit], ON).to.deep.equal([50, 50, 'cover']);
     const [good, bad] = adopted.querySelectorAll('span[data-vera-avatar]');

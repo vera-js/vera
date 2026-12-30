@@ -82,7 +82,7 @@ const show = ({ field, view }) => {
   return `${field.value.slice(0, head)}^${field.value.slice(head)}`;
 };
 
-test('a pasted picture is on its way at the caret, and nowhere in the form; people write on, and it comes where it was put, as one undo step and one input', async () => {
+test('a pasted image is on its way at the caret, and nowhere in the form; people write on, and it comes where it was put, as one undo step and one input', async () => {
   const one = await open('one ^ two');
   assert.equal(paste(one, [file('My cat.png')]), true);
   assert.deepEqual([linesIn(one), one.field.value, one.inputs, said(one)], [['waiting: Uploading My cat.png'], 'one  two', [], 'Uploading My cat.png']);
@@ -109,7 +109,7 @@ test('several at one place stand in their order whatever comes first, on one lin
   assert.equal(show(one), '| a | b |\n| - | - |\n| c | ![1](/1) [2.pdf](/2) ![3](/3) ^|');
 });
 
-test('a picture of words that were pasted too is left, as are files the page takes or does not want (CONTROL: alone it is taken)', async () => {
+test('an image of words that were pasted too is left, as are files the page takes or does not want (CONTROL: alone it is taken)', async () => {
   const one = await open('', { takes: ({ type: kind }) => kind.startsWith('image/') });
   paste(one, [file()], 'cells\tof a sheet');
   assert.equal(one.field.value, 'cells\tof a sheet', 'the words are pasted');

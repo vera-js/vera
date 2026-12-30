@@ -15,7 +15,7 @@ type Copy = { html: string; text: string };
 
 const LOOK: Record<string, string> = { StrongEmphasis: 'strong', Emphasis: 'em', Strikethrough: 's', InlineCode: 'code' };
 const LEAF = /^(?:Paragraph|Task|TableCell|(?:ATX|Setext)Heading\d)$/;
-/** Signs, and what a link or a picture says beside its words. */
+/** Signs, and what a link or an image says beside its words. */
 const SIGN = /Mark$|^(?:TaskMarker|LinkTitle|LinkLabel)$/;
 
 const escaped = (text: string): string => text.replace(/[&<>"]/g, (sign) => `&#${sign.charCodeAt(0)};`);

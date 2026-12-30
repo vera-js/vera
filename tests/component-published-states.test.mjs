@@ -20,7 +20,7 @@ const INSIDE = {
     'data-vera-scrolled': 'beside it: the page had a scrollbar, whose room is kept',
   },
   'gradient-editor': { 'data-away': 'on the bar while a stop is dragged off it', 'data-empty': 'on the dial while the angle is a word' },
-  'image-cropper': { 'data-handle': 'which corner or side a handle of the frame is', 'data-whole': 'on the frame while it is the whole picture' },
+  'image-cropper': { 'data-handle': 'which corner or side a handle of the frame is', 'data-whole': 'on the frame while it is the whole image' },
   menu: { 'aria-haspopup': "on the page's own button of a menu that is its own: what it writes, by which the sheet finds it" },
   menubar: { 'data-vera-expanded': "menu's own state, published there: on the button of a menu in the bar while that is open" },
   rating: { 'data-fill': 'how much of one star is drawn, in tenths' },

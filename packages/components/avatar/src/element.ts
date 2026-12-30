@@ -2,10 +2,10 @@
  * **<vera-avatar>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
  * entry registers nothing.
  *
- * The picture is the author's own `<img>`, read where it is and never made, moved or copied, so it shows before the
+ * The image is the author's own `<img>`, read where it is and never made, moved or copied, so it shows before the
  * script runs and its `srcset`, `loading` and `<picture>` are the platform's. The element writes one mark onto it, and
  * renders one part of its own: the fallback (initials, or a person when there is no name), only while there is no
- * picture to show.
+ * image to show.
  *
  * **The name is announced exactly once, by whoever already has it.** An `<img>` with an `alt` names the avatar, loaded
  * or failed (the look makes a failed one transparent and leaves it in the accessibility tree), so the fallback over it
@@ -17,7 +17,7 @@ import { effect, html, isServer, signal, untrack } from '@verajs/core';
 import { adoptOwnSheet, beginsAlone } from '@verajs/components-utils';
 import { warn } from './avatar/checks.js';
 import { hueOf, initialsOf } from './avatar/initials.js';
-import { fallbackFor, following, hasSource, pictureOf, same, namingOf } from './avatar/picture.js';
+import { fallbackFor, following, hasSource, imageOf, same, namingOf } from './avatar/image.js';
 import { LOOK, SHEET } from './avatar/sheet.js';
 import type { Fallback } from './types.js';
 
@@ -45,11 +45,11 @@ const look = (host: AvatarHost): void => {
 /**
  * The setup. The host takes its mark (the sheet keys on it, never the tag), on a server too. The first render is the
  * server's: an `<img>` with a source counts as on its way, so server markup hydrates with no change, and the layout
- * effect then reads what the picture really did, before paint.
+ * effect then reads what the image really did, before paint.
  */
 export const setup = (host: AvatarHost) => {
   host.setAttribute('data-vera-avatar-host', '');
-  const first = pictureOf(host);
+  const first = imageOf(host);
   const begin = fallbackFor(first, first && (hasSource(first) ? 'loading' : 'failed'));
   /** Beside the author's nodes it begins with nothing, and the layout effect reads what to show. */
   const fallback = signal<Fallback>(isServer() || beginsAlone(host, 'fallback') ? begin : null);

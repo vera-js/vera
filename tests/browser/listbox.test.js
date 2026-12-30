@@ -259,7 +259,7 @@ describe('vera-listbox', () => {
 
   it('layout="grid": four arrows move among options in lines, a narrower list wraps anew, and Shift chooses on; without it Left does nothing (CONTROL)', async () => {
     const seven = Array.from({ length: 7 }, (_, i) => `<li>${i}</li>`).join('');
-    await mount(`<vera-listbox aria-label="Pictures" selection="multiple" layout="grid"><ul style="grid-template-columns:repeat(3,100px);inline-size:340px">${seven}</ul></vera-listbox>`);
+    await mount(`<vera-listbox aria-label="Images" selection="multiple" layout="grid"><ul style="grid-template-columns:repeat(3,100px);inline-size:340px">${seven}</ul></vera-listbox>`);
     const rows = [...$$('li')];
     const at = () => rows.indexOf(document.activeElement);
     expect(rows[3].getBoundingClientRect().top >= rows[0].getBoundingClientRect().bottom, `${ON}: CONTROL, lines`).to.equal(true);
@@ -285,7 +285,7 @@ describe('vera-listbox', () => {
 
   it('layout="grid": by the look alone a group is a line of its own and its options stand beside each other; without it all are below each other (CONTROL)', async () => {
     const group = (name) => `<li><span>${name}</span><ul><li>${name}1</li><li>${name}2</li></ul></li>`;
-    await mount(`<vera-listbox aria-label="Pictures" layout="grid" style="inline-size:500px"><ul>${group('a')}${group('b')}</ul></vera-listbox>`);
+    await mount(`<vera-listbox aria-label="Images" layout="grid" style="inline-size:500px"><ul>${group('a')}${group('b')}</ul></vera-listbox>`);
     const tops = () => [...$$('[role="option"]')].map((option) => Math.round(option.getBoundingClientRect().top));
     const [a1, a2, b1, b2] = tops();
     expect([tops().length, a1 === a2, b1 === b2, b1 > a1], ON).to.deep.equal([4, true, true, true]);

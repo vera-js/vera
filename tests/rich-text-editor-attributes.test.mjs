@@ -364,7 +364,7 @@ test('the last lock on what stands between two blocks: words there are not writt
   done();
 });
 
-test('a picture written in its own address opens from the page\'s text and is drawn; not from a paste, and not by the command', () => {
+test('an image written in its own address opens from the page\'s text and is drawn; not from a paste, and not by the command', () => {
   const text = `<figure><img src="${PIXEL}" alt="a"><figcaption>x</figcaption></figure>`;
   assert.equal(written(text), text);
   const { view, live, caret, done } = make(`${text}<p>end</p>`);

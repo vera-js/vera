@@ -276,7 +276,7 @@ roving.release();     // both listeners gone, every tabindex back as it was foun
 - **Keys an item keeps.** `keeps(item, event)`, read before each move, lets the focused item keep a key: a toolbar's
   text field keeps Left and Right while its caret can still move that way, and the next one leaves the field. A kept
   key is not `preventDefault`ed. By default no item keeps a key.
-- **Items in lines of several** (a grid of pictures that wraps): `orientation: 'both'`, `wrap: false` and `next: gridNext`, imported from here. Up and Down go
+- **Items in lines of several** (a grid of images that wraps): `orientation: 'both'`, `wrap: false` and `next: gridNext`, imported from here. Up and Down go
   to the item of the next line whose middle is nearest, by the boxes as they are drawn at the key; Left and Right go on from line to line. The items must stand in the
   order of the document, and those of one line must overlap in height. `next` can be
   a function of your own: it answers an index, or `undefined` to leave the key to the group.

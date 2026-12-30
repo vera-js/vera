@@ -4,7 +4,7 @@
    All of it is in @layer vera, so a rule of yours in no layer wins, and so does a Tailwind class once your CSS says
    @layer theme, base, vera, components, utilities; */
 @layer vera {
-  /* Text beside a picture, one over the other where there is no room */
+  /* Text beside an image, one over the other where there is no room */
   .vp-hero {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));

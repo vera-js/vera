@@ -2,9 +2,9 @@
  * **<vera-image-cropper>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
  * entry registers nothing.
  *
- * The author's four number fields, in percent of the upright picture, are the value, the way in by keyboard and the way with no
+ * The author's four number fields, in percent of the upright image, are the value, the way in by keyboard and the way with no
  * script. The frame is another way to set them: it is out of the accessibility tree, since the fields say the same. A fifth field, where the
- * author writes one, holds the turn, and the four are then of the picture as it is turned.
+ * author writes one, holds the turn, and the four are then of the image as it is turned.
  */
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, borrow, borrowStyle, dragOn, onReset, serveFound, tellField, wheelPixels, writeField, writeText } from '@verajs/components-utils';
@@ -24,12 +24,12 @@ const HANDLES = ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'] as const;
 const FINGER = ['pointermove', 'pointerup', 'pointercancel'] as const;
 const FREE: Limits = { aspect: null, width: 1, height: 1 };
 
-/** Two decimals: a hundredth of a percent is half a pixel of a picture 5000 wide. */
+/** Two decimals: a hundredth of a percent is half a pixel of an image 5000 wide. */
 const two = (value: number): number => Number(value.toFixed(2));
 
 type Parts = ReturnType<typeof partsIn>;
 
-const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement, { fields, zoom, turn, turnLeft, turnRight, status }: Parts): (() => void) => {
+const serve = (host: HTMLElement, area: HTMLElement, image: HTMLImageElement, { fields, zoom, turn, turnLeft, turnRight, status }: Parts): (() => void) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
   const frame = doc.createElement('div');
@@ -37,14 +37,14 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   frame.setAttribute('aria-hidden', 'true');
   for (const name of HANDLES) frame.appendChild(doc.createElement('i')).setAttribute('data-handle', name);
 
-  /** How many quarters the picture is turned, clockwise. */
+  /** How many quarters the image is turned, clockwise. */
   let quarters = quartersOf(turn);
-  /** The picture's width and height as they are seen. */
+  /** The image's width and height as they are seen. */
   const size = (): [number, number] => {
     const { naturalWidth: across, naturalHeight: down } = image;
     return quarters % 2 === 1 ? [down, across] : [across, down];
   };
-  /** Before the picture has loaded it has no size, so nothing but the edges limits the crop, and no typed value is changed. */
+  /** Before the image has loaded it has no size, so nothing but the edges limits the crop, and no typed value is changed. */
   const limits = (): Limits => {
     const [across, down] = size();
     if (!(across > 0 && down > 0)) return FREE;
@@ -99,7 +99,7 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
 
   /** The range is being moved by the user. */
   let sliding = false;
-  /** Two fingers on the picture: where they came down, how far apart, and what they found. */
+  /** Two fingers on the image: where they came down, how far apart, and what they found. */
   let pinch: { from: Crop; at: Point & { far: number }; values: string[] } | null = null;
   /** The fields as a zoom or a turn found them: at its end each one it changed tells `change`, as after a drag. */
   let zoomFrom: string[] | null = null;
@@ -132,7 +132,7 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     pinch = null;
     finish(was, back);
   };
-  /** The same part of the picture, in numbers of the picture as it now lies. A drag or a pinch under way ends where it is. */
+  /** The same part of the image, in numbers of the image as it now lies. A drag or a pinch under way ends where it is. */
   const turnTo = (to: number): void => {
     if (to === quarters) return;
     const was = limits();
@@ -150,7 +150,7 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     event.preventDefault();
     if (off() || fixed(turn)) return;
     const to = quarter(quarters + (event.currentTarget === turnLeft ? 3 : 1));
-    /** Before the four, which are heard at once and are of the picture as it is turned. */
+    /** Before the four, which are heard at once and are of the image as it is turned. */
     writeField(turn, String(to * 90));
     turnTo(to);
     tell(turn, 'input');
@@ -186,12 +186,12 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   };
 
   let held: { handle: string; x: number; y: number; from: Crop; values: string[] } | null = null;
-  /** Focus stays where it is, no text is selected and the picture is not dragged. */
+  /** Focus stays where it is, no text is selected and the image is not dragged. */
   const dropDrag = dragOn(frame, {
     start: (event) => {
       const handle = (event.target as Element).getAttribute('data-handle') ?? '';
       if (off() || (handle === '' && frame.hasAttribute('data-whole'))) return false;
-      const box = picture.getBoundingClientRect();
+      const box = area.getBoundingClientRect();
       held = { handle, x: event.clientX - box.left, y: event.clientY - box.top, from: fit(read(fields), '', limits()), values: values() };
       return true;
     },
@@ -199,8 +199,8 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
       /** A second finger came: this one goes on in the pinch, and stays captured. */
       if (held === null) return pinch !== null;
       const { handle, x, y, from } = held;
-      /** Read at each move, before anything is written: a scroll moves the picture under the pointer. */
-      const box = picture.getBoundingClientRect();
+      /** Read at each move, before anything is written: a scroll moves the image under the pointer. */
+      const box = area.getBoundingClientRect();
       put(drag(from, handle, (100 * (event.clientX - box.left - x)) / box.width, (100 * (event.clientY - box.top - y)) / box.height, limits()));
       return true;
     },
@@ -213,14 +213,14 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   });
 
   /**
-   * A pinch, from pointer events alone. A finger's are sent to what it came down on, so all of them pass the picture on their way up. Nothing is heard
+   * A pinch, from pointer events alone. A finger's are sent to what it came down on, so all of them pass the image on their way up. Nothing is heard
    * of a finger but its coming until one is down. Where one of two lifts, the pinch is over, and the other does nothing until a second comes again: no jump.
    */
   const fingers = new Map<number, PointerEvent>();
   const hand = (): Point & { far: number } => {
     const [a, b] = [...fingers.values()] as [PointerEvent, PointerEvent];
     /** Read at each move, as in a drag. */
-    const box = picture.getBoundingClientRect();
+    const box = area.getBoundingClientRect();
     return {
       x: (100 * ((a.clientX + b.clientX) / 2 - box.left)) / box.width,
       y: (100 * ((a.clientY + b.clientY) / 2 - box.top)) / box.height,
@@ -231,7 +231,7 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     if (event.pointerType !== 'touch' || fingers.size > 1) return;
     fingers.set(event.pointerId, event);
     if (fingers.size === 1) {
-      for (const type of FINGER) picture.addEventListener(type, onFingers);
+      for (const type of FINGER) area.addEventListener(type, onFingers);
       return;
     }
     if (off()) return;
@@ -251,7 +251,7 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
       return put(/*@__NOINLINE__*/ pinched(from, (zoomOf(from) * to.far) / at.far, at, to, limits()));
     }
     fingers.delete(event.pointerId);
-    if (fingers.size === 0) for (const type of FINGER) picture.removeEventListener(type, onFingers);
+    if (fingers.size === 0) for (const type of FINGER) area.removeEventListener(type, onFingers);
     pinchEnd(event.type === 'pointercancel');
   };
 
@@ -266,10 +266,10 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     else put(crop);
   };
   /**
-   * Ctrl with the wheel over the picture zooms, which is also what a trackpad's pinch sends in Chromium and Firefox (Safari's is a
+   * Ctrl with the wheel over the image zooms, which is also what a trackpad's pinch sends in Chromium and Firefox (Safari's is a
    * gesture event, not heard here); the wheel alone is the page's scroll. A line or a page of a wheel counts as the pixels it scrolls.
    * The gesture ends when the wheel has been still a while. The listener cannot be passive, so an engine waits for the page before it
-   * scrolls under the picture: chosen, as it is over the picture alone, and only while the cropper is served.
+   * scrolls under the image: chosen, as it is over the image alone, and only while the cropper is served.
    */
   let still = 0;
   const onWheel = (event: WheelEvent): void => {
@@ -290,23 +290,23 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     marks?.write(button, 'hidden', null);
     button.addEventListener('click', onTurn);
   }
-  picture.append(frame);
+  area.append(frame);
   redraw();
   image.addEventListener('load', redraw);
   host.addEventListener('input', onInput);
   host.addEventListener('change', onInput);
-  picture.addEventListener('wheel', onWheel, { passive: false });
-  picture.addEventListener('pointerdown', onFinger);
+  area.addEventListener('wheel', onWheel, { passive: false });
+  area.addEventListener('pointerdown', onFinger);
   return () => {
     held = pinch = null;
     win.clearTimeout(still);
-    picture.removeEventListener('pointerdown', onFinger);
-    for (const type of FINGER) picture.removeEventListener(type, onFingers);
+    area.removeEventListener('pointerdown', onFinger);
+    for (const type of FINGER) area.removeEventListener(type, onFingers);
     for (const button of [turnLeft, turnRight]) button?.removeEventListener('click', onTurn);
     marks?.giveBack();
     if (status !== null && status.textContent !== spoken) writeText(status, spoken);
     if (turn !== null) host.setAttribute(MARK, '');
-    picture.removeEventListener('wheel', onWheel);
+    area.removeEventListener('wheel', onWheel);
     dropReset();
     dropDrag();
     observer.disconnect();
@@ -335,7 +335,7 @@ export const setup = (host: HTMLElement) => {
         },
         () => {
           const parts = partsIn(host);
-          return parts.missing === '' ? serve(host, parts.picture as HTMLElement, parts.image as HTMLImageElement, parts) : null;
+          return parts.missing === '' ? serve(host, parts.area as HTMLElement, parts.image as HTMLImageElement, parts) : null;
         },
         () => {
           if (!__DEV__) return;

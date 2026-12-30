@@ -94,7 +94,7 @@ With `multiple`, Ctrl or Cmd and a press picks an event, Shift and a press all f
     items.forEach((item, at) => move(item, isoOf(parseDay(from[at].day) + by)));
   });
   ```
-- **The picture under the pointer is the held event's alone**: the engine draws it. Show the count of `schedulerpick` on the page.
+- **The image under the pointer is the held event's alone**: the engine draws it. Show the count of `schedulerpick` on the page.
 
 `scheduler.unavailable = (date) => date < today` closes days: no move, no drop, no choice, and no event made to end there.
 

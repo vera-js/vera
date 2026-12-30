@@ -42,7 +42,7 @@ export const fileBrowserDemo = {
       script: `let files = [
   { path: 'Notes/', name: 'Notes', folder: true },
   { path: 'Notes/Ideas.md', name: 'Ideas.md', folder: false, size: 1200, date: '2026-05-12' },
-  { path: 'Pictures/', name: 'Pictures', folder: true },
+  { path: 'Images/', name: 'Images', folder: true },
   { path: 'README.md', name: 'README.md', folder: false, size: 4300, date: '2026-06-01' },
 ];
 const folderOf = (path) => path.slice(0, path.replace(/\\/$/, '').lastIndexOf('/') + 1);

@@ -50,7 +50,7 @@ export const LOOK =
   `${on(`${AGENDA}${DAY}`)}{margin-block-end:1em}` +
   `${on(`${AGENDA}${DAY}>:is(h2,h3,h4,h5,h6)`)}{margin:0 0 .25em;font-size:1em}` +
   `${on(`${DAY}>:is(ol,ul)>li[data-vera-cut]`)}{opacity:.6;outline:1px dashed currentColor;outline-offset:-1px}` +
-  /** Under a finger, which no picture of it goes along with. */
+  /** Under a finger, which no image of it goes along with. */
   `${on(`${DAY}>:is(ol,ul)>li[data-vera-lifted]`)}{opacity:.6;outline:2px solid ${ACCENT};outline-offset:-2px}` +
   /** Inside the event's own box, so a day that scrolls shows all of it. */
   `${on(`${DAY}>:is(ol,ul)>li[data-vera-picked]`)}{box-shadow:inset 0 0 0 2px ${ACCENT}}` +

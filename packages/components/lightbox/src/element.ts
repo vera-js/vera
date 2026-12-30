@@ -2,18 +2,18 @@
  * **<vera-lightbox>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
  * entry registers nothing.
  *
- * The markup is the author's links to pictures: with no script each opens its picture, a new tab works, and it prints. With
- * the script a plain click opens a native modal `<dialog>`, made at the first opening, holding the pictures as a list the
+ * The markup is the author's links to images: with no script each opens its image, a new tab works, and it prints. With
+ * the script a plain click opens a native modal `<dialog>`, made at the first opening, holding the images as a list the
  * engine scrolls and snaps: the swipe, its fling and its snap are the browser's own. The element adds the pinch, double tap,
- * Ctrl with the wheel and the keys, and says which picture is shown.
+ * Ctrl with the wheel and the keys, and says which image is shown.
  *
  * Measured by hand on a Samsung Galaxy phone of 2025 (the Claude app's Android WebView, Chromium 158; Chrome itself and iOS
  * not measured), on a prototype of this element:
  * - **The pinch is pointer events alone**: 6 pinches got 696 pointer moves and followed the fingers to 4.67 times; no pointer
  *   was canceled in 70 pinches, so there are no touch listeners.
  * - **A second finger never stops the swipe** (a way that did felt worse): the zoomed state, whose `overflow: hidden`
- *   halts the engine's scroll, comes only once the list is still. A pinch begun mid-swipe zooms the picture moving into
- *   frame, and on landing the zoom stays with the picture in frame.
+ *   halts the engine's scroll, comes only once the list is still. A pinch begun mid-swipe zooms the image moving into
+ *   frame, and on landing the zoom stays with the image in frame.
  * - **The count follows the list**, turning at the halfway point, not at the snap's end, which felt like lag.
  */
 import { effect, isServer } from '@verajs/core';
@@ -34,7 +34,7 @@ export const options = {
   tag: 'vera-lightbox',
   ownsChildren: true,
   methods: {
-    /** Opens the viewer on a picture, from 0. Out of range is the nearest one. */
+    /** Opens the viewer on an image, from 0. Out of range is the nearest one. */
     open(this: LightboxHost, index = 0) {
       this[OPEN]?.(index);
     },
@@ -46,7 +46,7 @@ const MARK = 'data-vera-lightbox';
 const BUTTONS = { close: 'Close', previous: 'Previous', next: 'Next', zoom: 'Zoom' };
 /** The page's own actions for the bar: a template, so they are inert and whole in server markup, cloned at the first opening. */
 const ACTIONS = ':scope>template[data-vera-part="actions"]';
-/** On an action link: its `href` is the shown picture's, a Download link most often. */
+/** On an action link: its `href` is the shown image's, a Download link most often. */
 const FOLLOWS = '[data-vera-href="picture"]';
 /** A scroll this long still has ended, where the engine has no `scrollend`. */
 const STILL_MS = 150;
@@ -58,16 +58,16 @@ const TWICE_PX = 40;
 /** How far a double tap, a key or the zoom button zooms in; a pinch may go past the most by this much, and settles back. */
 const STEP = 2.5;
 const SPRING = 1.3;
-/** How far an arrow key moves a zoomed picture. */
+/** How far an arrow key moves a zoomed image. */
 const PAN_PX = 48;
 
 type Point = { x: number; y: number };
-/** Where a gesture began: the hand's middle from the picture's middle, how far apart the fingers were, and the picture's place then. */
+/** Where a gesture began: the hand's middle from the image's middle, how far apart the fingers were, and the image's place then. */
 interface Start extends Point { far: number; scale: number; px: number; py: number; two: boolean }
 
 /**
  * A link's caption, as text: the `<figcaption>` of the figure it is in, inside the host (one around the whole element is
- * the gallery's, not a picture's), else its `title`: an empty figcaption is none.
+ * the gallery's, not an image's), else its `title`: an empty figcaption is none.
  */
 const flat = (text: string | null | undefined): string => (text ?? '').trim().replace(/\s+/g, ' ');
 const captionOf = (link: HTMLAnchorElement): string => {
@@ -76,7 +76,7 @@ const captionOf = (link: HTMLAnchorElement): string => {
   return (own ? flat(figure.querySelector(':scope>figcaption')?.textContent) : '') || flat(link.title);
 };
 
-/** The host's own links: not a nested lightbox's, and not the viewer's own (a failed picture's link). */
+/** The host's own links: not a nested lightbox's, and not the viewer's own (a failed image's link). */
 const linksOf = (host: HTMLElement): HTMLAnchorElement[] =>
   [...host.querySelectorAll<HTMLAnchorElement>('a[href]')].filter((link) => link.closest(`[${MARK}]`) === host && link.closest(`[${MARK}-viewer]`) === null);
 
@@ -94,14 +94,14 @@ const serve = (host: LightboxHost): (() => void) => {
   let follows: HTMLAnchorElement[] = [];
   let links: HTMLAnchorElement[] = [];
 
-  /** The picture shown, how far it is zoomed, and where it was moved. */
+  /** The image shown, how far it is zoomed, and where it was moved. */
   let index = 0;
   /** Where a key or a button is taking the list, so a second press goes on from there; -1 at rest and once a hand takes over. */
   let goal = -1;
   let scale = 1;
   let x = 0;
   let y = 0;
-  /** The picture last said, so a change is said once. */
+  /** The image last said, so a change is said once. */
   let said = -1;
   let counted = -1;
   /** The list is moving, from its first scroll to its end, and which way. */
@@ -116,15 +116,15 @@ const serve = (host: LightboxHost): (() => void) => {
 
   /** The list's slides, kept by `fill`: a pointer move reads the shown one, and a spread of the children at each would be garbage. */
   let slides: HTMLElement[] = [];
-  const picture = (): HTMLImageElement | null => slides[index]?.querySelector('img') ?? null;
+  const image = (): HTMLImageElement | null => slides[index]?.querySelector('img') ?? null;
   const isZoomed = (): boolean => scale > 1.01;
   /** Right to left the engine counts down from 0. */
   const rtl = (): boolean => list !== null && win.getComputedStyle(list).direction === 'rtl';
   const along = (): number => (list === null ? 0 : Math.abs(list.scrollLeft) / Math.max(1, list.clientWidth));
   const clamp = (n: number): number => Math.min(links.length - 1, Math.max(0, n));
-  /** The picture nearest where the list stands: the one a hand is on in the middle of a swipe. */
+  /** The image nearest where the list stands: the one a hand is on in the middle of a swipe. */
   const near = (): number => clamp(Math.round(along()));
-  /** The picture the list is moving toward. */
+  /** The image the list is moving toward. */
   const coming = (): number => {
     const at = along();
     return clamp(heading > 0 ? Math.ceil(at - 0.01) : heading < 0 ? Math.floor(at + 0.01) : Math.round(at));
@@ -144,20 +144,20 @@ const serve = (host: LightboxHost): (() => void) => {
   };
 
   const place = (ease: boolean): void => {
-    const img = picture();
+    const img = image();
     if (img === null) return;
     img.toggleAttribute(`${MARK}-ease`, ease);
     img.style.transform = scale === 1 && x === 0 && y === 0 ? '' : `translate(${x}px,${y}px) scale(${scale})`;
     zoom?.setAttribute('aria-pressed', String(isZoomed()));
   };
-  /** The most a picture zooms: to its own pixels, and at least twice. */
+  /** The most an image zooms: to its own pixels, and at least twice. */
   const most = (): number => {
-    const img = picture();
+    const img = image();
     return img === null || img.offsetWidth === 0 ? 2 : Math.max(2, img.naturalWidth / img.offsetWidth);
   };
-  /** A zoomed picture moves no further than its edges. */
+  /** A zoomed image moves no further than its edges. */
   const bound = (): void => {
-    const img = picture();
+    const img = image();
     if (img === null || list === null) return;
     const wide = Math.max(0, (img.offsetWidth * scale - list.clientWidth) / 2);
     const tall = Math.max(0, (img.offsetHeight * scale - list.clientHeight) / 2);
@@ -185,7 +185,7 @@ const serve = (host: LightboxHost): (() => void) => {
     list?.removeAttribute(`${MARK}-zoomed`);
     zoom?.setAttribute('aria-pressed', 'false');
   };
-  /** Zooms to `to` about a point given from the picture's middle. */
+  /** Zooms to `to` about a point given from the image's middle. */
   const zoomTo = (to: number, about: Point = { x: 0, y: 0 }): void => {
     const was = scale;
     scale = Math.min(most(), Math.max(1, to));
@@ -198,14 +198,14 @@ const serve = (host: LightboxHost): (() => void) => {
     hold();
   };
 
-  /** Only the picture shown and its neighbors load. */
+  /** Only the image shown and its neighbors load. */
   const load = (): void => {
     for (const n of [index, index - 1, index + 1]) {
       const img = slides[n]?.querySelector('img');
       if (img !== null && img !== undefined && img.getAttribute('src') === null) img.src = links[n]!.href;
     }
   };
-  /** A picture that failed says so, with its link and a retry. */
+  /** An image that failed says so, with its link and a retry. */
   const failed = (img: HTMLImageElement, n: number): void => {
     const slide = img.parentElement!;
     if (slide.querySelector(`[${MARK}-failed]`) !== null) return;
@@ -227,7 +227,7 @@ const serve = (host: LightboxHost): (() => void) => {
     });
   };
 
-  /** The list now shown is `to`: the picture is taken, and the zoom of one begun mid-swipe goes with it to the picture in frame. */
+  /** The list now shown is `to`: the image is taken, and the zoom of one begun mid-swipe goes with it to the image in frame. */
   const take = (to: number): void => {
     if (to === index) return;
     const kept = isZoomed() ? scale : 0;
@@ -249,7 +249,7 @@ const serve = (host: LightboxHost): (() => void) => {
     say(index);
   };
 
-  /** The list is still: the picture shown is the one it stands on, and a change is said once. */
+  /** The list is still: the image shown is the one it stands on, and a change is said once. */
   const over = (): void => {
     win.clearTimeout(still);
     swiping = false;
@@ -286,10 +286,10 @@ const serve = (host: LightboxHost): (() => void) => {
     scrollTo(n, reduce ? 'instant' : 'smooth');
   };
 
-  /** From the picture a press is taking it to, else the one in frame of a hand's own swipe, else the one shown. */
+  /** From the image a press is taking it to, else the one in frame of a hand's own swipe, else the one shown. */
   const step = (by: 1 | -1): void => go((goal >= 0 ? goal : swiping ? near() : index) + by);
 
-  /** The middle of the fingers from the middle of the shown picture's own slide, which moves with the list mid-swipe. */
+  /** The middle of the fingers from the middle of the shown image's own slide, which moves with the list mid-swipe. */
   const handOf = (all: Point[]): Point & { far: number } => {
     const [a, b = a] = all as [Point, Point?];
     const box = slides[index]!.getBoundingClientRect();
@@ -305,7 +305,7 @@ const serve = (host: LightboxHost): (() => void) => {
     else goal = -1;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     tap = pointers.size === 1 ? { at: event.timeStamp, x: event.clientX, y: event.clientY } : null;
-    /** A second finger mid-swipe takes the picture coming into frame; at rest, the nearest. */
+    /** A second finger mid-swipe takes the image coming into frame; at rest, the nearest. */
     if (!isZoomed()) take(swiping && pointers.size > 1 ? coming() : near());
     begin();
     hold();
@@ -349,7 +349,7 @@ const serve = (host: LightboxHost): (() => void) => {
   };
   const onKey = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-    /** A failed picture's own link and retry keep their keys. */
+    /** A failed image's own link and retry keep their keys. */
     if ((event.target as Element).closest('[data-vera-part="failed"]') !== null) return;
     const back = rtl() ? 'ArrowRight' : 'ArrowLeft';
     const ahead = rtl() ? 'ArrowLeft' : 'ArrowRight';
@@ -374,7 +374,7 @@ const serve = (host: LightboxHost): (() => void) => {
     viewer?.close();
   };
   /**
-   * Closed by any way (Escape, the button, a close request): focus goes back to the link of the picture last seen. The event
+   * Closed by any way (Escape, the button, a close request): focus goes back to the link of the image last seen. The event
    * comes a task after the close: one opened again since, by a page that closes and opens at once, is left as it is.
    */
   const onClosed = (): void => {
@@ -386,7 +386,7 @@ const serve = (host: LightboxHost): (() => void) => {
     link.focus({ preventScroll: true });
     link.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
-  /** The engine turned or resized the screen: the list stays on its picture. */
+  /** The engine turned or resized the screen: the list stays on its image. */
   const onResize = (): void => {
     if (viewer?.open !== true) return;
     scrollTo(goal < 0 ? index : goal, 'instant');
@@ -448,7 +448,7 @@ const serve = (host: LightboxHost): (() => void) => {
     viewer.addEventListener('close', onClosed);
     host.append(viewer);
   };
-  /** A slide's caption part, its picture described by it; none where there is no text, or it is the picture's own `alt` again. */
+  /** A slide's caption part, its image described by it; none where there is no text, or it is the image's own `alt` again. */
   const caption = (slide: HTMLElement, img: HTMLImageElement, text: string, alt: string): void => {
     let part = slide.querySelector<HTMLElement>(`[${MARK}-caption]`);
     if (text === '') {
@@ -476,7 +476,7 @@ const serve = (host: LightboxHost): (() => void) => {
       const slide = list!.appendChild(doc.createElement('li'));
       const img = slide.appendChild(doc.createElement('img'));
       img.decoding = 'async';
-      /** Else the browser drags the picture itself: the mouse can't pull a zoomed one, and WebKit never says that the press ended. */
+      /** Else the browser drags the image itself: the mouse can't pull a zoomed one, and WebKit never says that the press ended. */
       img.draggable = false;
       img.addEventListener('error', () => failed(img, slides.indexOf(slide)));
     }
@@ -506,7 +506,7 @@ const serve = (host: LightboxHost): (() => void) => {
     load();
     draw();
   };
-  /** A click on one of the page's actions: its own default runs (a Download link downloads), and the page is told which, on which picture. */
+  /** A click on one of the page's actions: its own default runs (a Download link downloads), and the page is told which, on which image. */
   const onAction = (event: MouseEvent): void => {
     const action = (event.target as Element).closest?.('[data-vera-part="action"]');
     const item = links[index];
@@ -529,7 +529,7 @@ const serve = (host: LightboxHost): (() => void) => {
   };
 
   host[OPEN] = openAt;
-  /** The picture shown, from 0; -1 while the viewer is closed. Read-only, on the host (`define` copies methods, not getters). */
+  /** The image shown, from 0; -1 while the viewer is closed. Read-only, on the host (`define` copies methods, not getters). */
   Object.defineProperty(host, 'index', { get: () => (viewer?.open === true ? index : -1), configurable: true });
   host.addEventListener('click', onClick);
   win.addEventListener('resize', onResize);

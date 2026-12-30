@@ -3,7 +3,7 @@ title: Icon
 entry-id: verbicon01
 entry-type: component
 status: published
-summary: An SVG picture that a screen reader skips, unless you give it a name.
+summary: An SVG image that a screen reader skips, unless you give it a name.
 package: icon
 ---
 ## Write it

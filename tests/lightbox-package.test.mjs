@@ -63,7 +63,7 @@ if (SCENARIO === 'ssr') {
     element.open(0);
     flush();
     out.states.open = parts();
-    /** A picture that did not load. */
+    /** An image that did not load. */
     element.querySelector('[data-vera-part="slides"] img').dispatchEvent(new window.Event('error'));
     out.states.failed = parts();
     /** A link with a title has a caption. */

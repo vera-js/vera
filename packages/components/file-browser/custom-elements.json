@@ -327,7 +327,7 @@
             },
             {
               "name": "thumbnail",
-              "description": "An item's picture, where it has one."
+              "description": "An item's image, where it has one."
             },
             {
               "name": "description",

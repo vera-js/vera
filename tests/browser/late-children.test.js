@@ -50,7 +50,7 @@ const WAYS = {
   },
 };
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Meta' : 'Control';
-const PICTURE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"/>')}`;
+const IMAGE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"/>')}`;
 const part = (host, name) => host.querySelector(`[data-vera-part="${name}"]`);
 const typed = async (field, text) => {
   field.focus();
@@ -93,7 +93,7 @@ const USES = {
     await until(() => taken.length > 0, 'the command is said', 3000);
     expect(taken).to.deep.equal(['old']);
   }],
-  lightbox: [`<a href="${PICTURE}"><img alt="One" width="40" height="25" src="${PICTURE}"></a><a href="${PICTURE}#2"><img alt="Two" width="40" height="25" src="${PICTURE}"></a>`, '', async (host) => {
+  lightbox: [`<a href="${IMAGE}"><img alt="One" width="40" height="25" src="${IMAGE}"></a><a href="${IMAGE}#2"><img alt="Two" width="40" height="25" src="${IMAGE}"></a>`, '', async (host) => {
     host.querySelectorAll(':scope > a')[1].click();
     await until(() => part(host, 'viewer')?.matches(':modal'), 'the viewer is open', 4000);
     expect(part(host, 'count').textContent).to.equal('2 of 2');

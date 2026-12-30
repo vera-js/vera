@@ -278,15 +278,15 @@ const serve = (host: FileBrowserHost): Served => {
   };
   const row = (item: FileItem, old: ReadonlyMap<string, HTMLElement>, cut: ReadonlySet<string>, language: string | undefined): HTMLElement => {
     const node = old.get(item.path) ?? make('li', { 'data-path': item.path }, make('span', { 'aria-hidden': 'true' }), ' ', make('span'), ' ', make('small', part('description')));
-    const [picture, name, text] = [...node.children] as [Element, Element, Element];
+    const [image, name, text] = [...node.children] as [Element, Element, Element];
     node.draggable = has('move');
     if (name.textContent !== item.name) name.textContent = item.name;
     const said = about(item, language);
     if (text.textContent !== said) text.textContent = said;
     /** Drawn by the sheet while it holds no thumbnail. */
-    picture.setAttribute('data-vera-part', item.folder ? 'folder' : 'file');
-    if (item.thumbnail === undefined) picture.replaceChildren();
-    else if (picture.querySelector('img')?.getAttribute('src') !== item.thumbnail) picture.replaceChildren(make('img', { ...part('thumbnail'), loading: 'lazy', alt: '', draggable: 'false', src: item.thumbnail }));
+    image.setAttribute('data-vera-part', item.folder ? 'folder' : 'file');
+    if (item.thumbnail === undefined) image.replaceChildren();
+    else if (image.querySelector('img')?.getAttribute('src') !== item.thumbnail) image.replaceChildren(make('img', { ...part('thumbnail'), loading: 'lazy', alt: '', draggable: 'false', src: item.thumbnail }));
     node.toggleAttribute('data-vera-cut', cut.has(item.path));
     return node;
   };

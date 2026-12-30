@@ -68,7 +68,7 @@ it('images that ended before adopt are read by it: loaded, failed, and an SVG wi
   expect(states()).to.deep.equal(['loaded', 'failed', 'loaded']);
 });
 
-it('an image inside the fallback is not the picture, and look none drops the look only', async () => {
+it('an image inside the fallback is not the image, and look none drops the look only', async () => {
   const { wrap, fallback, state } = place(markup(BAD, `<i data-vera-part="fallback" hidden><img alt="" src="${GOOD}"></i>`));
   await until(() => state() === 'failed', 'the failure', 3000);
   await until(() => fallback.querySelector('img').complete, 'the inner image', 3000);
@@ -101,7 +101,7 @@ it('a lazy image nobody has reached has no state at adopt (CONTROL: scrolled to,
   scrollTo(0, 0);
 });
 
-it('a link round the picture keeps its focus ring, and what the page hides stays hidden, but not until found', () => {
+it('a link round the image keeps its focus ring, and what the page hides stays hidden, but not until found', () => {
   const { wrap } = place(markup(GOOD));
   expect(getComputedStyle(wrap).overflow, 'nothing clips a ring').to.equal('visible');
   expect(getComputedStyle(wrap).display, 'CONTROL').to.equal('inline-block');

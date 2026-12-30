@@ -1,11 +1,11 @@
 /**
- * **Pictures of patterns, for a person to look at**: each version named, in the three engines, in light, in dark and at 320 px.
- * It needs a build. The pictures go to a folder of their own under the system's temporary one, and each is named in full. **It says nothing of
- * what they show**: a picture of a broken page is taken as any other.
+ * **Images of patterns, for a person to look at**: each version named, in the three engines, in light, in dark and at 320 px.
+ * It needs a build. The images go to a folder of their own under the system's temporary one, and each is named in full. **It says nothing of
+ * what they show**: an image of a broken page is taken as any other.
  *
- *   node scripts/pattern-pictures.mjs features/1 [more versions]
+ *   node scripts/pattern-images.mjs features/1 [more versions]
  *
- * `VERA_PICTURES_LIST` is a file to write the names into, for the shorter gate, which says them last.
+ * `VERA_IMAGES_LIST` is a file to write the names into, for the shorter gate, which says them last.
  */
 import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -15,8 +15,8 @@ import { chromium, firefox, webkit } from 'playwright';
 import { heavyBatch } from './heavy-batch.mjs';
 
 const ids = process.argv.slice(2);
-if (ids.length === 0) throw new Error('name the versions to picture: node scripts/pattern-pictures.mjs features/1');
-heavyBatch('pattern pictures', { pause: false });
+if (ids.length === 0) throw new Error('name the versions to show: node scripts/pattern-images.mjs features/1');
+heavyBatch('pattern images', { pause: false });
 
 const PORT = 5199;
 const out = mkdtempSync(join(tmpdir(), 'vera-patterns-'));
@@ -56,5 +56,5 @@ try {
 } finally {
   server.kill();
 }
-if (process.env.VERA_PICTURES_LIST) writeFileSync(process.env.VERA_PICTURES_LIST, taken.join('\n'));
+if (process.env.VERA_IMAGES_LIST) writeFileSync(process.env.VERA_IMAGES_LIST, taken.join('\n'));
 console.log(`NOT LOOKED AT:\n${taken.join('\n')}`);

@@ -50,7 +50,7 @@ export const markdownEditorSurface = {
     { name: 'cells', description: 'With symbols="never": a table that is typed in as a table.' },
     { name: 'row', description: 'A row of it.' },
     { name: 'cell', description: 'A cell of it.' },
-    { name: 'picture', description: 'A picture of the text, with the ./pictures plugin: an img in it, or, with data-state="failed", its text.' },
+    { name: 'picture', description: 'An image of the text, with the ./pictures plugin: an img in it, or, with data-state="failed", its text.' },
     { name: 'upload', description: 'A file on its way, with the ./uploads plugin: its data-state is waiting or failed.' },
     { name: 'mark', description: 'Words marked with the ./marks plugin, such as a comment\'s; its data-kind is the kind the mark was given.' },
     { name: 'suggestion-added', description: 'With the ./suggestions plugin: words that would come.' },

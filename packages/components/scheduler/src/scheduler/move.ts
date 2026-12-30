@@ -2,7 +2,7 @@
  * **An event taken to another place**: by a drag, by Ctrl+X and Ctrl+V, or by a drag that began outside and was given with `takeDrag`. Nothing is moved here: the
  * page is asked, and writes its data.
  *
- * A mouse's drag is the platform's own, so Escape and the picture under the pointer are the engine's; a finger's is `hold.ts`. What is dragged is kept here and not read from the event: during
+ * A mouse's drag is the platform's own, so Escape and the image under the pointer are the engine's; a finger's is `hold.ts`. What is dragged is kept here and not read from the event: during
  * a `dragover` most engines let no data be read. The clipboard is never read or written: the two keys are heard, no more.
  */
 import type { Moving, SchedulerPlace, SchedulerReason } from '../types.js';
@@ -54,7 +54,7 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
   /** The place last asked about, and whether it takes what is dragged: a `dragover` comes many times a second. */
   let asked: { key: string; may: boolean } | null = null;
   let over: HTMLElement | null = null;
-  /** What a finger holds: no picture of it goes along, so it says so itself. */
+  /** What a finger holds: no image of it goes along, so it says so itself. */
   let lifted: readonly Element[] = [];
   const hold = serveHold(doc);
   const lift = (nodes: readonly Element[]): void => {
@@ -115,7 +115,7 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
     finish();
     pressed = now;
     const item = host.hasAttribute('movable') ? eventAt(event.target) : null;
-    /** Not a selection of text, whose target is the text. A link or a picture in it is the event's own drag. */
+    /** Not a selection of text, whose target is the text. A link or an image in it is the event's own drag. */
     if (item === null || event.target === null || (event.target as Node).nodeType !== 1) return;
     take(item, event.clientY);
     doc.addEventListener('pointermove', onStray, true);

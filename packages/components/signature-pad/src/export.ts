@@ -1,5 +1,5 @@
 /**
- * **The `./export` entry: a signature as a picture file, made in the page.** Apart from the element, since a server that keeps the path
+ * **The `./export` entry: a signature as an image file, made in the page.** Apart from the element, since a server that keeps the path
  * data needs none of it. Registers nothing and needs no framework.
  */
 import { misuse } from '@verajs/shared-utils';
@@ -12,7 +12,7 @@ export type ToFileOptions = {
   type?: string;
   /** From 0 to 1, for a type that loses. */
   quality?: number;
-  /** The picture's width in pixels, default 1000; its height is two fifths of it, as the pad's box is. */
+  /** The image's width in pixels, default 1000; its height is two fifths of it, as the pad's box is. */
   width?: number;
   /** The ink; default black, whatever the page's theme, since the file leaves the page. */
   color?: string;
@@ -22,11 +22,11 @@ export type ToFileOptions = {
   name?: string;
 };
 
-/** The extension of a picture's type: `image/png` is png, `image/jpeg` jpg. */
+/** The extension of an image's type: `image/png` is png, `image/jpeg` jpg. */
 const extensionOf = (type: string): string => (type.split('/')[1] ?? '').split('+')[0]?.replace(/^jpeg$/, 'jpg') ?? '';
 
 /**
- * The signature of a `<vera-signature-pad>`, or a value it gave, as a picture of the whole pad. Each stroke is filled on its own, as
+ * The signature of a `<vera-signature-pad>`, or a value it gave, as an image of the whole pad. Each stroke is filled on its own, as
  * the element draws each in a path of its own, so two that cross make no hole. Rejects where nothing is drawn or no such file can be made.
  */
 export const toFile = async (

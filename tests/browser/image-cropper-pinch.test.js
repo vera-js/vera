@@ -22,14 +22,14 @@ const place = async (crop, attributes = '') => {
   box.innerHTML = `<vera-image-cropper ${attributes}><div data-vera-part="picture" style="width:400px"><img src="${canvas.toDataURL()}" alt="" draggable="false"></div>
     ${SIDES.map((side, i) => `<input type="number" step="any" data-vera-part="${side}" value="${crop[i]}">`).join('')}</vera-image-cropper>`;
   host = box.firstElementChild;
-  await until(() => part('frame') !== null && !['', 'auto'].includes(host.style.getPropertyValue('--vera-image-cropper-ratio')), 'the picture', 4000);
+  await until(() => part('frame') !== null && !['', 'auto'].includes(host.style.getPropertyValue('--vera-image-cropper-ratio')), 'the image', 4000);
   events = [];
   for (const type of ['input', 'change']) host.addEventListener(type, (event) => events.push(`${type} ${event.target.getAttribute('data-vera-part')}`));
 };
-/** A finger at a point of the picture, in percent. */
+/** A finger at a point of the image, in percent. */
 const finger = (pointerId, target, isPrimary = pointerId === 1) => {
   const send = (type, x, y) => {
-    const all = part('picture').getBoundingClientRect();
+    const all = part('image').getBoundingClientRect();
     const event = new PointerEvent(type, { pointerId, isPrimary, pointerType: 'touch', bubbles: true, cancelable: true, composed: true, button: type === 'pointermove' ? -1 : 0, clientX: all.left + x * 4, clientY: all.top + y * 2 });
     target.dispatchEvent(event);
   };
@@ -43,7 +43,7 @@ afterEach(() => box.remove());
 
 it('apart zooms about the point between them and takes the crop along; the end is one change a field', async () => {
   await place([20, 20, 40, 40]);
-  const [a, b] = [finger(1, part('picture').querySelector('img')), finger(2, part('picture').querySelector('img'))];
+  const [a, b] = [finger(1, part('image').querySelector('img')), finger(2, part('image').querySelector('img'))];
   a.down(25, 40);
   b.down(35, 40);
   expect(values(), 'CONTROL: two fingers down change nothing').to.deep.equal([20, 20, 40, 40]);
@@ -119,7 +119,7 @@ it('fingers the system takes away put the numbers back, with no change (CONTROL:
 it('a ratio and the least width hold, a mouse is no finger, and a disabled field stops it', async () => {
   await place([0, 0, 50, 100], 'ratio="1" min-width="100"');
   const pinch = () => {
-    const [a, b] = [finger(1, part('picture')), finger(2, part('picture'))];
+    const [a, b] = [finger(1, part('image')), finger(2, part('image'))];
     a.down(20, 50);
     b.down(30, 50);
     b.move(100, 50);
@@ -130,16 +130,16 @@ it('a ratio and the least width hold, a mouse is no finger, and a disabled field
   pinch();
   expect(values(), 'disabled').to.deep.equal([0, 0, 50, 100]);
   part('left').disabled = false;
-  for (const pointerId of [1, 2]) part('picture').dispatchEvent(new PointerEvent('pointerdown', { pointerId, pointerType: 'mouse', bubbles: true, clientX: pointerId * 50 }));
-  part('picture').dispatchEvent(new PointerEvent('pointermove', { pointerId: 2, pointerType: 'mouse', bubbles: true, clientX: 300 }));
+  for (const pointerId of [1, 2]) part('image').dispatchEvent(new PointerEvent('pointerdown', { pointerId, pointerType: 'mouse', bubbles: true, clientX: pointerId * 50 }));
+  part('image').dispatchEvent(new PointerEvent('pointermove', { pointerId: 2, pointerType: 'mouse', bubbles: true, clientX: 300 }));
   expect(values(), 'a mouse').to.deep.equal([0, 0, 50, 100]);
   pinch();
   expect(values().slice(2), `CONTROL: ${ON}`).to.deep.equal([25, 50]);
 });
 
-it("over the picture the page's pinch zoom is off and one finger scrolls (CONTROL: beside it nothing is changed)", async () => {
+it("over the image the page's pinch zoom is off and one finger scrolls (CONTROL: beside it nothing is changed)", async () => {
   await place([0, 0, 100, 100]);
   const action = (node) => getComputedStyle(node).touchAction;
-  expect([...action(part('picture')).split(' ')].sort(), ON).to.deep.equal(['pan-x', 'pan-y']);
+  expect([...action(part('image')).split(' ')].sort(), ON).to.deep.equal(['pan-x', 'pan-y']);
   expect(action(host), 'CONTROL').to.equal('auto');
 });

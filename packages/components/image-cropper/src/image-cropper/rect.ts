@@ -1,9 +1,9 @@
-/** **The crop's arithmetic**, in percent of the upright picture, with no DOM: what a drag and a typed number make of it. */
+/** **The crop's arithmetic**, in percent of the upright image, with no DOM: what a drag and a typed number make of it. */
 import type { Crop, Limits, Point } from '../types.js';
 
 const clamp = (value: number, low: number, high: number): number => Math.min(Math.max(value, low), Math.max(low, high));
 
-/** The least width that keeps both leasts under an aspect, and never more than the picture holds. */
+/** The least width that keeps both leasts under an aspect, and never more than the image holds. */
 const leastWidth = ({ aspect, width, height }: Limits): number =>
   aspect === null ? Math.min(width, 100) : Math.min(Math.max(width, height * aspect), 100, 100 * aspect);
 
@@ -35,7 +35,7 @@ export const drag = (from: Crop, handle: string, dx: number, dy: number, limits:
   };
 };
 
-/** Four numbers as they were typed, made into a crop of the picture. The size wins over the place, and `by` over the other size. */
+/** Four numbers as they were typed, made into a crop of the image. The size wins over the place, and `by` over the other size. */
 export const fit = (typed: Crop, by: string, limits: Limits): Crop => {
   const number = (value: number, or: number): number => (Number.isFinite(value) ? value : or);
   const least = leastWidth(limits);
@@ -53,8 +53,8 @@ export const fit = (typed: Crop, by: string, limits: Limits): Crop => {
 export const quarter = (turns: number): number => turns & 3;
 
 /**
- * A part of a picture of `across` by `down` where it lies once that picture is turned by `quarters`, clockwise; a negative one turns it back.
- * In percent as it stands, in pixels with the picture's own.
+ * A part of an image of `across` by `down` where it lies once that image is turned by `quarters`, clockwise; a negative one turns it back.
+ * In percent as it stands, in pixels with the image's own.
  */
 export const turned = (part: Crop, quarters: number, across = 100, down = 100): Crop => {
   let { left, top, width, height } = part;
@@ -66,7 +66,7 @@ export const turned = (part: Crop, quarters: number, across = 100, down = 100): 
 };
 
 /**
- * The crop after a turn, from the limits before it to those after: the same part of the picture. Under a ratio it cannot be, since the ratio is of
+ * The crop after a turn, from the limits before it to those after: the same part of the image. Under a ratio it cannot be, since the ratio is of
  * what is seen, so it keeps its middle and its share of the largest crop there can be: a turn back gives the size back, and the
  * place too unless the crop met an edge on the way.
  */
@@ -78,7 +78,7 @@ export const turnedCrop = (from: Crop, quarters: number, was: Limits, limits: Li
   return fit({ left: crop.left + (crop.width - width) / 2, top: crop.top + (crop.height - height) / 2, width, height }, '', limits);
 };
 
-/** Whole pixels of a picture of `across` by `down`, rounded inward, so nothing the user left out is taken in. At least one. */
+/** Whole pixels of an image of `across` by `down`, rounded inward, so nothing the user left out is taken in. At least one. */
 export const pixels = (crop: Crop, across: number, down: number): { x: number; y: number; width: number; height: number } => {
   const span = (start: number, size: number, all: number): [number, number] => {
     /** The slack takes back what two decimals and binary fractions lose. */
@@ -90,11 +90,11 @@ export const pixels = (crop: Crop, across: number, down: number): { x: number; y
   return { x, y, width, height };
 };
 
-/** How near the crop is: the picture over the crop's longer side, in percent of each; 1 for the whole picture. */
+/** How near the crop is: the image over the crop's longer side, in percent of each; 1 for the whole image. */
 export const zoomOf = (crop: Crop): number => 100 / Math.max(crop.width, crop.height, 1e-9);
 
 /**
- * The crop made `zoom` times near, about its middle: its shape kept, never smaller than the limits nor larger than the picture, and
+ * The crop made `zoom` times near, about its middle: its shape kept, never smaller than the limits nor larger than the image, and
  * moved in where it would stand out. A zoom that is no number above 0 leaves it.
  */
 export const zoomTo = (from: Crop, zoom: number, limits: Limits): Crop => {

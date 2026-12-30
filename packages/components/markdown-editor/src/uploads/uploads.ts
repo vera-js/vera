@@ -19,7 +19,7 @@ export type UploadOptions = {
   upload: (file: File, options: { signal: AbortSignal; onprogress: (share: number) => void }) => Promise<string>;
   /** Which files are taken. The rest are the page's, by `beforefiles`, or nobody's. Default: all. */
   takes?: ((file: File) => boolean) | undefined;
-  /** What is written for a file. Default: a picture for an image, and a link for the rest. */
+  /** What is written for a file. Default: an image for an image, and a link for the rest. */
   write?: ((file: File, address: string) => string) | undefined;
 };
 /** A file that is on its way, or could not be sent. */
@@ -89,7 +89,7 @@ const SENDER = ViewPlugin.define((view) => {
     const { at } = place;
     const line = state.doc.lineAt(at);
     const insert = write(sent.file, address);
-    /** Two pictures dropped together stand apart; a space, since a line break would end a table's row. */
+    /** Two images dropped together stand apart; a space, since a line break would end a table's row. */
     const before = /\S$/.test(line.text.slice(0, at - line.from)) ? ' ' : '';
     const after = /^\S/.test(line.text.slice(at - line.from)) ? ' ' : '';
     const changes = state.changes({ from: at, insert: before + insert + after });
@@ -140,7 +140,7 @@ const SENDER = ViewPlugin.define((view) => {
     for (const each of sent) send(each);
     return true;
   };
-  /** One the page took is the page's. A picture beside words is a picture of them, as Excel and Word copy it: the words are pasted. */
+  /** One the page took is the page's. An image beside words is an image of them, as Excel and Word copy it: the words are pasted. */
   const onFiles = (event: Event): void => {
     const { files, at, text } = (event as CustomEvent<MarkdownFilesDetail>).detail;
     if (event.target === host && !event.defaultPrevented && text === '' && add(files, at)) event.preventDefault();

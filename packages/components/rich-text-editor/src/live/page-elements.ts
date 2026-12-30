@@ -4,7 +4,7 @@
  *
  * Their rules come after everyone's: a plugin that reads a `mark` or a `div` of its own has it first.
  *
- * And **what the editor has no place for**: a table, a picture in a sentence, a comment among words. It is held as the page's HTML, whole, and shown as its tag and
+ * And **what the editor has no place for**: a table, an image in a sentence, a comment among words. It is held as the page's HTML, whole, and shown as its tag and
  * its first words, so nothing of it is live in the editor. It can be moved and taken out, and is written back as it was.
  */
 import type { Node as ProseNode, NodeSpec, NodeType } from 'prosemirror-model';
