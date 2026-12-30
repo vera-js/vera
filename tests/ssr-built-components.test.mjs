@@ -47,12 +47,13 @@ test('a class registered through a Proxy, and a function-style one, keep what th
 test('a component among the children of a shadow component is rendered with light-DOM slots wired too', async () => {
   const children = '<built-kid-ssr label="from its tag"></built-kid-ssr>text';
   const served = async () => (await renderToString(PAGE, { tag: 'built-shadow-ssr', children })).html;
-  const expected = '<built-shadow-ssr><template shadowrootmode="open"><slot></slot></template><built-kid-ssr label="from its tag"><i>from its tag</i></built-kid-ssr>text</built-shadow-ssr>';
-  assert.equal(await served(), expected, 'CONTROL: not wired');
+  /** With slots wired the child is a light host too, and says so of itself. */
+  const expected = (light = '') => `<built-shadow-ssr><template shadowrootmode="open"><slot></slot></template><built-kid-ssr label="from its tag"${light}><i>from its tag</i></built-kid-ssr>text</built-shadow-ssr>`;
+  assert.equal(await served(), expected(), 'CONTROL: not wired');
   const { wire } = await import('@verajs/core');
   const { slots } = await import('@verajs/renderer/slots');
   wire([slots]);
-  assert.equal(await served(), expected, 'wired');
+  assert.equal(await served(), expected(' data-vm-light="1:"'), 'wired');
 });
 
 test('a form control takes its internals in its constructor, where it already has its name', async () => {

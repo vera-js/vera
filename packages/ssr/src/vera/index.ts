@@ -629,7 +629,6 @@ const renderModule = async (
   const saved = location === undefined ? undefined : LOCATION_PARTS.map((part) => place[part]);
   if (saved) {
     /** What begins with a slash is a path, as a request line writes it, however many slashes follow: `/.` before it keeps the parser from reading a host there. */
-    // eslint-disable-next-line no-control-regex -- the blanks and controls the URL parser drops from the front
     const asked = String(location).replace(/^[\0- ]+/, '');
     const next = new URL(/^[/\\]/.test(asked) ? `/.${asked}` : asked, place.href);
     for (const part of LOCATION_PARTS) place[part] = next[part];
