@@ -2457,6 +2457,9 @@ from another machine, or after that is undone, has a variable changed.
 - **What it costs to ask whether an ancestor has an attribute, 16 elements deep.** Nanoseconds a question, by a page's own climb (`hasAttribute` and `parentElement`), by `closest('[x]')`, and by `matches('[x],[x] *')`, whose
   selector climbs: WebKit 27.2 about 230, 444 and 289; Chromium 159 449, 233 and 176; Firefox 159 733, 200 and 222 (Playwright, headed, macOS 27 on an M1, 2026-12-27; middle of seven, one page). In WebKit `closest` costs about
   115 to call and 18 a level. Consequence: the directives' kernel and its `untrusted` pack ask `matches` once a tree (`packages/directives/src/kernel.ts`, `status`).
+- **WebKit says that an animation has finished before its end is on the element.** Read as soon as `playState` or `finished` said so, the computed style still held the last frame drawn, 102 times of 200, up to
+  31 px from the end of a slide, and a second read in the same turn gave the same; two frames later it was always the end. Chromium and Firefox gave the end at once, 200 of 200 (Playwright, headless, macOS 27 on an M1,
+  2026-12-30: Chromium 159, Firefox 159, WebKit 27.2). Consequence: a test that reads where an animation ended waits until it is painted (`tests/browser/motion-keyframes.test.js`).
 
 ## Competitors, as their own benchmark entries write them
 
