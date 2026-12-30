@@ -71,6 +71,34 @@ test('each step line ends with its wall time, a cooling wait has its own line, a
   assert.ok(log.includes('a planted failure'), 'and holds the step\'s output');
 });
 
+test('a void reading is counted and named under its step, green or red, and a step with none says nothing of them', () => {
+  const red = `planted-void-red-${process.pid}`;
+  const said = (name) => `VOID READING, read once more: ${name}: 412 ms between two inputs`;
+  const program = (names, code) => ['-e', `${names.map((name) => `console.log(${JSON.stringify(`   \u001b[36m ${said(name)}`)});`).join('')} process.exit(${code})`];
+  let out = '';
+  const failed = runSteps(
+    [
+      ['planted-void', process.execPath, program(['one row', 'another row'], 0)],
+      ['planted-plain', process.execPath, ['-e', 'console.log("nothing void here")']],
+      [red, process.execPath, program(['a third row'], 3)],
+    ],
+    { write: (text) => { out += text; } },
+  );
+  rmSync(out.split('full output: ')[1].split('\n')[0].trim());
+  assert.equal(failed, 1, `a void reading fails no step by itself:\n${out}`);
+  const lines = out.split('\n');
+  const at = lines.findIndex((line) => line.includes('planted-void ') && line.includes('✓'));
+  assert.deepEqual(lines.slice(at + 1, at + 4), ['      2 void reading(s), each taken once more:', `      ${said('one row')}`, `      ${said('another row')}`]);
+  assert.match(lines[at + 4], /planted-plain +✓/, `the step after has no such line:\n${out}`);
+  const redAt = lines.findIndex((line) => line.includes(red) && line.includes('✗'));
+  assert.deepEqual(lines.slice(redAt + 1, redAt + 3), ['      1 void reading(s), each taken once more:', `      ${said('a third row')}`]);
+});
+
+test('the words the gate looks for are the ones a browser row says', () => {
+  const says = readFileSync(new URL('tests/browser/late-runner.js', ROOT), 'utf8');
+  assert.match(says, /console\.log\(`VOID READING, /);
+});
+
 test('the gate runs its list through runSteps, so the rows above are the gate\'s', () => {
   const gate = readFileSync(new URL('scripts/gate.mjs', ROOT), 'utf8');
   assert.match(gate, /import \{[^}]*\brunSteps\b[^}]*\} from '\.\/run-steps\.mjs'/);

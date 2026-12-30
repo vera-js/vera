@@ -23,6 +23,12 @@ import { npmCommand } from './npm.mjs';
  */
 const NOTABLE = /\berror\b|timed out|timeout|did not (start|finish)|unable to (create|start)|unhandled|uncaught/i;
 
+/**
+ * What a browser row says when its reading was void and it was taken once more (`tests/browser/late-runner.js`). Such a row can end green, and a
+ * green step keeps no output, so without this a gate that leaned on second readings looks like one that needed none.
+ */
+const VOID = 'VOID READING';
+
 /** Kept out of the repo: files appearing and vanishing in the tree are what broke `tests/walk.mjs`. */
 const logPath = (name) => join(tmpdir(), `vera-gate-${name.replace(/[^a-z0-9]+/gi, '-')}-${process.pid}.log`);
 
@@ -61,16 +67,19 @@ export const runSteps = (steps, { cool = () => {}, write = (text) => process.std
     const begun = now();
     const run = spawnSync(file, argv, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
     const took = duration(now() - begun);
-    if (run.status === 0) {
-      say(`✓  ${took}`);
-      continue;
-    }
-    failed++;
-    say(`✗  ${took}`);
-    if (run.error) say(`      spawn: ${run.error.code ?? ''} ${run.error.message}`);
-
     const full = ((run.stdout ?? '') + (run.stderr ?? '')).trimEnd();
     const lines = full.split('\n');
+    const isGreen = run.status === 0;
+    say(`${isGreen ? '✓' : '✗'}  ${took}`);
+    const voids = lines.filter((line) => line.includes(VOID));
+    if (voids.length) {
+      say(`      ${voids.length} void reading(s), each taken once more:`);
+      for (const line of voids) say(`      ${line.slice(line.indexOf(VOID))}`);
+    }
+    if (isGreen) continue;
+    failed++;
+    if (run.error) say(`      spawn: ${run.error.code ?? ''} ${run.error.message}`);
+
     const tail = lines.slice(-12);
 
     /** Deduped against the tail, so a summary line that already prints is not repeated. */
