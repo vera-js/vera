@@ -288,6 +288,7 @@ test('5,000 comments with something stray after them are declined promptly, wher
   const PLANT = /^(?:\s|<!--(?:>|->|[\s\S]*?--!?>))*$/;
   /** Once unmeasured first: an engine reads a new pattern slowly before it compiles it, which flattered the longer one. */
   PLANT.test(`${'<!--a-->'.repeat(16)}x`);
-  const grown = [14, 22].map((n) => time(() => PLANT.test(`${'<!--a-->'.repeat(n)}x`)));
+  /** The quickest of five: the shorter one takes a sixth of a millisecond, and one pause of a busy machine's outlasts it a hundred times. */
+  const grown = [14, 22].map((n) => Math.min(...Array.from({ length: 5 }, () => time(() => PLANT.test(`${'<!--a-->'.repeat(n)}x`)))));
   assert.ok(grown[1] > grown[0] * 8, `PLANT: eight more comments cost the pattern far more (${grown.map((ms) => ms.toFixed(2))} ms)`);
 });
