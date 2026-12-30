@@ -1,5 +1,14 @@
 # @verajs/ssr
 
+## 0.3.19
+
+### Patch Changes
+
+- 31ab7e9: `location` that begins with a slash is always a path on the server's own host. Update if you pass a request's URL.
+- 5f086c3: A component among the children of a component with a shadow root is rendered on the server while light-DOM slots are wired; it was served empty. A component your code builds keeps what you gave it on the server whichever call places it (`insertBefore`, `before`, `after`, `replaceWith`, `replaceChild`, `insertAdjacentElement`), as `appendChild` did; one parsed from markup and moved is rendered from its tag. A component has its name while it is constructed, so `internals = this.attachInternals()` works. `insertAdjacentElement` moves the element instead of copying it, `hidden = 'until-found'` is served as written, `popover = null` and `role = null` take the attribute off, `innerText = null` is no text, and `tagName` and `getElementsByTagName` keep the case of an SVG name.
+- 92fb319: A query on the server no longer misses an element where the nearest ancestor or earlier sibling a step matches is not the one the rest of the selector needs: `.x > .b .c` with a nearer `.b` under another parent, `.a + .m ~ .c`. And an SVG element is found by its mixed-case name (`linearGradient`, `foreignObject`).
+- b809603: With `renderToStringAsync`, a light component that waits before its setup keeps its own styles. When a sibling began while it waited, its styles were filed under the sibling, and later pages with only that component were served without them.
+
 ## 0.3.18
 
 ### Patch Changes
