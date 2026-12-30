@@ -36,14 +36,6 @@
       "fix": "Give the element that shows the value that id."
     },
     {
-      "code": "range-tag-goes",
-      "params": [
-        "markup"
-      ],
-      "message": "does nothing that marks on your own <input type=\"range\"> do not, and goes away in the next minor version.",
-      "fix": "Import '@vera-components/range/plain', link range.css, and write {markup}. The value text is found by data-vera-value-in=\"its id\"; two sliders stand in a box of yours with data-vera-range-pair, which has the unit and the value text's id."
-    },
-    {
       "code": "range-third-input",
       "params": [],
       "message": "holds more than two <input type=\"range\">, and only the first two are served, as the low and the high end of one slider. The others stay as the browser draws them.",

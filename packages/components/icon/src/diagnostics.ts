@@ -7,10 +7,6 @@ import type { Prose } from '@verajs/shared-utils';
  * The subject (the tag) is printed by `diagnostic` before each message, so a message never repeats it.
  */
 export const PROSE: Record<string, Prose> = {
-  'icon-tag-goes': (markup) => [
-    'does nothing that your own <svg> does not, and goes away in the next minor version.',
-    `Link icon.css and write ${markup}. Import '@vera-components/icon/plain' for the checks in development.`,
-  ],
   'icon-untold': () => [
     'is neither hidden from a screen reader nor named for it, so some read out that there is an image and not which.',
     'Beside its word write aria-hidden="true"; where it stands alone, role="img" and aria-label="Saved".',

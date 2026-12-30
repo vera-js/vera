@@ -36,15 +36,6 @@
       "fix": "Give the element that shows the value that id."
     },
     {
-      "code": "progress-tag-goes",
-      "params": [
-        "markup",
-        "more"
-      ],
-      "message": "does nothing that your own <progress> cannot do with a mark on it, and goes away in the next minor version.",
-      "fix": "Link '@vera-components/progress/progress.css', import '@vera-components/progress/plain' for a ring, a buffer, a value text or a done label, and write {markup}</progress>{more}."
-    },
-    {
       "code": "progress-value-markup",
       "params": [],
       "message": "has a value text that holds elements, which are yours, so its text is left as written.",

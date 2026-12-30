@@ -7,9 +7,7 @@
  * own by then, and an old one put back would be wrong.
  */
 import { effect, isServer } from '@verajs/core';
-import { plainStart, servingText } from '@verajs/components-utils';
-import { warnOnce } from '@verajs/shared-utils';
-import { PROSE } from './diagnostics.js';
+import { servingText } from '@verajs/components-utils';
 import { createWords, NAMES, update, warn } from './relative-time/words.js';
 import type { Asking } from './types.js';
 /** What `define` hands the setup. */
@@ -31,11 +29,10 @@ export const options = {
 /** What the observer hears, on the host and on the `<time>`. */
 const HEARD = ['datetime', 'lang', ...NAMES];
 
-/** Development: the warnings this host calls for, and once for a page that the tag goes. */
+/** Development: the warnings this host calls for. */
 const look = (host: Element, time: HTMLTimeElement | null): void => {
   const subject = `<${host.localName}>`;
   warn(subject, host, time);
-  if (time !== null) warnOnce('relative-time', subject, 'relative-time-tag-goes', __DEV__ && PROSE['relative-time-tag-goes'](plainStart(host, time, 'data-vera-relative-time', NAMES.map((name) => [name, `data-vera-${name}`]))));
 };
 
 /** The words kept true while connected. Returns the release. */

@@ -1,7 +1,7 @@
 /** **One textarea served**, the tag's or in the page's own box (`./plain`): when the live editor comes, what a button, a key, a paste and a file do, and what a page asks of it. */
 import { afterPaint, borrow, composing, letterOf, platformOf, receiveInField, serveFound } from '@verajs/components-utils';
 import type { Received, ReceiveOptions } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import type { Live } from '../live/live.js';
 import type { MarkdownChange, MarkdownCommandState, MarkdownFilesDetail, MarkdownFormatDetail, MarkdownMethods, MarkdownPlugin } from '../types.js';
@@ -117,7 +117,6 @@ const keysOf = (event: KeyboardEvent, apple: boolean): string => {
 
 /** Development: what the markup lacks. Each code is named literally at its call. */
 const check = (host: MarkdownHost, field: HTMLTextAreaElement | null, { subject, command, plugins }: Way): void => {
-  if (host.localName.includes('-')) warnOnce('markdown-editor', subject, 'markdown-editor-tag-goes', __DEV__ && PROSE['markdown-editor-tag-goes']());
   if (field === null) console.warn(diagnostic('markdown-editor', subject, 'markdown-editor-no-textarea', __DEV__ && PROSE['markdown-editor-no-textarea']()));
   if (__DEV__)
     for (const button of host.querySelectorAll(`[${command}]`)) {
@@ -336,7 +335,6 @@ const serveField = (host: MarkdownHost, field: HTMLTextAreaElement, way: Way, ea
     pressed.giveBack();
   };
 };
-
 
 /**
  * Serves `host`: until the live editor loads it is the page's textarea, so the wiring waits for the first paint to pass (`afterPaint`); `ready` wires it sooner. `gone` is called once it has

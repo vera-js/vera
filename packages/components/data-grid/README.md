@@ -1,7 +1,6 @@
 # @vera-components/data-grid
 
-Your own `<table>`, by a mark on it: its cells gone through by the arrow keys and edited in place. The tag, `<vera-data-grid>`, does the same around the table. **It goes away in the next minor
-version**, and in development it prints the markup to write in its place.
+Your own `<table>`, by a mark on it: its cells gone through by the arrow keys and edited in place. The tag, `<vera-data-grid>`, does the same around the table.
 
 <!-- recipe -->
 ```js
@@ -188,7 +187,7 @@ The field's own `input` and `change` reach your listeners on the element too. It
 - A filter under a tag of your own (`./element`), and one by a number or a date: hide the rows yourself, by `hidden`.
 - **If you scroll while a cell is open**, its field follows the cell and is not cut off at the edge of the scroller.
 
-## The tag, `<vera-data-grid>`, until the next minor version
+## The tag, `<vera-data-grid>`
 
 ```js
 import '@vera-components/data-grid';

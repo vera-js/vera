@@ -8,7 +8,7 @@
  * anchoring is off: they differ in when it acts, and one path is the same on all three.
  */
 import { borrow, borrowStyle, TABBABLE } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { createVirtualRange } from '@verajs/hooks/virtual-range';
 import { PROSE } from '../diagnostics.js';
 import type { Served, VirtualListRange } from '../types.js';
@@ -374,7 +374,7 @@ export const serve = (host: HTMLElement, orientation: string | null, columns: st
     update();
   }, 0);
   /** Later than any framework's first render. */
-  const look = __DEV__ ? win.setTimeout(() => host.isConnected && warn(host, subject, list, rows.total(), now, length() >= extent(), named), 1000) : 0;
+  const look = __DEV__ ? win.setTimeout(() => host.isConnected && warn(subject, list, rows.total(), now, length() >= extent(), named), 1000) : 0;
 
   return {
     range: () => ({ ...now }),
@@ -448,8 +448,7 @@ export const serve = (host: HTMLElement, orientation: string | null, columns: st
 };
 
 /** Development: what keeps it from working. Each code is named literally at its call. */
-const warn = (host: Element, subject: string, list: Element | null, total: number, { start, end }: VirtualListRange, unbounded: boolean, named: string): void => {
-  if (host.localName.includes('-')) warnOnce('virtual-list', subject, 'virtual-list-tag-goes', __DEV__ && PROSE['virtual-list-tag-goes']());
+const warn = (subject: string, list: Element | null, total: number, { start, end }: VirtualListRange, unbounded: boolean, named: string): void => {
   if (list === null) console.warn(diagnostic('virtual-list', subject, 'virtual-list-no-list', __DEV__ && PROSE['virtual-list-no-list']()));
   else if (end > start && list.querySelector(`:scope > [${named}]`) === null) console.warn(diagnostic('virtual-list', subject, 'virtual-list-no-rows', __DEV__ && PROSE['virtual-list-no-rows'](named)));
   if (total > HIGHEST) console.warn(diagnostic('virtual-list', subject, 'virtual-list-too-high', __DEV__ && PROSE['virtual-list-too-high'](String(Math.round(total)))));

@@ -2,7 +2,6 @@
 
 Shows that something is busy: a turning arc on your own empty element, by a mark on it, whose words a screen reader hears once, through the document's one polite live
 region (`@verajs/hooks/announce`), when the wait lasts past a short settle window. A fast load says nothing. The tag, `<vera-spinner>`, does the same.
-**It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
@@ -31,7 +30,7 @@ with a bundler. It turns before any script runs, one a server sends too. The imp
 A spinner is heard by the start of its own animation in `spinner.css`, so one that is hidden when it is added is heard when it is shown. An `animation` of your own on it, or
 `animation: none !important`, takes its words away: say them yourself then. For less motion leave that to us, as below.
 
-## The tag, `<vera-spinner>`, until the next minor version
+## The tag, `<vera-spinner>`
 
 ```js
 import { wire } from '@verajs/core';

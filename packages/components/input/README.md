@@ -2,7 +2,7 @@
 
 A text field on your own `<input>`, by a mark on it: a border and a size, and where you want them a clear button that keeps the input's undo history, a password reveal, a caps-lock hint, a
 busy mark and a key that goes to the field. Your input stays the form participant, so autofill, password managers, validity, form reset, `<fieldset disabled>` and the back-forward cache are
-all the browser's. The tag, `<vera-input>`, does the same around it. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+all the browser's. The tag, `<vera-input>`, does the same around it.
 
 <!-- recipe -->
 ```js
@@ -66,7 +66,7 @@ document.body.innerHTML = `
 With no script the clear and reveal buttons are not shown, nor the stepper, and the browser's spinner is. A date or a time has no placeholder, so its clear button is always there. The key is told to a screen reader, and its hint shown, a
 frame after the input is added, by the start of an animation of nothing on it.
 
-## The tag, `<vera-input>`, until the next minor version
+## The tag, `<vera-input>`
 
 What follows is of the tag. What it says of clearing, of revealing, of Caps Lock, of the key and of the look holds for a marked input too.
 

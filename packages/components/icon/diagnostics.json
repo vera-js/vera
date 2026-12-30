@@ -14,14 +14,6 @@
       "fix": "Serve the sprite from your own origin, or write the drawing in the <svg> itself."
     },
     {
-      "code": "icon-tag-goes",
-      "params": [
-        "markup"
-      ],
-      "message": "does nothing that your own <svg> does not, and goes away in the next minor version.",
-      "fix": "Link icon.css and write {markup}. Import '@vera-components/icon/plain' for the checks in development."
-    },
-    {
       "code": "icon-two-sources",
       "params": [],
       "message": "has both a child <svg> and a src, so the child is shown and src is ignored.",

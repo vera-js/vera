@@ -6,10 +6,6 @@ import type { Prose } from '@verajs/shared-utils';
  * namespace), so it is never repeated here: two packages that each listed it would be refused by `sync-diagnostics`.
  */
 export const PROSE: Record<string, Prose> = {
-  'sortable-list-tag-goes': () => [
-    'does nothing that a mark on your own list does not, and goes away in the next minor version.',
-    `Import '@vera-components/sortable-list/plain', link sortable-list.css, and write <ul data-vera-sortable-list> with no element around it. Its words are data-vera-lifted-message and the rest.`,
-  ],
   'sortable-list-no-list': () => [
     'is no <ul> or <ol>, and has none as a direct child, so there is nothing to sort.',
     'Mark your own list, <ul data-vera-sortable-list>, or put it directly inside, one <li> per item.',

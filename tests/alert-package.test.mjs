@@ -21,13 +21,11 @@ if (SCENARIO === 'ssr') {
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
   for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver']) globalThis[key] = dom.window[key];
   const said = [];
-  /** But for the line that the tag goes away, which has a row of its own. */
-  const goes = [];
-  console.warn = (...args) => (String(args[0]).trim().endsWith('(alert-tag-goes)') ? goes : said).push(String(args[0]));
+  console.warn = (...args) => said.push(String(args[0]));
   console.error = (...args) => said.push(String(args[0]));
   const { flush, wire } = await load('core');
   wire([(await load('renderer')).renderer]);
-  const out = { said, goes };
+  const out = { said };
   if (SCENARIO === 'twice') {
     const a = await load('vera-components/alert', '?copy=a');
     const b = await load('vera-components/alert', '?copy=b');
@@ -115,12 +113,6 @@ if (SCENARIO === 'ssr') {
     const declared = alertSurface.attributes.map((attribute) => attribute.name);
     assert.deepEqual(observed.filter((name) => !declared.includes(name)), [], 'an attribute observed and not declared: add it to surface.ts with the element');
     assert.deepEqual(said, []);
-  });
-
-  test('development says once for a page that the tag goes, with what to write instead', () => {
-    const { goes } = run('surface');
-    assert.equal(goes.length, isProduction ? 0 : 1, goes.join(' | '));
-    if (!isProduction) assert.ok(goes[0].includes('data-vera-alert'), goes[0]);
   });
 
   test('a server imports "." through @verajs/ssr and renders the element', () => {

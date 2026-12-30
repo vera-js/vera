@@ -1,7 +1,7 @@
 # @vera-components/gradient-editor
 
 A CSS gradient, typed or edited, by a mark on the box around your own text field: a list of the stops and a bar write into it. The tag,
-`<vera-gradient-editor>`, does the same in the box's place. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+`<vera-gradient-editor>`, does the same in the box's place.
 
 <!-- recipe -->
 ```js
@@ -58,7 +58,7 @@ What follows is written with the tag's names, and holds for both.
 - **Not in this version:** an editor for several layers, presets (your own buttons write the field and fire `input`), a radial's shape and size, a picker of your own.
   Not tried by hand yet: a screen reader, a touch screen.
 
-## The tag, `<vera-gradient-editor>`, until the next minor version
+## The tag, `<vera-gradient-editor>`
 
 ```js
 import '@vera-components/gradient-editor';

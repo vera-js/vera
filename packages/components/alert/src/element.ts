@@ -8,9 +8,7 @@
  * from a region that was already there. The severity is a word as well as a color.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrow, markEntering, plainStart } from '@verajs/components-utils';
-import { warnOnce } from '@verajs/shared-utils';
-import { PROSE } from './diagnostics.js';
+import { adoptOwnSheet, borrow, markEntering } from '@verajs/components-utils';
 import { markWord, nameBy, say, warn, WORD } from './alert/box.js';
 import { CLOSE, closeAlert, ENTERING } from './alert/close.js';
 import { wordOf } from './alert/decide.js';
@@ -26,14 +24,10 @@ export const options = {
   ownsChildren: true,
 } as const;
 
-/** What the host's attributes are on an element of the page's own. */
-const MARKS = [['variant', 'data-vera-variant'], ['variant-label', 'data-vera-variant-label'], ['announce', 'data-vera-say'], ['data-vera-look', 'data-vera-look']] as const;
-
-/** Development: what is wrong with this host, and once for a page that the tag goes. */
+/** Development: what is wrong with this host. */
 const look = (host: AlertHost): void => {
   const subject = `<${host.localName}>`;
   warn(subject, host, wordOf(host.variant, host.variantLabel), host.variantLabel !== null);
-  warnOnce('alert', subject, 'alert-tag-goes', __DEV__ && PROSE['alert-tag-goes'](plainStart(host, host.ownerDocument.createElement('div'), 'data-vera-alert', MARKS)));
 };
 
 export const setup = (host: AlertHost, served: boolean): undefined => {

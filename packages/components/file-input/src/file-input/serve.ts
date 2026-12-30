@@ -1,6 +1,6 @@
 /** **One file input served**, the tag's or in the page's own box (`./plain`): the drop zone, the list of the chosen files, their limits and the field's validity. */
 import { filesIn, labelName, languageOf, listenFor, ownNodes, ownValidity, words } from '@verajs/components-utils';
-import { diagnostic, quoted, warnOnce } from '@verajs/shared-utils';
+import { diagnostic, quoted } from '@verajs/shared-utils';
 import { announce } from '@verajs/hooks/announce';
 import { PROSE } from '../diagnostics.js';
 import type { FileInputChangeDetail, FileInputDropDetail, FileInputFile, FileInputReason } from '../types.js';
@@ -38,8 +38,7 @@ const canWrite = (win: Window & typeof globalThis): boolean => {
 };
 
 /** Development: what the markup lacks. Each code is named literally at its call. */
-const warn = (host: HTMLElement, subject: string, input: HTMLInputElement | null, size: string | null) => {
-  if (host.localName.includes('-')) warnOnce('file-input', subject, 'file-input-tag-goes', __DEV__ && PROSE['file-input-tag-goes']());
+const warn = (subject: string, input: HTMLInputElement | null, size: string | null) => {
   if (input === null) console.warn(diagnostic('file-input', subject, 'file-input-no-input', __DEV__ && PROSE['file-input-no-input']()));
   else if (labelName(input) === '') console.warn(diagnostic('file-input', subject, 'file-input-unnamed', __DEV__ && PROSE['file-input-unnamed']()));
   if (size !== null && parseSize(size) === null) console.warn(diagnostic('file-input', subject, 'file-input-bad-size', __DEV__ && PROSE['file-input-bad-size'](quoted(size))));
@@ -380,7 +379,7 @@ export const serve = (host: HTMLElement, subject: string, prefix: '' | 'data-ver
   observer.observe(host, { childList: true, subtree: true, attributeFilter: ['type', 'disabled', 'multiple', 'accept', 'lang', `${prefix}max-size`, `${prefix}max-files`, `${prefix}previews`] });
   let timer = 0;
   /** Development: a task later, so a framework that appends the input after the host, and a field's label, have run. */
-  if (__DEV__) timer = win.setTimeout(() => host.isConnected && warn(host, subject, input, option('max-size')), 0);
+  if (__DEV__) timer = win.setTimeout(() => host.isConnected && warn(subject, input, option('max-size')), 0);
   host.addEventListener('input', onPick, true);
   host.addEventListener('change', onPick, true);
   host.addEventListener('click', onClick);

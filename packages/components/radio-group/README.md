@@ -1,7 +1,7 @@
 # @vera-components/radio-group
 
 Your own fieldset of radios, by a mark on it: arrow keys that wrap and follow the writing direction on every engine, a read-only state, an optional clear, and segmented, button, card and
-rating looks. The tag, `<vera-radio-group>`, does the same around it. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+rating looks. The tag, `<vera-radio-group>`, does the same around it.
 
 <!-- recipe -->
 ```js
@@ -92,7 +92,7 @@ lacks it the chosen segment fills itself, and Firefox and WebKit move the pill w
 
 **With no look of ours.** `import '@vera-components/radio-group/structure'` in place of `@vera-components/radio-group` registers the same element with the keys, the roles, the read-only state and the clear, and none of the look: the radios are the engine's own, in your labels, and `appearance` and `orientation` draw nothing until a rule of yours reads them. Give it your own CSS, directives and motion, or link ours: `@vera-components/radio-group/radio-group.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. The chosen one is `label:has(> input:checked)`. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** a size to press: WCAG asks for 24 × 24 CSS px, or room around it. The focus ring, if you hide the radio: `label:has(> input:focus-visible)`. An edge under forced colors, which draw a border and not a background: `border: 1px solid transparent` is enough.
 
-## The tag, `<vera-radio-group>`, until the next minor version
+## The tag, `<vera-radio-group>`
 
 ```js
 import '@vera-components/radio-group';

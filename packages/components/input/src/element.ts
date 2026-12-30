@@ -9,8 +9,8 @@
  * mark) are its own, written beside the input after render, so a render never owns the user's children.
  */
 import { effect, html, inserts, isServer, signal, untrack } from '@verajs/core';
-import { adoptOwnSheet, beginsAlone, borrow, labelName, plainStart } from '@verajs/components-utils';
-import { diagnostic, quoted, warnOnce } from '@verajs/shared-utils';
+import { adoptOwnSheet, beginsAlone, borrow, labelName } from '@verajs/components-utils';
+import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { clearShown, escapeClears, FOLLOWED, warnings } from './input/decide.js';
 import { capsHint } from './input/caps.js';
@@ -77,7 +77,6 @@ const warn = (host: InputHost, input: HTMLInputElement): void => {
       console.warn(diagnostic('input', subject, 'input-reveal-not-password', __DEV__ && PROSE['input-reveal-not-password'](quoted(input.type))));
     else if (code === 'input-size-on-host') console.warn(diagnostic('input', subject, 'input-size-on-host', __DEV__ && PROSE['input-size-on-host']()));
     else code satisfies never;
-  warnOnce('input', subject, 'input-tag-goes', __DEV__ && PROSE['input-tag-goes'](plainStart(host, input, 'data-vera-input', [['shortcut', 'data-vera-shortcut']])));
   /**
    * A box inside the box: the look resets the inner input's border, so a border still computed there comes from a
    * rule of the page that wins over it: in a document any in no layer, in a shadow root a stronger one. Read once, here, in development only, and

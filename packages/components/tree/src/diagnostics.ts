@@ -8,10 +8,6 @@ import type { Prose } from '@verajs/shared-utils';
  * once per element.
  */
 export const PROSE: Record<string, Prose> = {
-  'tree-tag-goes': () => [
-    'does nothing that a mark on your own list does not, and goes away in the next minor version.',
-    `Import '@vera-components/tree/plain' ('/plain-form' beside it for a form), link tree.css, and write <ul data-vera-tree aria-label="Files"> with no element around it. Its options and words are the attributes with data-vera- before them, an item's data-value is data-vera-value, and filter, rename, expand, moveInto and takeDrag are functions of that import.`,
-  ],
   'tree-no-list': () => [
     'is no <ul> or <ol>, and has none as a direct child, so there is no tree to wire: the lists are the ones you wrote.',
     'Mark your own list, <ul data-vera-tree>, or put it directly inside, one <li> per item, a nested <ul> per branch.',

@@ -1,7 +1,7 @@
 # @vera-components/color-picker
 
 A color, typed or picked, by a mark on the box around your own text field: an area and sliders write one CSS color into it. The tag,
-`<vera-color-picker>`, does the same in the box's place. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+`<vera-color-picker>`, does the same in the box's place.
 
 <!-- recipe -->
 ```js
@@ -80,7 +80,7 @@ What follows is written with the tag's names, and holds for both.
 - **With no look of ours.** `import '@vera-components/color-picker/structure'` in place of `@vera-components/color-picker` registers the same element with the area, the ranges, the text field and the value of the form, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/color-picker/color-picker.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** a height for `[data-vera-part="area"]` and for `[data-vera-part="swatch"]`, which are empty boxes. An edge for `[data-vera-part="thumb"]`, seen on light and on dark: ours is a white line in a black one. A focus ring on the area, `:has(:focus-visible)`, since the two ranges in it cannot be seen. `[data-vera-part="hue"]` and `[data-vera-part="alpha"]` are the browser's own ranges, drawn over their strips of color: `appearance: none` and a height of at least 24 CSS px show the strips. The OKLCH area comes with the look alone, from `@vera-components/color-picker/oklch`.
 - **Not in this version:** a popup (put it in a popover of yours), colors outside sRGB, an OKLCH area under a tag of your own. Not tried by hand yet: a screen reader.
 
-## The tag, `<vera-color-picker>`, until the next minor version
+## The tag, `<vera-color-picker>`
 
 ```js
 import '@vera-components/color-picker';

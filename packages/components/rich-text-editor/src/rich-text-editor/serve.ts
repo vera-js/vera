@@ -1,6 +1,6 @@
 /** **One textarea served**, the tag's or in the page's own box (`./plain`): when the live editor comes, its toolbar, its buttons, and what the host says of a text that stays in the textarea. */
 import { borrow, serveFound } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import type { Live, RichTextFormatDetail, RichTextMethods, RichTextPlugin, Upload, Way } from '../types.js';
 import { swapping } from './swap.js';
@@ -230,7 +230,6 @@ export const wire = (host: RichTextHost, way: Way): (() => void) => {
     ({ field }) => (field === null ? null : serveField(host, field, way)),
     ({ field }) => {
       if (!__DEV__) return;
-      if (host.localName.includes('-')) warnOnce('rich-text-editor', subject, 'rich-text-editor-tag-goes', __DEV__ && PROSE['rich-text-editor-tag-goes']());
       if (field === null) console.warn(diagnostic('rich-text-editor', subject, 'rich-text-editor-no-textarea', __DEV__ && PROSE['rich-text-editor-no-textarea']()));
     },
   );

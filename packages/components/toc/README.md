@@ -1,7 +1,7 @@
 # @vera-components/toc
 
 Your own list of links to the headings of a page, by a mark on its `<nav>`: the link whose section is being read is marked. With no script the list works as it is. The tag, `<vera-toc>`,
-does the same around it. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+does the same around it.
 
 <!-- recipe -->
 ```js
@@ -38,7 +38,7 @@ same with the tag and with the mark, which is served a frame after it is added. 
 - **The tag with no look of ours.** `import '@vera-components/toc/structure'` in place of `@vera-components/toc` registers the same element with the current link, a jump kept as current, and a long list kept in sight, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/toc/toc.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the current link: `a[aria-current="true"]`, since nothing else shows it, by more than a color, and under forced colors by an edge or a system color. `list-style: none`, the step in of a list in a list, and links at least 24 CSS px high.
 - **Left out:** building the list from the headings, which a server or a build does with no flash.
 
-## The tag, `<vera-toc>`, until the next minor version
+## The tag, `<vera-toc>`
 
 ```js
 import '@vera-components/toc';

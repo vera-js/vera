@@ -15,9 +15,9 @@
 import { effect, html, isServer } from '@verajs/core';
 import { underBusy, want } from '@verajs/hooks/announce';
 import { adoptOwnSheet } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { buttonSays, plainMarkup, SILENT_MS } from './spinner/checks.js';
+import { buttonSays, SILENT_MS } from './spinner/checks.js';
 import { ARC, SHEET } from './spinner/sheet.js';
 
 /**
@@ -56,8 +56,6 @@ export const setup = (host: SpinnerHost) => {
   effect(() => adoptOwnSheet(host, SHEET, ARC), { timing: 'layout' });
   effect(() => {
     if (isServer()) return;
-    /** Once for a page. */
-    if (__DEV__) warnOnce('spinner', '<vera-spinner>', 'spinner-tag-goes', __DEV__ && PROSE['spinner-tag-goes'](plainMarkup(host)));
     const label = text(host.label);
     if (label === '') {
       if (!__DEV__) return;

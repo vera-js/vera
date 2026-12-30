@@ -50,12 +50,6 @@
       "fix": "Write the name in one piece inside the label; an icon beside it is an <svg> or carries aria-hidden=\"true\"."
     },
     {
-      "code": "tree-tag-goes",
-      "params": [],
-      "message": "does nothing that a mark on your own list does not, and goes away in the next minor version.",
-      "fix": "Import '@vera-components/tree/plain' ('/plain-form' beside it for a form), link tree.css, and write <ul data-vera-tree aria-label=\"Files\"> with no element around it. Its options and words are the attributes with data-vera- before them, an item's data-value is data-vera-value, and filter, rename, expand, moveInto and takeDrag are functions of that import."
-    },
-    {
       "code": "tree-value-from-text",
       "params": [
         "by"

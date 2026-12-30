@@ -86,19 +86,11 @@ test('a shadow root is served by adopt(root) (CONTROL: with no adopt, not)', () 
   assert.deepEqual([bare, adopted].map((root) => root.querySelector('ul').getAttribute('role')), [null, 'list']);
 });
 
-test('development says a mark with no list and a page that renders no row, and once that the tag goes; production says nothing', async () => {
+test('development says a mark with no list and a page that renders no row; production says nothing', async () => {
   /** What the lists of the rows before are told, a second after they came. */
   await task(1100);
   codes();
   page(LIST(undefined, '') + LIST());
   await task(1100);
   assert.deepEqual(codes(), isProduction ? [] : ['virtual-list-no-list', 'virtual-list-no-rows']);
-  const { window } = new JSDOM('<!doctype html><body></body>', { url: 'https://app.example/', pretendToBeVisual: true });
-  for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver']) globalThis[key] = window[key];
-  await load('vera-components/virtual-list');
-  document.body.innerHTML = '<vera-virtual-list count="2"><ul></ul></vera-virtual-list>'.repeat(2);
-  await task(1100);
-  const goes = said.filter((line) => line.includes('virtual-list-tag-goes'));
-  assert.equal(goes.length, isProduction ? 0 : 1);
-  if (!isProduction) assert.match(goes[0], /<div data-vera-virtual-list data-vera-count="10000">/);
 });

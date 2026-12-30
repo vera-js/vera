@@ -1,6 +1,6 @@
 /** **One list its user puts in order, served**, the tag's or the page's own (`./plain`): its role, the moves, what is said and the events. */
 import { nameOf, words } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { announce } from '@verajs/hooks/announce';
 import { sortable } from '@verajs/hooks/sortable';
 import type { SortableChange } from '@verajs/hooks/sortable';
@@ -13,7 +13,6 @@ const listOf = (host: Element): Element | null => (host.matches('ul,ol') ? host 
 
 /** Development: what keeps the list from working, or from being heard. Each code is named literally at its call. */
 const warn = (host: Element, subject: string): void => {
-  if (host.localName.includes('-')) warnOnce('sortable-list', subject, 'sortable-list-tag-goes', __DEV__ && PROSE['sortable-list-tag-goes']());
   const list = listOf(host);
   if (list === null) {
     console.warn(diagnostic('sortable-list', subject, 'sortable-list-no-list', __DEV__ && PROSE['sortable-list-no-list']()));

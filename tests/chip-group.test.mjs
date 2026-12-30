@@ -14,9 +14,7 @@ const virtualConsole = new VirtualConsole();
 virtualConsole.on('error', (...args) => said.push(String(args[0])));
 virtualConsole.on('warn', (...args) => said.push(String(args[0])));
 virtualConsole.on('jsdomError', (error) => said.push(String(error.stack ?? error)));
-/** The line that the tag goes away, once for a page, has a row of its own. */
-const goes = [];
-console.warn = (...args) => (String(args[0]).trim().endsWith('(chip-group-tag-goes)') ? goes : said).push(String(args[0]));
+console.warn = (...args) => said.push(String(args[0]));
 console.error = (...args) => said.push(String(args[0]));
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true, virtualConsole });
@@ -207,9 +205,4 @@ test('a link chip is moved over by the arrows, and Delete on it is the page\'s, 
   assert.equal(key(doc.activeElement, 'Delete'), true, 'not taken');
   assert.equal(clicks, 0);
   drop(el);
-});
-
-test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
-  assert.equal(goes.length, isProduction ? 0 : 1);
-  if (!isProduction) assert.match(goes[0], /data-vera-chip-group/);
 });

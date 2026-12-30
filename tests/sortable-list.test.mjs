@@ -11,9 +11,7 @@ import { JSDOM } from 'jsdom';
 import { isProduction, load } from './dist.mjs';
 
 const warned = [];
-/** The line that the tag goes away, once for a page, has a row of its own. */
-const goes = [];
-console.warn = (...args) => (String(args[0]).trim().endsWith('(sortable-list-tag-goes)') ? goes : warned).push(String(args[0]));
+console.warn = (...args) => warned.push(String(args[0]));
 console.error = (...args) => warned.push(String(args[0]));
 const dom = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
 const win = dom.window;
@@ -506,9 +504,4 @@ test('development says what keeps it from working, each with its code; productio
   for (let i = 0; i < 4; i++) click(handle('Milk'));
   win.HTMLElement.prototype.getBoundingClientRect = own;
   assert.deepEqual(codes(), isProduction ? [] : ['sortable-list-not-vertical'], 'once');
-});
-
-test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
-  assert.equal(goes.length, isProduction ? 0 : 1);
-  if (!isProduction) assert.match(goes[0], /<ul data-vera-sortable-list>/);
 });

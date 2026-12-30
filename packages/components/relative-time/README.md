@@ -1,7 +1,6 @@
 # @vera-components/relative-time
 
-Your own `<time>`, kept as "3 hours ago" or "in 3 hours" in the page's language, and as the date once that says more, by a mark on it, with no element around it. The tag, `<vera-relative-time>`, does the same around it. **It goes away in the next
-minor version**, and in development it prints the markup to write in its place.
+Your own `<time>`, kept as "3 hours ago" or "in 3 hours" in the page's language, and as the date once that says more, by a mark on it, with no element around it. The tag, `<vera-relative-time>`, does the same around it.
 
 <!-- recipe -->
 ```js
@@ -25,7 +24,7 @@ There is no look and no sheet to link, and it needs no core.
 One that stands in the page at the import is written at once. One that is added later is heard a frame after it, by the start of an animation of nothing on it, so your text shows for that
 frame; an `animation` of your own on it, or `animation: none !important`, takes that away. From then on each change of it is followed as below.
 
-## The tag, `<vera-relative-time>`, until the next minor version
+## The tag, `<vera-relative-time>`
 
 What follows is of the tag. What it says of your text, of what shows and of the language holds for a marked `<time>` too.
 

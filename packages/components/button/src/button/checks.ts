@@ -2,7 +2,7 @@
  * **Development: each marked button is looked at once it is in the page, and again as its marks or its words change**: its accessible name, and a word of the
  * look that is none of its own. A page that is built has none of this, and no observer.
  */
-import { isNews, plainStart, watchMarked } from '@verajs/components-utils';
+import { isNews, watchMarked } from '@verajs/components-utils';
 import { diagnostic, quoted, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { APPEARANCES, nameWarnings, SCALES, SHAPES, VARIANTS } from './decide.js';
@@ -26,21 +26,6 @@ export const warnName = (control: Element, subject: string): void => {
     else if (code === 'button-name-mismatch')
       console.warn(diagnostic('button', subject, 'button-name-mismatch', __DEV__ && PROSE['button-name-mismatch'](quoted(reading.name), quoted(reading.visible))));
     else code satisfies never;
-};
-
-/** The start tag to write in place of `host` and its `control`. The words of a wait are the wait itself, so at rest there are none to write. */
-export const plainMarkup = (host: Element, control: Element): string => {
-  const scale = host.getAttribute('scale');
-  const wait = [[host.hasAttribute('pending-label') ? 'pending-label' : 'pending', 'data-vera-wait']] as const;
-  return plainStart(host, control, scale === null ? 'data-vera-button' : `data-vera-button=${quoted(scale)}`, [
-    ['variant', 'data-vera-variant'],
-    ['appearance', 'data-vera-appearance'],
-    ['shape', 'data-vera-shape'],
-    ['data-vera-look', 'data-vera-look'],
-    ...(host.hasAttribute('pending') ? wait : []),
-    ['pending-mark', 'data-vera-wait-mark'],
-    ['done-label', 'data-vera-done'],
-  ]);
 };
 
 /** On a button: the name it was last looked at with. */

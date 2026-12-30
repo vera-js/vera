@@ -1,8 +1,7 @@
 # @vera-components/inline-edit
 
 Your own text field, by a mark on it: drawn as text until it is hovered or focused, saved on Enter or as it is left, and put back with Escape. There is no read view to swap for it, so focus
-is never lost, the caret lands where it was pressed, and with no script it is a field in a form. The tag, `<vera-inline-edit>`, does the same around it. **It goes away in the next minor
-version**, and in development it prints the markup to write in its place.
+is never lost, the caret lands where it was pressed, and with no script it is a field in a form. The tag, `<vera-inline-edit>`, does the same around it.
 
 <!-- recipe -->
 ```js
@@ -51,7 +50,7 @@ bundler. It needs no script. The import saves, with no core, and a field has not
 - **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the element or the field drops the look.
 - **The tag with no look of ours.** `import '@vera-components/inline-edit/structure'` in place of `@vera-components/inline-edit` registers the same element with saving, Escape, the busy state, the words and the value of the form, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/inline-edit/inline-edit.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the field: it is your own `<input>` or `<textarea>` and shows as the browser's until you style it. For text that turns into a field, take its edge and background away and keep a mark that it can be edited at rest, at the pointer and at the focus. `[aria-busy="true"]` is on it while it saves. `field-sizing: content` makes it as wide as its text, with a `min-inline-size` for an empty one.
 
-## The tag, `<vera-inline-edit>`, until the next minor version
+## The tag, `<vera-inline-edit>`
 
 ```js
 import '@vera-components/inline-edit';

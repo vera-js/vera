@@ -6,9 +6,7 @@
  * The element adds the stars, one `aria-hidden` part, so nothing is said twice and it needs no role and no name.
  */
 import { effect, html, isServer, signal } from '@verajs/core';
-import { adoptOwnSheet, beginsAlone, plainStart } from '@verajs/components-utils';
-import { warnOnce } from '@verajs/shared-utils';
-import { PROSE } from './diagnostics.js';
+import { adoptOwnSheet, beginsAlone } from '@verajs/components-utils';
 import { warn } from './rating/checks.js';
 import { RULES, SHEET } from './rating/sheet.js';
 import { tenths } from './rating/tenths.js';
@@ -27,14 +25,10 @@ interface RatingHost extends HTMLElement {
   max: string | null;
 }
 
-/** What the host's attributes are on an element of the page's own. */
-const MARKS = [['value', 'data-vera-value'], ['max', 'data-vera-max'], ['data-vera-look', 'data-vera-look']] as const;
-
-/** Development: what the markup lacks, and once for a page that the tag goes. */
+/** Development: what the markup lacks. */
 const look = (host: RatingHost): void => {
   const subject = `<${host.localName}>`;
   warn(subject, host, host.value, 'value');
-  warnOnce('rating', subject, 'rating-tag-goes', __DEV__ && PROSE['rating-tag-goes'](plainStart(host, host.ownerDocument.createElement('span'), 'data-vera-rating', MARKS)));
 };
 
 /** The setup: the mark the look keys on (on a server too), the sheet before paint, and the stars. */

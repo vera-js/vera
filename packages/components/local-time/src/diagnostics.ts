@@ -7,10 +7,6 @@ import type { Prose } from '@verajs/shared-utils';
  * The subject (the tag) is printed by `diagnostic` before each message, so a message never repeats it.
  */
 export const PROSE: Record<string, Prose> = {
-  'local-time-tag-goes': (markup) => [
-    'does nothing that your own <time> cannot do with a mark on it, and goes away in the next minor version.',
-    `Import '@vera-components/local-time/plain' and write ${markup}, with its datetime and its text as they are.`,
-  ],
   'local-time-wrong-element': (tag) => [
     `is on a <${tag}>, which has no datetime to read.`,
     'Write the mark on a <time datetime>.',

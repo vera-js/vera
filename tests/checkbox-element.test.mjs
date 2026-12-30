@@ -17,14 +17,12 @@ if (SCENARIO) {
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
   for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver']) globalThis[key] = dom.window[key];
   const said = [];
-  /** The line that the tag goes away, once for a page, has a row of its own. */
-  const goes = [];
-  console.warn = (...args) => (String(args[0]).trim().endsWith('(checkbox-tag-goes)') ? goes : said).push(String(args[0]));
+  console.warn = (...args) => said.push(String(args[0]));
   console.error = (...args) => said.push(String(args[0]));
   const { flush, wire } = await load('core');
   wire([(await load('renderer')).renderer]);
   await load('vera-components/checkbox');
-  const out = { said, goes };
+  const out = { said };
   const settle = async () => {
     flush();
     await Promise.resolve();
@@ -184,12 +182,6 @@ if (SCENARIO) {
     assert.deepEqual(again, { checked: false, property: false, attribute: false }, 'mixed over a checked box: the click unchecks it');
     assert.deepEqual(moved, { before: true, after: false, fresh: true }, 'an input swapped out of a mixed host keeps no dash; the new one is mixed');
     assert.deepEqual(said, []);
-  });
-
-  test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
-    const { goes } = run('mixed');
-    assert.equal(goes.length, isProduction ? 0 : 1);
-    if (!isProduction) assert.match(goes[0], /<input type="checkbox" data-vera-checkbox( data-vera-indeterminate)?>/);
   });
 
   test('development warns for a host with no input and for an input with no name, and names every labeled one', () => {

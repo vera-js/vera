@@ -17,7 +17,6 @@ import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, type Begin, latePart, nextId } from '@verajs/components-utils';
 import { afterMove, diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { plainMarkup } from './dialog/checks.js';
 import { dragOut } from './dialog/drag.js';
 import { ask, CLOSEDBY, focusOf, hold, INVOKERS, lock, MODAL, nameIt, onBesideEscape, pressOutside, sayClosed, showAgain, showModal, unlock } from './dialog/open.js';
 import { GUTTER, LOCK, LOCK_SHEET, RULES, SHEET } from './dialog/styles.js';
@@ -88,8 +87,6 @@ const serve = (host: DialogHost, dialog: HTMLDialogElement, begin: Begin): void 
 
   const named = nameIt(dialog, id);
   if (__DEV__ && !named.title) console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-no-label', __DEV__ && PROSE['dialog-no-label']()));
-  /** Once for a page, and not of `confirm()`, whose markup is ours. */
-  if (__DEV__ && !host.hasAttribute('data-vera-confirm')) warnOnce('dialog', '<vera-dialog>', 'dialog-tag-goes', __DEV__ && PROSE['dialog-tag-goes'](...plainMarkup(host, dialog)));
   if (__DEV__ && alert) {
     if (dialog.querySelector('[autofocus]') === null)
       console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-alert-no-autofocus', __DEV__ && PROSE['dialog-alert-no-autofocus']()));

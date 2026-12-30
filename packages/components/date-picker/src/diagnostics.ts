@@ -6,10 +6,6 @@ import type { Prose } from '@verajs/shared-utils';
  * namespace), so it is never repeated here: two packages that each listed it would be refused by `sync-diagnostics`.
  */
 export const PROSE: Record<string, Prose> = {
-  'date-picker-tag-goes': () => [
-    'does nothing that a mark on your own <div> around the input does not, and goes away in the next minor version.',
-    `Import '@vera-components/date-picker/plain', link date-picker.css, and write <div data-vera-date-picker> in its place. Its words are data-vera-trigger-label and data-vera-clear-label.`,
-  ],
   'date-picker-no-input': () => [
     'has no <input type="date"> or <input type="datetime-local"> inside, so it does nothing.',
     'Write the input to be served: <div data-vera-date-picker><label>Departure <input type="date" name="departure"></label></div>. It is the form control, and works alone with no script.',

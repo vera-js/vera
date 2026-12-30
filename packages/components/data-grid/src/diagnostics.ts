@@ -2,10 +2,6 @@
 import type { Prose } from '@verajs/shared-utils';
 
 export const PROSE: Record<string, Prose> = {
-  'data-grid-tag-goes': () => [
-    'does nothing that a mark on your own <table> does not, and goes away in the next minor version.',
-    `Import '@vera-components/data-grid/plain' (or '/plain-filter'), link data-grid.css, and write <table data-vera-data-grid>, with data-vera-key, data-vera-editable and data-vera-value for data-key, data-editable and data-value. With a search field or a note beside the table, write the mark on your own element around them.`,
-  ],
   'data-grid-no-table': () => ['is no <table> and holds none, so there is nothing to go through.', 'Mark your own <table data-vera-data-grid>, or an element of yours around it.'],
   'data-grid-spans': () => [
     'holds a table with a colspan or a rowspan, which the arrow keys cannot go through, so it was left a plain table.',

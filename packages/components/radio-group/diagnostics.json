@@ -20,12 +20,6 @@
       "fix": "Write them: <fieldset data-vera-radio-group><legend>Plan</legend><label><input type=\"radio\" name=\"plan\" value=\"free\"> Free</label></fieldset>."
     },
     {
-      "code": "radio-group-tag-goes",
-      "params": [],
-      "message": "does nothing that marks on your own <fieldset> do not, and goes away in the next minor version.",
-      "fix": "Import '@vera-components/radio-group/plain', link radio-group.css, and write <fieldset data-vera-radio-group> with data-vera-appearance, data-vera-orientation, data-vera-readonly and data-vera-deselect for the attributes without data-vera-."
-    },
-    {
       "code": "radio-group-unnamed",
       "params": [],
       "message": "holds a radio with no accessible name (its labels, aria-label, aria-labelledby and title give no text), so a screen reader announces only \"radio button\".",

@@ -12,9 +12,7 @@ import { isProduction, load } from './dist.mjs';
 const said = [];
 const virtualConsole = new VirtualConsole();
 virtualConsole.on('jsdomError', (error) => said.push(String(error.stack ?? error)));
-/** The line that the tag goes away, once for a page, has a row of its own. */
-const goes = [];
-console.warn = (...args) => (String(args[0]).trim().endsWith('(file-input-tag-goes)') ? goes : said).push(String(args[0]));
+console.warn = (...args) => said.push(String(args[0]));
 console.error = (...args) => said.push(String(args[0]));
 
 const dom = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true, virtualConsole });
@@ -321,9 +319,4 @@ test('its listeners and marks go with the element (CONTROL: before, a drop is ta
   assert.equal(drop(el, [file('b')]).defaultPrevented, false);
   assert.equal(el.querySelector('[data-vera-file-input-part]'), null);
   dom.window.close();
-});
-
-test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
-  assert.equal(goes.length, isProduction ? 0 : 1);
-  if (!isProduction) assert.match(goes[0], /<div data-vera-file-input>/);
 });

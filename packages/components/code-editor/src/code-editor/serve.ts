@@ -2,7 +2,7 @@
 import type { Extension } from '@codemirror/state';
 import { afterPaint, composing, receiveInField, serveFound, swapField } from '@verajs/components-utils';
 import type { Received, ReceiveOptions } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import type { CodePlugin, CodeProblem, Live, Shown } from '../types.js';
 
@@ -173,7 +173,6 @@ export const serve = (host: CodeHost, subject: string, prefix: '' | 'data-vera-'
       ({ field }) => (field === null ? null : serveField(host, field, read)),
       ({ field }) => {
         if (!__DEV__) return;
-        if (host.localName.includes('-')) warnOnce('code-editor', subject, 'code-editor-tag-goes', __DEV__ && PROSE['code-editor-tag-goes']());
         if (field === null) console.warn(diagnostic('code-editor', subject, 'code-editor-no-textarea', __DEV__ && PROSE['code-editor-no-textarea']()));
       },
     ),

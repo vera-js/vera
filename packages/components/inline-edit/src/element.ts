@@ -8,8 +8,8 @@
  * that can wait for a server.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrow, onReset, plainStart } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { adoptOwnSheet, borrow, onReset } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { warnName, warnSubmits } from './inline-edit/checks.js';
 import { EDITS, editOf, isField } from './inline-edit/edit.js';
@@ -53,7 +53,6 @@ const warn = (host: Element, field: Field | null): void => {
   if (field === null) console.warn(diagnostic('inline-edit', subject, 'inline-edit-no-field', __DEV__ && PROSE['inline-edit-no-field']()));
   else {
     warnName(subject, field);
-    warnOnce('inline-edit', subject, 'inline-edit-tag-goes', __DEV__ && PROSE['inline-edit-tag-goes'](plainStart(host, field, MARK, ['save-on-blur', 'saving-label', 'saved-label', 'failed-label'].map((name) => [name, `data-vera-${name}`]))));
   }
   warnSubmits(subject, host.querySelectorAll('button[data-vera-part="save"],button[data-vera-part="cancel"]'));
 };

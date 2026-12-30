@@ -11,10 +11,6 @@ export const PROSE: Record<string, Prose> = {
     'holds no <progress>, so it has nothing to serve: there is no default render, because a bar the script made would be no bar before the script runs.',
     'Write the bar inside it: <vera-progress><progress aria-label="Upload" value="0" max="100"></progress></vera-progress>.',
   ],
-  'progress-tag-goes': (markup, more) => [
-    'does nothing that your own <progress> cannot do with a mark on it, and goes away in the next minor version.',
-    `Link '@vera-components/progress/progress.css', import '@vera-components/progress/plain' for a ring, a buffer, a value text or a done label, and write ${markup}</progress>${more}.`,
-  ],
   'progress-wrong-element': (tag) => [
     `is on a <${tag}>, which has no value a screen reader could say.`,
     'Write the mark on a <progress>.',

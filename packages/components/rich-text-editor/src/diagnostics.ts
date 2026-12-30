@@ -2,10 +2,6 @@
 import type { Prose } from '@verajs/shared-utils';
 
 export const PROSE: Record<string, Prose> = {
-  'rich-text-editor-tag-goes': () => [
-    'does nothing that a mark on your own <div> around the textarea and the toolbar does not, and goes away in the next minor version.',
-    `Import { setPlugins, setUpload, format, ready } from '@vera-components/rich-text-editor/plain', and write <div data-vera-rich-text-editor> in its place, with data-vera-command="bold" on a button for data-format. toolbar, load, remember and lossy are attributes with data-vera- before them, and so are prompt, kept-note and failed-note.`,
-  ],
   'rich-text-editor-no-textarea': () => ['holds no <textarea>, so it does nothing.', 'Write one in it, with its label: its HTML is the editor\'s text, and the form\'s.'],
   'rich-text-editor-no-live': (why) => [
     `could not load its live editor, so the textarea stays (${why}).`,

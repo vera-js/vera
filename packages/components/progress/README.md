@@ -1,8 +1,7 @@
 # @vera-components/progress
 
 Your own `<progress>`, drawn as a bar or a ring by a mark on it, with no element around it. It stays the accessible control, so a screen reader gets its role, value
-and busy state from the platform, and it works before the script runs. The tag, `<vera-progress>`, does the same around your `<progress>`. **It goes away in the next minor
-version**, and in development it prints the markup to write in its place.
+and busy state from the platform, and it works before the script runs. The tag, `<vera-progress>`, does the same around your `<progress>`.
 
 <!-- recipe -->
 ```js
@@ -32,7 +31,7 @@ with a bundler. A bar needs nothing else. The import is for a ring, a buffer, a 
 A bar is heard by the start of an animation of nothing in `progress.css`, a frame after it is added; one that stands in the page at the import is drawn at once. An `animation` of your
 own on it, or `animation: none !important`, takes that away. From then on its value is followed as below.
 
-## The tag, `<vera-progress>`, until the next minor version
+## The tag, `<vera-progress>`
 
 What follows is of the tag. What it says of following a value, of the value text, of the end and of the look holds for a marked `<progress>` too.
 

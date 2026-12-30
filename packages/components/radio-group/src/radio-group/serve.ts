@@ -1,6 +1,6 @@
 /** **One group of radios served**: the tag's, around the author's `<fieldset>`, or the `<fieldset>` itself (`./plain`). */
 import { labelName, listenFor, nextId } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 
 /** The page's own, which is the host itself with no tag around it. */
@@ -35,7 +35,6 @@ const warn = (host: HTMLElement, subject: string) => {
   if (fieldset.querySelector('legend') === null && !fieldset.hasAttribute('aria-label') && !fieldset.hasAttribute('aria-labelledby')) console.warn(diagnostic('radio-group', subject, 'radio-group-no-label', __DEV__ && PROSE['radio-group-no-label']()));
   if (radios.some((radio) => radio.name === '' || radio.name !== radios[0].name)) console.warn(diagnostic('radio-group', subject, 'radio-group-names', __DEV__ && PROSE['radio-group-names']()));
   if (radios.some((radio) => labelName(radio) === '')) console.warn(diagnostic('radio-group', subject, 'radio-group-unnamed', __DEV__ && PROSE['radio-group-unnamed']()));
-  if (host !== fieldset) warnOnce('radio-group', subject, 'radio-group-tag-goes', __DEV__ && PROSE['radio-group-tag-goes']());
 };
 
 /** `has` reads an option of the page's, by its name on the tag. `subject` is how development names the host. */

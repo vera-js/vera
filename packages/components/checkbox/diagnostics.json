@@ -14,14 +14,6 @@
       "fix": "Put text in its <label>, give it a <label for>, or wrap it in <vera-field> with a <label>."
     },
     {
-      "code": "checkbox-tag-goes",
-      "params": [
-        "markup"
-      ],
-      "message": "does nothing that your own input cannot do with a mark on it, and goes away in the next minor version.",
-      "fix": "Link '@vera-components/checkbox/checkbox.css', import '@vera-components/checkbox/plain' for a mixed box, and write {markup}."
-    },
-    {
       "code": "checkbox-wrong-element",
       "params": [
         "tag"

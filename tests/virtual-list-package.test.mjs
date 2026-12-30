@@ -27,8 +27,7 @@ if (SCENARIO === 'ssr') {
     disconnect() {}
   };
   const said = [];
-  /** But for the line that the tag goes away, which `virtual-list-plain.test.mjs` holds. */
-  console.warn = (...args) => String(args[0]).trim().endsWith('(virtual-list-tag-goes)') || said.push(String(args[0]));
+  console.warn = (...args) => said.push(String(args[0]));
   console.error = (...args) => said.push(String(args[0]));
   const { flush, wire } = await load('core');
   wire([(await load('renderer')).renderer]);

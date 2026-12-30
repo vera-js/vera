@@ -6,10 +6,6 @@ import type { Prose } from '@verajs/shared-utils';
  * namespace), so it is never repeated here: two packages that each listed it would be refused by `sync-diagnostics`.
  */
 export const PROSE: Record<string, Prose> = {
-  'listbox-tag-goes': () => [
-    'does nothing that a mark on your own list does not, and goes away in the next minor version.',
-    `Import '@vera-components/listbox/plain', link listbox.css, and write <ul data-vera-listbox> with no element around it, and data-vera-selection, data-vera-layout, data-vera-required, data-vera-required-message and data-vera-disabled for the attributes without data-vera-.`,
-  ],
   'listbox-no-list': () => [
     'is no <ul> or <ol>, and has none as a direct child, so there is no listbox to wire: the list is the one you wrote.',
     'Mark your own list, <ul data-vera-listbox>, or put it directly inside, one <li> per option.',

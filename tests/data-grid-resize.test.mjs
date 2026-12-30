@@ -13,8 +13,7 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSSt
   globalThis[key] = dom.window[key];
 const doc = dom.window.document;
 const said = [];
-/** But for the line that the tag goes away, which `data-grid.test.mjs` holds. */
-console.warn = (...args) => String(args[0]).trim().endsWith('(data-grid-tag-goes)') || said.push(String(args[0]));
+console.warn = (...args) => said.push(String(args[0]));
 const { flush, wire } = await load('core');
 wire([(await load('renderer')).renderer]);
 await load('vera-components/data-grid');

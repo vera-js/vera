@@ -1,7 +1,7 @@
 # @vera-components/virtual-list
 
 A list of thousands of rows that has only those near what is seen in the page, by a mark on your own scroller. Your page renders them, with
-whatever it renders with, and is told which. The tag, `<vera-virtual-list>`, does the same. **It goes away in the next minor version**, and in development it prints the markup to write in its place. Tested in Chromium, Firefox and WebKit. **Not tested:** touch scrolling and
+whatever it renders with, and is told which. The tag, `<vera-virtual-list>`, does the same. Tested in Chromium, Firefox and WebKit. **Not tested:** touch scrolling and
 screen readers.
 
 <!-- recipe -->
@@ -97,7 +97,7 @@ and a number of columns that follows the width, are not here yet.
 The arithmetic is `@verajs/hooks/virtual-range`, for a table or a tree of your own. There is no look: the rows are yours.
 `./element` has `defineAs(tag)` and registers nothing at import.
 
-## The tag, `<vera-virtual-list>`, until the next minor version
+## The tag, `<vera-virtual-list>`
 
 ```js
 import '@vera-components/virtual-list';

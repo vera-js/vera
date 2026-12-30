@@ -176,7 +176,7 @@ test('a shadow root is served once it is adopted', async () => {
   assert.ok(editorIn(root));
 });
 
-test('development says what is missing, and that the tag goes away', { skip: isProduction }, async () => {
+test('development says what is missing, and nothing of a tag with its field', { skip: isProduction }, async () => {
   document.body.innerHTML = '';
   codes();
   document.body.innerHTML = '<div data-vera-markdown-editor></div>';
@@ -188,8 +188,10 @@ test('development says what is missing, and that the tag goes away', { skip: isP
   const { flush, wire } = await load('core');
   wire([(await load('renderer')).renderer]);
   await load('vera-components/markdown-editor');
-  document.body.innerHTML = '<vera-markdown-editor><textarea aria-label="T"></textarea></vera-markdown-editor>';
+  document.body.innerHTML = '<vera-markdown-editor load="eager"><textarea aria-label="T"></textarea></vera-markdown-editor>';
   flush();
-  for (let i = 0; i < 100 && said.length === 0; i++) await task(10);
-  assert.deepEqual(codes(), ['markdown-editor-tag-goes']);
+  for (let i = 0; i < 100 && !editorIn(document); i++) await task(10);
+  assert.ok(editorIn(document), 'CONTROL: served');
+  await task(50);
+  assert.deepEqual(codes(), []);
 });

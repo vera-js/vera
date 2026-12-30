@@ -50,12 +50,6 @@
       "params": [],
       "message": "has no direct child marked slot=\"trigger\", so nothing opens the menu.",
       "fix": "Add <button slot=\"trigger\">, or set opener=\"context\" and mark the element whose context menu opens it slot=\"target\"."
-    },
-    {
-      "code": "menu-tag-goes",
-      "params": [],
-      "message": "does nothing that marks on your own elements do not, and goes away in the next minor version.",
-      "fix": "Import '@vera-components/menu/plain', link menu.css, and write <button type=\"button\" popovertarget=\"actions\" aria-haspopup=\"menu\"> and <div id=\"actions\" popover data-vera-menu> around the items, a submenu's the same way among them, with data-vera-keep-open and data-vera-placement for data-keep-open and data-placement. For a context menu, write data-vera-context-menu=\"actions\" on each element that has it."
     }
   ]
 }

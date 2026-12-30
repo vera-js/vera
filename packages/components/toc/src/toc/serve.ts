@@ -1,6 +1,6 @@
 /** **One list of links served**, the tag's or the page's own (`./plain`): which of them is current. */
 import { listenFor, observerFor, scrollWhole } from '@verajs/components-utils';
-import { diagnostic, quoted, warnOnce } from '@verajs/shared-utils';
+import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 
 /** Two headings less than this apart are at one place: engines round a scroll to a device pixel. */
@@ -196,7 +196,6 @@ export const serve = (host: HTMLElement, subject: string, gone?: () => void): ((
     /** A task later, so a page that writes its headings after the list has. */
     timer = win.setTimeout(() => {
       if (!host.isConnected) return;
-      if (host.localName.includes('-')) warnOnce('toc', subject, 'toc-tag-goes', __DEV__ && PROSE['toc-tag-goes']());
       if (links.length === 0) console.warn(diagnostic('toc', subject, 'toc-no-links', __DEV__ && PROSE['toc-no-links']()));
       for (const link of links) {
         const id = idOf(link) as string;

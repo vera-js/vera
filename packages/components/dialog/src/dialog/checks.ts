@@ -1,23 +1,9 @@
 /** **Development: a plain dialog is looked at as it opens.** */
-import { plainStart } from '@verajs/components-utils';
-import { diagnostic, quoted, warnOnce } from '@verajs/shared-utils';
+import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { ASKS } from './plain-names.js';
 
 const SUBJECT = 'dialog[data-vera-dialog]';
-
-const DISMISS: Record<string, string> = { outside: 'closedby="any"', none: 'closedby="none"', ask: 'data-vera-dismiss="ask"' };
-/** In place of `host` and its `dialog`: the dialog's start tag, and what its button has. */
-export const plainMarkup = (host: Element, dialog: Element): [string, string] => {
-  const dismiss = DISMISS[host.getAttribute('dismiss') ?? ''];
-  const start = plainStart(host, dialog, `id=${quoted(dialog.id)} data-vera-dialog${dismiss === undefined ? '' : ` ${dismiss}`}`, [
-    ['placement', 'data-vera-placement'],
-    ['placement-narrow', 'data-vera-placement-narrow'],
-    ['nonmodal', 'data-vera-nonmodal'],
-    ['data-vera-look', 'data-vera-look'],
-  ]);
-  return [start, `commandfor=${quoted(dialog.id)} command="${host.hasAttribute('nonmodal') ? '--vera-toggle' : 'show-modal'}"`];
-};
 
 /** On the document: the entry that asks is there. */
 export const ASKING = '_$veraDialogPlainAsk$';

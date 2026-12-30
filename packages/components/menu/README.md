@@ -1,7 +1,7 @@
 # @vera-components/menu
 
 An action menu over your own button and items, by a mark on your own popover: the arrows, typing, checkbox and radio items, submenus and context menus. The tag, `<vera-menu>`, does the
-same around them. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+same around them.
 
 <!-- recipe -->
 ```js
@@ -68,7 +68,7 @@ always has it. Selected text in a target gets your menu, not the browser's. **iO
 
 What follows is written with the tag, and holds for both: the keys, choosing, shortcuts, placement and submenus.
 
-## The tag, `<vera-menu>`, until the next minor version
+## The tag, `<vera-menu>`
 
 **Write a button and a list of buttons.** A direct child `<button slot="trigger">` opens it; a direct child marked
 `slot="menu"` holds the items: `<button>`s, `<a href>`s, `<hr>` separators, and groups (`<div role="group"

@@ -1,7 +1,7 @@
 # @vera-components/otp-input
 
 One native input of yours for a one-time code, by a mark on it: a box behind each character, a pasted code cleaned before `maxlength` cuts it, and an event once the code is complete. The
-tag, `<vera-otp-input>`, does the same around it. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+tag, `<vera-otp-input>`, does the same around it.
 
 Tested in Chromium, Firefox and WebKit. **Not tested:** phones (autofill from a message on iOS and Android, touch keyboards)
 and screen readers.
@@ -95,7 +95,7 @@ autofilled input with its own background, over the boxes: a frame around the cod
 
 **Not in this version:** wider gaps between groups, and reading it from a message by script (WebOTP).
 
-## The tag, `<vera-otp-input>`, until the next minor version
+## The tag, `<vera-otp-input>`
 
 ```js
 import '@vera-components/otp-input';

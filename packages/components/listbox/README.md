@@ -1,7 +1,6 @@
 # @vera-components/listbox
 
-Your own list of checkboxes or radios as a listbox, by a mark on it. The tag, `<vera-listbox>`, does the same around the list. **It goes away in the next minor version**, and in development
-it prints the markup to write in its place.
+Your own list of checkboxes or radios as a listbox, by a mark on it. The tag, `<vera-listbox>`, does the same around the list.
 
 Tested in Chromium, Firefox and WebKit. **Not tested:** touch, screen readers and the browser's message bubble.
 
@@ -117,7 +116,7 @@ field's label names the list, its hint and error describe it, and its error repl
 
 **Not yet:** a virtual list, dragging to reorder, a mode where a press replaces the choice for rows with checkboxes.
 
-## The tag, `<vera-listbox>`, until the next minor version
+## The tag, `<vera-listbox>`
 
 ```js
 import '@vera-components/listbox';

@@ -8,8 +8,8 @@
  * or a drop is cleaned, through the browser's own editing.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrow, type Borrowed, ownNodes, plainStart } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { adoptOwnSheet, borrow, type Borrowed, ownNodes } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { lacks, warnLacks } from './otp-input/checks.js';
 import { codeOf, EDITS, isFocused, litAt, TYPED } from './otp-input/code.js';
@@ -31,7 +31,6 @@ const warn = (host: HTMLElement, entry: HTMLInputElement | null) => {
     return;
   }
   warnLacks(subject, lacks(entry));
-  warnOnce('otp-input', subject, 'otp-input-tag-goes', __DEV__ && PROSE['otp-input-tag-goes'](plainStart(host, entry, MARK, [['masked', 'data-vera-masked'], ['autosubmit', 'data-vera-autosubmit']])));
 };
 
 const serve = (host: HTMLElement): (() => void) => {

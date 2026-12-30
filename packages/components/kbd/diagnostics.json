@@ -10,14 +10,6 @@
       "fix": "Give it keys, such as {name}=\"Mod+K\"."
     },
     {
-      "code": "kbd-tag-goes",
-      "params": [
-        "markup"
-      ],
-      "message": "does nothing that a mark on your own <kbd> does not, and goes away in the next minor version.",
-      "fix": "Import '@vera-components/kbd/plain', link kbd.css, and write {markup}, with the keys as text to show with no script."
-    },
-    {
       "code": "kbd-unknown-platform",
       "params": [
         "name",

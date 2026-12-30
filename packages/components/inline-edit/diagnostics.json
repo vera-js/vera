@@ -26,14 +26,6 @@
       "fix": "Give it type=\"button\"."
     },
     {
-      "code": "inline-edit-tag-goes",
-      "params": [
-        "markup"
-      ],
-      "message": "does nothing that marks on your own <input> or <textarea> do not, and goes away in the next minor version.",
-      "fix": "Import '@vera-components/inline-edit/plain', link inline-edit.css, and write {markup}. A save and a cancel button stand where you like, with the field's id: <button type=\"button\" data-vera-part=\"save\" aria-controls=\"title\">Save</button>."
-    },
-    {
       "code": "inline-edit-wrong-element",
       "params": [
         "what"

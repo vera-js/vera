@@ -1,6 +1,6 @@
 /** **One list served as a listbox**: the tag's, or the page's own `<ul>` or `<ol>` (`./plain`), whose controls stay the value. */
 import { createRanging, flatText, listenFor, type Missing, nextId } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { gridNext, rovingFocus, type RovingNext } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
 import { PROSE } from '../diagnostics.js';
@@ -447,8 +447,6 @@ export const serve = (host: HTMLElement, way: Way): Served => {
   /** Development: what the markup lacks. Each code is named literally at its call. */
   const warn = (): void => {
     const { subject } = way;
-    /** Not of the one a file browser makes: no page wrote it. */
-    if (host.localName.includes('-') && host.closest('[data-vera-file-browser]') === null) warnOnce('listbox', subject, 'listbox-tag-goes', __DEV__ && PROSE['listbox-tag-goes']());
     if (list === null) return console.warn(diagnostic('listbox', subject, 'listbox-no-list', __DEV__ && PROSE['listbox-no-list']()));
     if (!list.hasAttribute('aria-label') && !list.hasAttribute('aria-labelledby')) console.warn(diagnostic('listbox', subject, 'listbox-no-label', __DEV__ && PROSE['listbox-no-label']()));
     const all = [...controls.values()];

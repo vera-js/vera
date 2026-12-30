@@ -12,10 +12,6 @@ export const PROSE: Record<string, Prose> = {
     'has no direct child <dialog>, so there is nothing to open: the element wires the author\'s own <dialog> and renders none.',
     'Put a <dialog> inside it, as its direct child.',
   ],
-  'dialog-tag-goes': (markup, press) => [
-    'does nothing that your own <dialog> cannot do with a mark on it, and goes away in the next minor version.',
-    `Import '@vera-components/dialog/plain', link '@vera-components/dialog/dialog.css', and write ${markup}, opened by a button with ${press}.`,
-  ],
   'dialog-plain-no-ask': () => [
     'opened with data-vera-dismiss="ask", which this entry does not know: canceling cancel holds one Escape, and the next closes it unasked.',
     "Import '@vera-components/dialog/plain-ask' in place of '@vera-components/dialog/plain'.",

@@ -75,7 +75,7 @@ test('a shadow root is served by adopt(root) (CONTROL: with no adopt, not)', () 
   assert.deepEqual([bare, adopted].map((root) => part(root, 'panel') !== null), [false, true]);
 });
 
-test('development says a box with no text field, and once for a page that the tag goes, with the markup to write in its place; production says nothing', async () => {
+test('development says a box with no text field, and nothing of a tag with its field; production says nothing', async () => {
   codes();
   page(BOX());
   page('<div data-vera-gradient-editor></div>');
@@ -90,6 +90,5 @@ test('development says a box with no text field, and once for a page that the ta
   flush();
   await task(20);
   assert.equal(window.document.querySelectorAll('[data-vera-part="panel"]').length, 2, 'CONTROL: served');
-  assert.equal(said.length, isProduction ? 0 : 1);
-  if (!isProduction) assert.match(said[0], /<div data-vera-gradient-editor>.*\(gradient-editor-tag-goes\)/s);
+  assert.deepEqual(codes(), []);
 });

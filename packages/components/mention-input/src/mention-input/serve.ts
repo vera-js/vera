@@ -5,7 +5,7 @@ import { announce } from '@verajs/hooks/announce';
 import { lightDismiss } from '@verajs/hooks/light-dismiss';
 import { flatText, fold, giveAttribute, isPopoverOpen, labelName, languageOf, matching, nextId, optionNode, placeAfter, putAttribute, revealIn, words } from '@verajs/components-utils';
 import type { Suggestion } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import type { MentionQueryDetail, MentionSelectDetail, Query, Spot } from '../types.js';
 import { spotOf } from './caret.js';
@@ -438,7 +438,6 @@ const serveField = (host: HTMLElement, field: Field, prefix: Prefix, gone: () =>
 
 /** Development: what the markup lacks. Each code is named literally at its call. */
 const warn = (host: HTMLElement, subject: string, prefix: Prefix, field: Field | null): void => {
-  if (host.localName.includes('-')) warnOnce('mention-input', subject, 'mention-input-tag-goes', __DEV__ && PROSE['mention-input-tag-goes']());
   if (field === null) return console.warn(diagnostic('mention-input', subject, 'mention-input-no-field', __DEV__ && PROSE['mention-input-no-field']()));
   if (labelName(field) === '') console.warn(diagnostic('mention-input', subject, 'mention-input-no-name', __DEV__ && PROSE['mention-input-no-name']()));
   const language = languageOf(field);

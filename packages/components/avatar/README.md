@@ -1,7 +1,7 @@
 # @vera-components/avatar
 
 Your own `<img>`, with initials in a color from the name when there is no picture or it fails to load, by a mark on the element around it. The name is announced exactly once. The tag,
-`<vera-avatar>`, does the same. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+`<vera-avatar>`, does the same.
 
 <!-- recipe -->
 ```js
@@ -33,7 +33,7 @@ picture has its size and crop before any script runs. The import adds the initia
 One that stands in the page at the import is served at once. One that is added later is heard a frame after it, by the start of an animation of nothing on it; an `animation` of your own on
 it, or `animation: none !important`, takes that away. From then on its picture and its name are followed.
 
-## The tag, `<vera-avatar>`, until the next minor version
+## The tag, `<vera-avatar>`
 
 What follows is of the tag. What it says of the picture, the initials, the name, the status and the look holds for a marked element too.
 

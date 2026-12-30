@@ -1,7 +1,7 @@
 # @vera-components/combobox
 
 A text field with suggestions, by a mark on the box around your own `<input list>` and `<datalist>`. What is submitted is the text. The tag,
-`<vera-combobox>`, does the same in the box's place. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+`<vera-combobox>`, does the same in the box's place.
 
 <!-- recipe -->
 ```js
@@ -276,7 +276,7 @@ them in `<mark>` as you write each row, on the input's `input` event.
 **Not yet:** groups in a list of your own. Several values are a tag input's (`<vera-tag-input>`), which suggests
 nothing yet. No screen reader and no IME has been tried.
 
-## The tag, `<vera-combobox>`, until the next minor version
+## The tag, `<vera-combobox>`
 
 ```js
 import '@vera-components/combobox';

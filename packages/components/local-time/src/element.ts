@@ -7,9 +7,7 @@
  * have written its own by then, and an old one put back would be wrong.
  */
 import { effect, isServer } from '@verajs/core';
-import { momentOf, optionsOf, plainStart, servingText } from '@verajs/components-utils';
-import { warnOnce } from '@verajs/shared-utils';
-import { PROSE } from './diagnostics.js';
+import { momentOf, optionsOf, servingText } from '@verajs/components-utils';
 import { createWriter, NAMES, warnOptions, warnTime } from './local-time/text.js';
 
 /** The tag, handed to core's `define` by `register.ts`. No declared attribute: the one observer hears the host's too. */
@@ -27,12 +25,11 @@ const telling = (host: Element): (() => void) | undefined => {
   const write = createWriter();
   /** What development last checked the attributes for. */
   let warned: string | undefined;
-  /** Development: the warnings this host calls for, and once for a page that the tag goes. */
+  /** Development: the warnings this host calls for. */
   const look = (time: HTMLTimeElement | null): void => {
     const subject = `<${host.localName}>`;
     warnTime(subject, time);
     if (time === null) return;
-    warnOnce('local-time', subject, 'local-time-tag-goes', __DEV__ && PROSE['local-time-tag-goes'](plainStart(host, time, 'data-vera-local-time', NAMES.map((name) => [name, `data-vera-${name}`]))));
     const now = JSON.stringify([momentOf(time.getAttribute('datetime') ?? '')?.timed, optionsOf(host, NAMES)]);
     if (warned === now) return;
     warned = now;

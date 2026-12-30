@@ -1,7 +1,6 @@
 # @vera-components/rating
 
-A rating shown as stars, beside your own words, by a mark on their element. The tag, `<vera-rating>`, does the same around them. **It goes away in the next minor version**, and in development it prints
-the markup to write in its place.
+A rating shown as stars, beside your own words, by a mark on their element. The tag, `<vera-rating>`, does the same around them.
 
 <!-- recipe -->
 ```js
@@ -25,7 +24,7 @@ import adds the stars, and needs no core.
 One that stands in the page at the import has its stars at once. One that is added later has them a frame after it, by the start of an animation of nothing on it; an `animation` of your own
 on it, or `animation: none !important`, takes that away. From then on a change of its value is followed, and words you write over ours leave the stars there.
 
-## The tag, `<vera-rating>`, until the next minor version
+## The tag, `<vera-rating>`
 
 What follows is of the tag. What it says of the words, of the value and of the look holds for a marked element too.
 

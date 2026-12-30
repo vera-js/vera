@@ -2,10 +2,6 @@
 import type { Prose } from '@verajs/shared-utils';
 
 export const PROSE: Record<string, Prose> = {
-  'markdown-editor-tag-goes': () => [
-    'does nothing that a mark on your own <div> around the textarea and the buttons does not, and goes away in the next minor version.',
-    `Import { setPlugins, format } from '@vera-components/markdown-editor/plain', and write <div data-vera-markdown-editor> in its place, with data-vera-command="bold" on a button for data-format. Its options and words are the attributes with data-vera- before them, and its methods are functions with the box first.`,
-  ],
   'markdown-editor-no-textarea': () => ['holds no <textarea>, so it does nothing.', 'Write one in it, with its label: it is the editor, and the form\'s.'],
   'markdown-editor-no-live': (why) => [
     `could not load its live editor, so the textarea stays (${why}).`,

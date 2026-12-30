@@ -36,9 +36,7 @@ const advance = (ms) => {
 };
 
 const warned = [];
-/** The line that the tag goes away, once for a page, has a row of its own. */
-const goes = [];
-console.warn = (...args) => (String(args[0]).trim().endsWith('(spinner-tag-goes)') ? goes : warned).push(String(args[0]));
+console.warn = (...args) => warned.push(String(args[0]));
 const { flush, wire } = await load('core');
 wire([(await load('renderer')).renderer]);
 await load('vera-components/spinner');
@@ -64,8 +62,7 @@ const fresh = async (markup = '') => {
 };
 /** What the document's polite region holds, in order: what a screen reader has been given. */
 const said = () => [...document.querySelectorAll('[data-vera-announce="polite"] > *')].map((message) => message.textContent);
-/** But for the button's line that its tag goes away, once for a page: that is its own package's. */
-const codes = () => warned.map((line) => /\(([a-z-]+)\)\s*$/.exec(line)?.[1] ?? line).filter((code) => code !== 'button-tag-goes');
+const codes = () => warned.map((line) => /\(([a-z-]+)\)\s*$/.exec(line)?.[1] ?? line);
 
 test('it renders a decorative arc and takes no role: the hook speaks, the host never does', async () => {
   await fresh('<vera-spinner label="Loading"></vera-spinner>');
@@ -77,11 +74,6 @@ test('it renders a decorative arc and takes no role: the hook speaks, the host n
   assert.equal(host.getAttribute('aria-live'), null);
   assert.equal(host.querySelector('[data-vera-part="label"]'), null, 'no shown label without show-label');
   assert.equal(host.textContent, '', 'nothing a screen reader reads in place');
-});
-
-test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
-  assert.equal(goes.length, isProduction ? 0 : 1);
-  if (!isProduction) assert.match(goes[0], /<span data-vera-spinner data-vera-wait="Loading"><\/span>\./);
 });
 
 test('its label is said once, after the settle window, and not before', async () => {

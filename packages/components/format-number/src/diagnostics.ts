@@ -7,10 +7,6 @@ import type { Prose } from '@verajs/shared-utils';
  * The subject (the tag) is printed by `diagnostic` before each message, so a message never repeats it.
  */
 export const PROSE: Record<string, Prose> = {
-  'format-number-tag-goes': (markup) => [
-    'does nothing that your own <data> cannot do with a mark on it, and goes away in the next minor version.',
-    `Import '@vera-components/format-number/plain' and write ${markup}, with its value and its text as they are.`,
-  ],
   'format-number-wrong-element': (tag) => [
     `is on a <${tag}>, which has no value to read.`,
     'Write the mark on a <data value>.',

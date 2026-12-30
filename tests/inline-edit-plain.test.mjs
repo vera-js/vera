@@ -224,7 +224,7 @@ test('development names what is wrong, once; production says nothing', async () 
   assert.deepEqual(codes(), isProduction ? [] : ['inline-edit-no-name', 'inline-edit-wrong-element', 'inline-edit-wrong-element', 'inline-edit-submits']);
 });
 
-test('the tag serves its own field, and says once that it goes, with the markup to write in its place; production says nothing', async () => {
+test('the tag serves its own field, and neither build says anything', async () => {
   const { window } = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'https://app.example/', pretendToBeVisual: true });
   for (const name of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver']) globalThis[name] = window[name];
   const { flush } = await load('core');
@@ -234,9 +234,7 @@ test('the tag serves its own field, and says once that it goes, with the markup 
   window.document.body.innerHTML = '<vera-inline-edit save-on-blur="false"><input id="t" aria-label="T" value="old"></vera-inline-edit><vera-inline-edit><input aria-label="U"></vera-inline-edit>';
   flush();
   await task();
-  const goes = said.splice(0);
-  assert.equal(goes.length, isProduction ? 0 : 1, goes.join(' | '));
-  if (!isProduction) assert.match(goes[0], /data-vera-inline-edit data-vera-save-on-blur="false"[^]*\(inline-edit-tag-goes\)/);
+  assert.deepEqual(codes(), []);
   const log = saves(window.document);
   const field = window.document.querySelector('input');
   type(field, 'one');

@@ -37,12 +37,6 @@
       "fix": "Give the input a list attribute with the id of a <datalist> in the same document or shadow root, or write a <ul data-vera-part=\"list\"> inside the element."
     },
     {
-      "code": "combobox-tag-goes",
-      "params": [],
-      "message": "does nothing that a mark on your own <div> around the field does not, and goes away in the next minor version.",
-      "fix": "Import '@vera-components/combobox/plain', link combobox.css, and write <div data-vera-combobox> in its place. Its options are data-vera-filter, data-vera-strict, data-vera-auto-highlight, data-vera-complete-inline and data-vera-start-at, its words data-vera-count-label and the rest, and the value of a row of your own is its data-vera-value."
-    },
-    {
       "code": "combobox-trigger-no-name",
       "params": [],
       "message": "has an open button with no name, so a screen reader says only \"button\".",

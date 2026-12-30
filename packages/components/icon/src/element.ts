@@ -7,8 +7,8 @@
  * the user's markup is never written to: decorative by default (`aria-hidden`), or `role="img"` with `aria-label` when
  * `label` is set. The `<svg>` of a `src` is as large as a letter (`1em`), by attributes, so any rule of the page's sizes it; the user's own is as they wrote it.
  */
-import { effect, html, isServer } from '@verajs/core';
-import { diagnostic, quoted, warnOnce } from '@verajs/shared-utils';
+import { effect, html } from '@verajs/core';
+import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { warnSource } from './icon/checks.js';
 import { vet } from './icon/source.js';
@@ -42,12 +42,6 @@ export const setup = (host: IconHost) => {
       host.setAttribute('aria-hidden', 'true');
     }
   });
-  if (__DEV__ && !isServer())
-    effect(() => {
-      const said = host.label ? `role="img" aria-label=${quoted(host.label)}` : 'aria-hidden="true"';
-      const inside = host.src ? `<use href=${quoted(host.src)}></use></svg>` : '';
-      warnOnce('icon', `<${host.localName}>`, 'icon-tag-goes', __DEV__ && PROSE['icon-tag-goes'](`<svg data-vera-icon ${said}>${inside}`));
-    });
   return () => {
     const src = host.src;
     if (!src) return null;

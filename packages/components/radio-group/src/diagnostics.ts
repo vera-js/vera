@@ -6,10 +6,6 @@ import type { Prose } from '@verajs/shared-utils';
  * so it is never repeated here: two packages that each listed it would be refused by `sync-diagnostics`.
  */
 export const PROSE: Record<string, Prose> = {
-  'radio-group-tag-goes': () => [
-    'does nothing that marks on your own <fieldset> do not, and goes away in the next minor version.',
-    `Import '@vera-components/radio-group/plain', link radio-group.css, and write <fieldset data-vera-radio-group> with data-vera-appearance, data-vera-orientation, data-vera-readonly and data-vera-deselect for the attributes without data-vera-.`,
-  ],
   'radio-group-no-radios': () => [
     'holds no <fieldset> with an <input type="radio"> in it, so it has nothing to serve: there is no default render, because a control the script made would be no control before the script runs.',
     'Write them: <fieldset data-vera-radio-group><legend>Plan</legend><label><input type="radio" name="plan" value="free"> Free</label></fieldset>.',

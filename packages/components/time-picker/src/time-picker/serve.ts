@@ -1,6 +1,6 @@
 /** **One time input served**, the tag's or in the page's own box (`./plain`): its button, its list of times, the keys and the choice. */
 import { createPicker, observerFor } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
 import { PROSE } from '../diagnostics.js';
@@ -270,8 +270,7 @@ const serveInput = (host: HTMLElement, input: HTMLInputElement, subject: string,
 };
 
 /** Development: what the markup lacks. Each code is named literally at its call. */
-const warn = (host: HTMLElement, subject: string, input: HTMLInputElement | null): void => {
-  if (host.localName.includes('-')) warnOnce('time-picker', subject, 'time-picker-tag-goes', __DEV__ && PROSE['time-picker-tag-goes']());
+const warn = (subject: string, input: HTMLInputElement | null): void => {
   if (input === null) console.warn(diagnostic('time-picker', subject, 'time-picker-no-input', __DEV__ && PROSE['time-picker-no-input']()));
 };
 
@@ -302,7 +301,7 @@ export const serve = (host: HTMLElement, subject: string, prefix: Prefix): (() =
   });
   let timer = 0;
   /** A task later, so a framework that appends the input after the host has run. */
-  if (__DEV__) timer = win.setTimeout(() => host.isConnected && warn(host, subject, input), 0);
+  if (__DEV__) timer = win.setTimeout(() => host.isConnected && warn(subject, input), 0);
   return () => {
     if (__DEV__) win.clearTimeout(timer);
     observer.disconnect();

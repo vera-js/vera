@@ -43,7 +43,7 @@ const CHECK = `${stroke('45deg', '35%', '65%')},${stroke('-45deg', '41%', '59%')
 const CHECK_AT = 'left .2em top .5em,left .44em bottom .325em';
 const CHECK_DRAWN = '.3em .3em,.5em .5em';
 /**
- * The box rounded to a circle: by the host's `shape`, or `data-vera-shape` on the input (a bare `shape` there too, until the tag goes). The host is the input's parent
+ * The box rounded to a circle: by the host's `shape`, or `data-vera-shape` on the input (a bare `shape` there too, until the next minor version). The host is the input's parent
  * or its label's (the two forms the README serves), never any ancestor: an avatar's own `shape="circle"` around a
  * checkbox does not round it.
  */

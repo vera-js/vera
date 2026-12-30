@@ -1,7 +1,6 @@
 # @vera-components/menubar
 
-A row of menus for an application (File, Edit, View), by a mark on the element around them. The tag, `<vera-menubar>`, does the same. **It goes away in the next minor version**, and in
-development it prints the markup to write in its place.
+A row of menus for an application (File, Edit, View), by a mark on the element around them. The tag, `<vera-menubar>`, does the same.
 
 **Not for a site's navigation.** A menu bar takes the arrow keys and the list of links from screen reader users. For pages, use
 `<nav>` with links, or `@vera-components/nav`. Development warns when a bar holds links only.
@@ -57,7 +56,7 @@ after its button, both straight in the bar.
 - **Not in this version:** a "More" item, a vertical bar, opening by a press that is held and let go on an item. Not tried by hand
   yet: Safari with VoiceOver, where another library's menu bar has an open fault.
 
-## The tag, `<vera-menubar>`, until the next minor version
+## The tag, `<vera-menubar>`
 
 ```js
 import '@vera-components/menu';

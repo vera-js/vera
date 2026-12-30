@@ -1,7 +1,6 @@
 # @vera-components/tree
 
-A tree view over your own nested lists, by a mark on the first. The tag, `<vera-tree>`, does the same around it. **It goes away in the next minor version**, and in development it prints the
-markup to write in its place.
+A tree view over your own nested lists, by a mark on the first. The tag, `<vera-tree>`, does the same around it.
 
 **Write a nested list.** The outer `<ul>` (or `<ol>`) is the tree; each `<li>` is an item, and its label is its
 first child element that is not a list: a `<span>`, or an `<a href>` for a link. A nested `<ul>` inside an `<li>` makes
@@ -342,7 +341,7 @@ In forced colors, which a high contrast theme turns on, a background and a shado
 or a toolbar), and a flat or virtualized mode for very large trees. Every name is in
 `custom-elements.json`.
 
-## The tag, `<vera-tree>`, until the next minor version
+## The tag, `<vera-tree>`
 
 ```js
 import '@vera-components/tree';

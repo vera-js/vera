@@ -30,12 +30,6 @@
       "fix": "Answer null where the text at `from` is no whole stretch. It is said once; the error is beside this line."
     },
     {
-      "code": "markdown-editor-tag-goes",
-      "params": [],
-      "message": "does nothing that a mark on your own <div> around the textarea and the buttons does not, and goes away in the next minor version.",
-      "fix": "Import { setPlugins, format } from '@vera-components/markdown-editor/plain', and write <div data-vera-markdown-editor> in its place, with data-vera-command=\"bold\" on a button for data-format. Its options and words are the attributes with data-vera- before them, and its methods are functions with the box first."
-    },
-    {
       "code": "markdown-editor-unknown-command",
       "params": [
         "name",

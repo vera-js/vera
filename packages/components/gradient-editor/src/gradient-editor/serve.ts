@@ -1,6 +1,6 @@
 /** **One gradient field served**, the tag's or in the page's own box (`./plain`): the list of the stops, the bar and the dial, which write one token of its text at a time. */
 import { borrow, dragOn, labelName, listenFor, onReset, serveFound, tellField, words as wordsOf, writeField } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { between, canvas, opaque, START, withAlpha } from './color.js';
 import { CHECKS } from './sheet.structure.js';
@@ -587,7 +587,6 @@ export const serve = (host: HTMLElement, subject: string, prefix: '' | 'data-ver
     ({ field }) => (field === null ? null : serveField(host, field, prefix)),
     ({ field }) => {
       if (!__DEV__) return;
-      if (host.localName.includes('-')) warnOnce('gradient-editor', subject, 'gradient-editor-tag-goes', __DEV__ && PROSE['gradient-editor-tag-goes']());
       if (field === null) console.warn(diagnostic('gradient-editor', subject, 'gradient-editor-no-field', __DEV__ && PROSE['gradient-editor-no-field']()));
     },
   );

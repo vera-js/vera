@@ -1,6 +1,6 @@
 /** **One grid served**, the tag's or the page's own (`./plain`): its one tab stop, its keys, its editor and rows that come and go. */
 import { borrow, composing, hasSpans, SPANS } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { along, cellIn, cellOf, endRow, headerOf, inSight, isEditable, nextRow, shown } from './cells.js';
 import { createEditor, TYPES } from './editor.js';
@@ -341,7 +341,6 @@ const serve = (host: HTMLElement, table: HTMLTableElement, data: Data): (() => v
 
 /** Development: what the markup lacks. Each code is named literally at its call. */
 const warn = (host: Element, table: HTMLTableElement | null, extra: Extra | undefined, subject: string, data: Data): void => {
-  if (host.localName.includes('-')) warnOnce('data-grid', subject, 'data-grid-tag-goes', __DEV__ && PROSE['data-grid-tag-goes']());
   if (table === null) console.warn(diagnostic('data-grid', subject, 'data-grid-no-table', __DEV__ && PROSE['data-grid-no-table']()));
   else if (hasSpans(table)) console.warn(diagnostic('data-grid', subject, 'data-grid-spans', __DEV__ && PROSE['data-grid-spans']()));
   else if ([...table.querySelectorAll(':scope>thead>tr>th')].some((header) => !['', 'true'].includes(header.getAttribute(`${data}editable`) ?? '') && !TYPES.test(header.getAttribute(`${data}editable`)!)))

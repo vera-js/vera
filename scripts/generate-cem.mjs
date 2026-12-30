@@ -15,7 +15,7 @@
  * is a visible diff in review and a silent one fails the gate.
  *
  * One with an element and a plain form, a mark on the page's own element (`src/**\/surface.plain.ts`, an `AttributeSurface`), has that beside `modules`, as
- * `vera-plain`, in `components.json`'s shape: no reader takes a mark for an attribute of the tag, and the day the tag goes it is that file as it stands.
+ * `vera-plain`, in `components.json`'s shape: no reader takes a mark for an attribute of the tag.
  *
  * Slots, CSS parts and CSS custom properties are first-class CEM fields; our `states` vocabulary rides along as a
  * `vera-states` extension field, because a `data-state` value is API too, and so does `markup`, as `vera-markup`: what the

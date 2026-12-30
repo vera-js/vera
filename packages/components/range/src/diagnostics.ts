@@ -11,10 +11,6 @@ export const PROSE: Record<string, Prose> = {
     'holds no <input type="range">, so it has nothing to serve: there is no default render, because a slider the script made would be no slider before the script runs.',
     'Write the slider inside it: <vera-range><label>Volume <input type="range" name="volume"></label></vera-range>.',
   ],
-  'range-tag-goes': (markup) => [
-    'does nothing that marks on your own <input type="range"> do not, and goes away in the next minor version.',
-    `Import '@vera-components/range/plain', link range.css, and write ${markup}. The value text is found by data-vera-value-in="its id"; two sliders stand in a box of yours with data-vera-range-pair, which has the unit and the value text's id.`,
-  ],
   'range-wrong-element': (tag) => [`is on a <${tag}> that is no slider.`, 'Write the mark on an <input type="range">.'],
   'range-no-value': (id) => [`has data-vera-value-in="${id}", and nothing in its root has that id, so its value is written nowhere.`, 'Give the element that shows the value that id.'],
   'range-no-name': () => [

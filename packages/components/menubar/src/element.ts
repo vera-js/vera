@@ -9,8 +9,6 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet } from '@verajs/components-utils';
-import { warnOnce } from '@verajs/shared-utils';
-import { PROSE } from './diagnostics.js';
 import { serveBar } from './menubar/serve.js';
 import { RULES, SHEET } from './menubar/sheet.js';
 
@@ -29,7 +27,6 @@ export const setup = (host: HTMLElement) => {
       adoptOwnSheet(host, SHEET, RULES);
       host.setAttribute(MARK, '');
       const release = serveBar(host, `<${host.localName}>`);
-      if (__DEV__) warnOnce('menubar', '<vera-menubar>', 'menubar-tag-goes', __DEV__ && PROSE['menubar-tag-goes']());
       return () => {
         release();
         host.removeAttribute(MARK);

@@ -13,9 +13,7 @@
  * (`platform="windows"` spells Meta as Win), and the client re-spells once.
  */
 import { effect, html, isServer, signal } from '@verajs/core';
-import { adoptOwnSheet, plainStart } from '@verajs/components-utils';
-import { warnOnce } from '@verajs/shared-utils';
-import { PROSE } from './diagnostics.js';
+import { adoptOwnSheet } from '@verajs/components-utils';
 import { LOOK } from './kbd/sheet.js';
 import { WORDS } from './kbd/words.js';
 import { isPlatform, readerOr, spellKeys } from './kbd/spell.js';
@@ -44,9 +42,6 @@ export const options = {
   attributes: ['keys', 'platform'],
   ...(isServer() ? { styles: WORDS } : {}),
 } as const;
-
-/** What the host's attributes are on a `<kbd>` of the page's own. */
-const MARKS = [['keys', 'data-vera-keys'], ['platform', 'data-vera-platform'], ['data-vera-look', 'data-vera-look']] as const;
 
 /** What a server renders, which never needs the words rule: Win where `platform="windows"` asks for it, else words. */
 const serverSpelling = (given: string | null): Platform => (given === 'windows' ? 'windows' : 'other');
@@ -83,8 +78,6 @@ export const setup = (host: KbdHost) => {
   effect(
     () => {
       adoptOwnSheet(host, SHEET, LOOK);
-      if (__DEV__ && !isServer())
-        warnOnce('kbd', `<${host.localName}>`, 'kbd-tag-goes', __DEV__ && PROSE['kbd-tag-goes'](plainStart(host, host.ownerDocument.createElement('kbd'), 'data-vera-kbd', MARKS)));
     },
     { timing: 'layout' },
   );

@@ -14,9 +14,7 @@
  * presentational, and the status part's words would be lost.
  */
 import { effect, html, isServer, signal, untrack } from '@verajs/core';
-import { adoptOwnSheet, beginsAlone, plainStart } from '@verajs/components-utils';
-import { quoted, warnOnce } from '@verajs/shared-utils';
-import { PROSE } from './diagnostics.js';
+import { adoptOwnSheet, beginsAlone } from '@verajs/components-utils';
 import { warn } from './avatar/checks.js';
 import { hueOf, initialsOf } from './avatar/initials.js';
 import { fallbackFor, following, hasSource, pictureOf, same, namingOf } from './avatar/picture.js';
@@ -38,15 +36,10 @@ interface AvatarHost extends HTMLElement {
   name: string | null;
 }
 
-/** What the host's attributes are on an element of the page's own. Its `scale` is its mark's value. */
-const MARKS = [['name', 'data-vera-name'], ['shape', 'data-vera-shape'], ['fallback-delay', 'data-vera-fallback-delay'], ['data-vera-look', 'data-vera-look']] as const;
-
-/** Development: the warnings this avatar calls for, and once for a page that the tag goes. */
+/** Development: the warnings this avatar calls for. */
 const look = (host: AvatarHost): void => {
   const subject = `<${host.localName}>`;
-  const scale = host.getAttribute('scale');
   warn(subject, host, host.name, 'name');
-  warnOnce('avatar', subject, 'avatar-tag-goes', __DEV__ && PROSE['avatar-tag-goes'](plainStart(host, host.ownerDocument.createElement('span'), `data-vera-avatar${scale ? `=${quoted(scale)}` : ''}`, MARKS)));
 };
 
 /**

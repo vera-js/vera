@@ -1,7 +1,7 @@
 # @vera-components/kbd
 
 Your own `<kbd>`, spelled the way the reader's platform spells a shortcut: `Mod+Shift+K` is ⇧⌘K on Apple devices and Ctrl+Shift+K elsewhere, one `<kbd>` for each key, with each symbol's word
-given to assistive technology. The tag, `<vera-kbd>`, does the same. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+given to assistive technology. The tag, `<vera-kbd>`, does the same.
 
 <!-- recipe -->
 ```js
@@ -28,7 +28,7 @@ frame; an `animation` of your own on it, or `animation: none !important`, takes 
 
 A server knows no reader's platform. It writes the text, `Ctrl+K`, or a `<kbd data-vera-kbd>` for each key with a `+` between, which `kbd.css` draws before any script runs.
 
-## The tag, `<vera-kbd>`, until the next minor version
+## The tag, `<vera-kbd>`
 
 What follows is of the tag. What it says of the keys, of what is spoken and copied, and of the look holds for a marked `<kbd>` too.
 

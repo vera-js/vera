@@ -9,8 +9,8 @@
  * only CSS, but a ring needs the value as a number in CSS, and typed `attr()` is not in every engine.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrow, holdsMarkup, labelName, ownNodes, plainStart } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { adoptOwnSheet, borrow, holdsMarkup, labelName, ownNodes } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { RULES, SHEET } from './progress/sheet.js';
 import { ANGLE, BUFFER, draw, follow, LIVE, seenNone, write } from './progress/value.js';
@@ -67,16 +67,11 @@ const marking = (host: Element, control: HTMLProgressElement | null, value: Elem
   };
 };
 
-/** What the host's attributes are on the bar itself. */
-const MARKS = [['variant', 'data-vera-variant'], ['shape', 'data-vera-shape'], ['buffer', 'data-vera-buffer'], ['unit', 'data-vera-unit'], ['done-label', 'data-vera-done'], ['data-vera-look', 'data-vera-look']] as const;
-
 /** Development: the warnings this host calls for. Each code is named literally at its call. */
 const warn = (host: Element, served: Served): void => {
   const subject = `<${host.localName}>`;
   if (served.control === null) console.warn(diagnostic('progress', subject, 'progress-no-control', __DEV__ && PROSE['progress-no-control']()));
   else if (labelName(served.control) === '') console.warn(diagnostic('progress', subject, 'progress-no-name', __DEV__ && PROSE['progress-no-name']()));
-  /** Once for a page. */
-  if (served.control !== null) warnOnce('progress', subject, 'progress-tag-goes', __DEV__ && PROSE['progress-tag-goes'](plainStart(host, served.control, `data-vera-progress${host.hasAttribute('scale') ? `="${host.getAttribute('scale')}"` : ''}`, MARKS), served.value === null ? '' : ', with data-vera-value-in="the id of your value text"'));
   if (served.value?.closest(LIVE)) console.warn(diagnostic('progress', subject, 'progress-live-value', __DEV__ && PROSE['progress-live-value']()));
   if (served.value !== null && holdsMarkup(served.value)) console.warn(diagnostic('progress', subject, 'progress-value-markup', __DEV__ && PROSE['progress-value-markup']()));
 };

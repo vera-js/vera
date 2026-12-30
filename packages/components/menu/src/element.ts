@@ -20,7 +20,7 @@
  */
 import { effect } from '@verajs/core';
 import { adoptOwnSheet, serveFound } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { contextOf } from './menu/context.js';
 import { serve } from './menu/serve.js';
@@ -61,8 +61,6 @@ const check = (host: MenuHost, { menu, trigger, target }: Parts): void => {
   if (menu === null) console.warn(diagnostic('menu', '<vera-menu>', 'menu-no-list', __DEV__ && PROSE['menu-no-list']()));
   else if (host.opener === 'context' && target === null) console.warn(diagnostic('menu', '<vera-menu>', 'menu-no-target', __DEV__ && PROSE['menu-no-target']()));
   else if (host.opener !== 'context' && trigger === null) console.warn(diagnostic('menu', '<vera-menu>', 'menu-no-trigger', __DEV__ && PROSE['menu-no-trigger']()));
-  /** What it draws with it is its own to change. */
-  else if (host.closest('[data-vera-file-browser]') === null) warnOnce('menu', '<vera-menu>', 'menu-tag-goes', __DEV__ && PROSE['menu-tag-goes']());
 };
 
 export const setup = (host: MenuHost) => {

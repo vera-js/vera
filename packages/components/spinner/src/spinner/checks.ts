@@ -1,6 +1,6 @@
 /** **Development: a plain spinner that says nothing is named**, once each, after the time in which something around it may say that it is busy. */
 import { underBusy } from '@verajs/hooks/announce';
-import { isNews, plainStart, waitsOf, watchMarked } from '@verajs/components-utils';
+import { isNews, waitsOf, watchMarked } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { PLAIN } from './mark.js';
@@ -24,11 +24,3 @@ const look = (spinner: Element): void => {
   if (!spinner.hasAttribute('data-vera-wait')) spinner.ownerDocument.defaultView?.setTimeout(silent, SILENT_MS, spinner);
 };
 export const watchMarks = (root: Document | ShadowRoot): void => watchMarked(root, PLAIN, ['data-vera-spinner', 'data-vera-wait'], look);
-
-/** What to write in place of a `<vera-spinner>`. */
-export const plainMarkup = (host: Element): string => {
-  /** An empty label says nothing on the tag, and "Loading" as an empty wait. */
-  const names = ([['label', 'data-vera-wait'], ['done-label', 'data-vera-done'], ['data-vera-look', 'data-vera-look']] as const).filter(([from]) => host.getAttribute(from)?.trim());
-  const span = `${plainStart(host, host.ownerDocument.createElement('span'), 'data-vera-spinner', names)}</span>`;
-  return host.hasAttribute('show-label') ? `${span}, with its words beside it as text of yours` : span;
-};

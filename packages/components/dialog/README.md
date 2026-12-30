@@ -1,7 +1,7 @@
 # @vera-components/dialog
 
 Your own `<dialog>`, with what the platform leaves to you: a look, drawers, the page held still behind it, its name, an attribute that opens it. By a mark on it, with no element around it.
-The tag, `<vera-dialog>`, does the same around your `<dialog>`. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+The tag, `<vera-dialog>`, does the same around your `<dialog>`.
 
 <!-- recipe -->
 ```js
@@ -43,7 +43,7 @@ before it opens.
 
 What this page says further down of closing, of names, of drawers and of dialogs beside the page holds for a marked `<dialog>` too.
 
-## The tag, `<vera-dialog>`, until the next minor version
+## The tag, `<vera-dialog>`
 
 `<vera-dialog>`: a modal dialog over your own `<dialog>`.
 
@@ -188,7 +188,7 @@ by its trigger or the host's `open`; its `beforetoggle` comes right after the di
 
 `confirm()` is the browser's `confirm()` as a dialog of the page's: it opens a `<dialog data-vera-dialog>` of its own and answers with a promise. It
 is an entry of its own, so a page that does not import it carries none of it. The plain dialog is imported as well, and `dialog.css` linked, as above. On a page that has only
-`<vera-dialog>` the question is one, until the tag goes:
+`<vera-dialog>` the question is one too:
 
 ```js
 import '@vera-components/dialog/plain';

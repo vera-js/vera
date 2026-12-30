@@ -1,6 +1,6 @@
 /** **One row of chips served**, the tag's or the page's own (`./plain`): its one tab stop, its keys, and the focus when a chip goes. */
 import { borrow } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { gridNext, rovingFocus } from '@verajs/hooks/roving-focus';
 import { PROSE } from '../diagnostics.js';
 
@@ -24,7 +24,6 @@ export const serve = (host: HTMLElement, subject: string): (() => void) => {
     ? win.setTimeout(() => {
         if (!host.hasAttribute('aria-label') && !host.hasAttribute('aria-labelledby'))
           console.warn(diagnostic('chip-group', subject, 'chip-group-no-label', __DEV__ && PROSE['chip-group-no-label']()));
-        if (host.localName.includes('-')) warnOnce('chip-group', subject, 'chip-group-tag-goes', __DEV__ && PROSE['chip-group-tag-goes']());
       }, 0)
     : 0;
 

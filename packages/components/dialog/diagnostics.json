@@ -72,15 +72,6 @@
       "params": [],
       "message": "opened with dismiss=\"none\" and no button in it, so nobody can close it.",
       "fix": "Put a button in it that ends it, such as <form method=\"dialog\"><button>Done</button></form>."
-    },
-    {
-      "code": "dialog-tag-goes",
-      "params": [
-        "markup",
-        "press"
-      ],
-      "message": "does nothing that your own <dialog> cannot do with a mark on it, and goes away in the next minor version.",
-      "fix": "Import '@vera-components/dialog/plain', link '@vera-components/dialog/dialog.css', and write {markup}, opened by a button with {press}."
     }
   ]
 }

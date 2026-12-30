@@ -1,7 +1,7 @@
 # @vera-components/file-input
 
 Your own `<input type="file">` as a drop zone, by a mark on the box around it, with a list of the chosen files, remove buttons, image previews and checked limits. It uploads nothing. The tag,
-`<vera-file-input>`, does the same in the box's place. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+`<vera-file-input>`, does the same in the box's place.
 
 Tested in Chromium, Firefox and WebKit. **Not tested:** phones, screen readers, and a file dragged in from the desktop by hand.
 
@@ -88,7 +88,7 @@ and `data-vera-look="none"` on the element drops it all. Every string is an attr
 
 **With no look of ours.** `import '@vera-components/file-input/structure'` in place of `@vera-components/file-input` registers the same element with dropping, the limits, the list of files, the words and the value of the form, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/file-input/file-input.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the whole element as a place to drop: an edge, a height, and `[data-dragging]` on it while a file is over it, by more than a color. A file's row, `[data-vera-part="file"]`, and one over a limit, `[data-invalid]`. The remove button's sign: `[data-vera-part="remove"]` is empty, with a name for a screen reader, so give it a `::before`, or it cannot be seen, and 24 × 24 CSS px at least. A size for `[data-vera-part="preview"]`, which is the picture at its own size. A color for `[data-vera-part="reason"]` and `[data-vera-part="refusal"]`.
 
-## The tag, `<vera-file-input>`, until the next minor version
+## The tag, `<vera-file-input>`
 
 ```js
 import '@vera-components/file-input';

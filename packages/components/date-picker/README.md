@@ -1,6 +1,6 @@
 # @vera-components/date-picker
 
-A calendar for your own `<input type="date">`, by a mark on the box around it. A button opens it under the input, a chosen day is written to the input as a user's edit, and the form, the validity and the typing stay the platform's. The tag, `<vera-date-picker>`, does the same in the box's place. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+A calendar for your own `<input type="date">`, by a mark on the box around it. A button opens it under the input, a chosen day is written to the input as a user's edit, and the form, the validity and the typing stay the platform's. The tag, `<vera-date-picker>`, does the same in the box's place.
 
 <!-- recipe -->
 ```js
@@ -125,7 +125,7 @@ In a part of the page that runs the other way than the page, other rules of the 
 **Typing "Oct 3"**, and showing "Sat, Oct 3, 2026", is a text field with a calendar over a hidden date input: the README of `@vera-components/calendar` has the code. **Not tested:** any screen reader,
 voice control, Safari itself, a phone. The rows for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.
 
-## The tag, `<vera-date-picker>`, until the next minor version
+## The tag, `<vera-date-picker>`
 
 ```js
 import { wire } from '@verajs/core';

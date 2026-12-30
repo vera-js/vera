@@ -1,7 +1,7 @@
 /**
  * **The `./confirm` entry: a question with two answers, asked from script.** `await confirm({ title })` opens a `<dialog data-vera-dialog>` of its
  * own and answers true or false. An entry of its own, so a page that writes its dialogs pays nothing for it. The page imports
- * `@vera-components/dialog/plain` as well, which does the names, the light dismiss and the page's lock. Where it has only `<vera-dialog>`, the question is one, until that tag goes.
+ * `@vera-components/dialog/plain` as well, which does the names, the light dismiss and the page's lock. Where it has only `<vera-dialog>`, the question is one.
  */
 import { adoptOwnSheet, afterMotion } from '@verajs/components-utils';
 import { misuse } from '@verajs/shared-utils';

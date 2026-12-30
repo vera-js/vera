@@ -47,14 +47,6 @@
       "fix": "Call adopt(root), from '@vera-components/button/plain', once for that root, and link button.css in it."
     },
     {
-      "code": "button-tag-goes",
-      "params": [
-        "markup"
-      ],
-      "message": "does nothing that your own button cannot do with a mark on it, and goes away in the next minor version.",
-      "fix": "Import '@vera-components/button/plain', link '@vera-components/button/button.css', and write {markup}."
-    },
-    {
       "code": "button-unknown-word",
       "params": [
         "name",

@@ -1,5 +1,143 @@
 [
   {
+    "name": "@vera-components/alert",
+    "shared": false,
+    "last": "0.2.1",
+    "entries": [
+      {
+        "code": "alert-tag-goes",
+        "params": [
+          "markup"
+        ],
+        "message": "does nothing that your own element cannot do with a mark on it, and goes away in the next minor version.",
+        "fix": "Link '@vera-components/alert/alert.css', import '@vera-components/alert/plain', and write {markup}…</div> around what is in it."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/avatar",
+    "shared": false,
+    "last": "0.2.1",
+    "entries": [
+      {
+        "code": "avatar-tag-goes",
+        "params": [
+          "markup"
+        ],
+        "message": "does nothing that a mark on an element of yours does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/avatar/plain', link avatar.css, and write {markup}, with your <img> and your status in it, whose data-status is data-vera-status there."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/button",
+    "shared": false,
+    "last": "0.2.4",
+    "entries": [
+      {
+        "code": "button-tag-goes",
+        "params": [
+          "markup"
+        ],
+        "message": "does nothing that your own button cannot do with a mark on it, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/button/plain', link '@vera-components/button/button.css', and write {markup}."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/checkbox",
+    "shared": false,
+    "last": "0.2.2",
+    "entries": [
+      {
+        "code": "checkbox-tag-goes",
+        "params": [
+          "markup"
+        ],
+        "message": "does nothing that your own input cannot do with a mark on it, and goes away in the next minor version.",
+        "fix": "Link '@vera-components/checkbox/checkbox.css', import '@vera-components/checkbox/plain' for a mixed box, and write {markup}."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/chip-group",
+    "shared": false,
+    "last": "0.2.2",
+    "entries": [
+      {
+        "code": "chip-group-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own element does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/chip-group/plain', link chip-group.css, and write <div data-vera-chip-group aria-label=\"Tags\"> around your chips, or their list."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/code-editor",
+    "shared": false,
+    "last": "0.1.4",
+    "entries": [
+      {
+        "code": "code-editor-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own <div> around the textarea does not, and goes away in the next minor version.",
+        "fix": "Import { setPlugins, ready } from '@vera-components/code-editor/plain', and write <div data-vera-code-editor> in its place. Its options are data-vera-tab-indents, data-vera-no-line-numbers, data-vera-folding, data-vera-wrap and data-vera-load, and its methods are functions with the box first."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/color-picker",
+    "shared": false,
+    "last": "0.2.3",
+    "entries": [
+      {
+        "code": "color-picker-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own <div> around the field does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/color-picker/plain', link color-picker.css, and write <div data-vera-color-picker> in its place. Its options are data-vera-format, data-vera-alpha and data-vera-space, with '@vera-components/color-picker/plain-oklch', and its words data-vera-hue-text and the rest."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/combobox",
+    "shared": false,
+    "last": "0.2.3",
+    "entries": [
+      {
+        "code": "combobox-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own <div> around the field does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/combobox/plain', link combobox.css, and write <div data-vera-combobox> in its place. Its options are data-vera-filter, data-vera-strict, data-vera-auto-highlight, data-vera-complete-inline and data-vera-start-at, its words data-vera-count-label and the rest, and the value of a row of your own is its data-vera-value."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/data-grid",
+    "shared": false,
+    "last": "0.2.2",
+    "entries": [
+      {
+        "code": "data-grid-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own <table> does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/data-grid/plain' (or '/plain-filter'), link data-grid.css, and write <table data-vera-data-grid>, with data-vera-key, data-vera-editable and data-vera-value for data-key, data-editable and data-value. With a search field or a note beside the table, write the mark on your own element around them."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/date-picker",
+    "shared": false,
+    "last": "0.2.3",
+    "entries": [
+      {
+        "code": "date-picker-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own <div> around the input does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/date-picker/plain', link date-picker.css, and write <div data-vera-date-picker> in its place. Its words are data-vera-trigger-label and data-vera-clear-label."
+      }
+    ]
+  },
+  {
     "name": "@verajs/shared-utils",
     "shared": true,
     "last": "@verajs/ssr@0.3.6",
@@ -11,6 +149,93 @@
         ],
         "message": "<{tag}> is already defined; the platform refuses a second definition of a tag and throws next.",
         "fix": "Define each tag once, at module level. A live swap of a component while developing needs the development swap module, wired before the first define."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/dialog",
+    "shared": false,
+    "last": "0.2.3",
+    "entries": [
+      {
+        "code": "dialog-tag-goes",
+        "params": [
+          "markup",
+          "press"
+        ],
+        "message": "does nothing that your own <dialog> cannot do with a mark on it, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/dialog/plain', link '@vera-components/dialog/dialog.css', and write {markup}, opened by a button with {press}."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/file-input",
+    "shared": false,
+    "last": "0.2.1",
+    "entries": [
+      {
+        "code": "file-input-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own <div> around the input does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/file-input/plain', link file-input.css, and write <div data-vera-file-input> in its place. Its options are data-vera-max-size, data-vera-max-files, data-vera-append and data-vera-previews, and its words data-vera-remove-label and the rest."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/format-number",
+    "shared": false,
+    "last": "0.1.1",
+    "entries": [
+      {
+        "code": "format-number-tag-goes",
+        "params": [
+          "markup"
+        ],
+        "message": "does nothing that your own <data> cannot do with a mark on it, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/format-number/plain' and write {markup}, with its value and its text as they are."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/gradient-editor",
+    "shared": false,
+    "last": "0.2.3",
+    "entries": [
+      {
+        "code": "gradient-editor-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own <div> around the field does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/gradient-editor/plain', link gradient-editor.css, and write <div data-vera-gradient-editor> in its place. Its words are data-vera-color-text and the rest."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/icon",
+    "shared": false,
+    "last": "0.1.3",
+    "entries": [
+      {
+        "code": "icon-tag-goes",
+        "params": [
+          "markup"
+        ],
+        "message": "does nothing that your own <svg> does not, and goes away in the next minor version.",
+        "fix": "Link icon.css and write {markup}. Import '@vera-components/icon/plain' for the checks in development."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/inline-edit",
+    "shared": false,
+    "last": "0.2.1",
+    "entries": [
+      {
+        "code": "inline-edit-tag-goes",
+        "params": [
+          "markup"
+        ],
+        "message": "does nothing that marks on your own <input> or <textarea> do not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/inline-edit/plain', link inline-edit.css, and write {markup}. A save and a cancel button stand where you like, with the field's id: <button type=\"button\" data-vera-part=\"save\" aria-controls=\"title\">Save</button>."
       }
     ]
   },
@@ -30,6 +255,116 @@
     ]
   },
   {
+    "name": "@vera-components/input",
+    "shared": false,
+    "last": "0.2.4",
+    "entries": [
+      {
+        "code": "input-tag-goes",
+        "params": [
+          "markup"
+        ],
+        "message": "does nothing that marks on your own <input> do not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/input/plain', link input.css, and write {markup}. Where something stands beside it, put both in an element of yours with data-vera-input-box: <button type=\"button\" data-vera-part=\"clear\" aria-label=\"Clear\" tabindex=\"-1\"></button>, and the README has the others."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/kbd",
+    "shared": false,
+    "last": "0.2.1",
+    "entries": [
+      {
+        "code": "kbd-tag-goes",
+        "params": [
+          "markup"
+        ],
+        "message": "does nothing that a mark on your own <kbd> does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/kbd/plain', link kbd.css, and write {markup}, with the keys as text to show with no script."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/listbox",
+    "shared": false,
+    "last": "0.2.3",
+    "entries": [
+      {
+        "code": "listbox-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own list does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/listbox/plain', link listbox.css, and write <ul data-vera-listbox> with no element around it, and data-vera-selection, data-vera-layout, data-vera-required, data-vera-required-message and data-vera-disabled for the attributes without data-vera-."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/local-time",
+    "shared": false,
+    "last": "0.1.1",
+    "entries": [
+      {
+        "code": "local-time-tag-goes",
+        "params": [
+          "markup"
+        ],
+        "message": "does nothing that your own <time> cannot do with a mark on it, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/local-time/plain' and write {markup}, with its datetime and its text as they are."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/markdown-editor",
+    "shared": false,
+    "last": "0.2.4",
+    "entries": [
+      {
+        "code": "markdown-editor-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own <div> around the textarea and the buttons does not, and goes away in the next minor version.",
+        "fix": "Import { setPlugins, format } from '@vera-components/markdown-editor/plain', and write <div data-vera-markdown-editor> in its place, with data-vera-command=\"bold\" on a button for data-format. Its options and words are the attributes with data-vera- before them, and its methods are functions with the box first."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/mention-input",
+    "shared": false,
+    "last": "0.2.3",
+    "entries": [
+      {
+        "code": "mention-input-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own <div> around the field does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/mention-input/plain', link mention-input.css, and write <div data-vera-mention-input> in its place. Its options are data-vera-trigger, on it and on a <datalist>, and data-vera-filter, and its words data-vera-count-label and the rest."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/menu",
+    "shared": false,
+    "last": "0.2.3",
+    "entries": [
+      {
+        "code": "menu-tag-goes",
+        "params": [],
+        "message": "does nothing that marks on your own elements do not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/menu/plain', link menu.css, and write <button type=\"button\" popovertarget=\"actions\" aria-haspopup=\"menu\"> and <div id=\"actions\" popover data-vera-menu> around the items, a submenu's the same way among them, with data-vera-keep-open and data-vera-placement for data-keep-open and data-placement. For a context menu, write data-vera-context-menu=\"actions\" on each element that has it."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/menubar",
+    "shared": false,
+    "last": "0.2.2",
+    "entries": [
+      {
+        "code": "menubar-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own element does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/menubar/plain' and '@vera-components/menu/plain', link menubar.css and menu.css, and write <div data-vera-menubar aria-label=\"Document\"> around the menus' buttons, each <button type=\"button\" popovertarget=\"file\" aria-haspopup=\"menu\"> with its <div id=\"file\" popover data-vera-menu> right after it."
+      }
+    ]
+  },
+  {
     "name": "@verajs/renderer",
     "shared": false,
     "last": "0.3.0",
@@ -45,6 +380,50 @@
     ]
   },
   {
+    "name": "@vera-components/otp-input",
+    "shared": false,
+    "last": "0.2.2",
+    "entries": [
+      {
+        "code": "otp-input-tag-goes",
+        "params": [
+          "markup"
+        ],
+        "message": "does nothing that marks on your own <input> do not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/otp-input/plain', link otp-input.css, and write {markup}. The button that shows a masked code stands where you like, with the input's id: <button type=\"button\" data-vera-part=\"reveal\" aria-controls=\"code\" aria-pressed=\"false\">Show code</button>."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/progress",
+    "shared": false,
+    "last": "0.2.1",
+    "entries": [
+      {
+        "code": "progress-tag-goes",
+        "params": [
+          "markup",
+          "more"
+        ],
+        "message": "does nothing that your own <progress> cannot do with a mark on it, and goes away in the next minor version.",
+        "fix": "Link '@vera-components/progress/progress.css', import '@vera-components/progress/plain' for a ring, a buffer, a value text or a done label, and write {markup}</progress>{more}."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/radio-group",
+    "shared": false,
+    "last": "0.2.3",
+    "entries": [
+      {
+        "code": "radio-group-tag-goes",
+        "params": [],
+        "message": "does nothing that marks on your own <fieldset> do not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/radio-group/plain', link radio-group.css, and write <fieldset data-vera-radio-group> with data-vera-appearance, data-vera-orientation, data-vera-readonly and data-vera-deselect for the attributes without data-vera-."
+      }
+    ]
+  },
+  {
     "name": "@vera-components/range",
     "shared": false,
     "last": "0.1.0",
@@ -54,6 +433,172 @@
         "params": [],
         "message": "holds more than one <input type=\"range\">, and only the first is served: one slider with two thumbs is not built yet. The others stay as the browser draws them.",
         "fix": "Put each slider in its own <vera-range>."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/range",
+    "shared": false,
+    "last": "0.2.1",
+    "entries": [
+      {
+        "code": "range-tag-goes",
+        "params": [
+          "markup"
+        ],
+        "message": "does nothing that marks on your own <input type=\"range\"> do not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/range/plain', link range.css, and write {markup}. The value text is found by data-vera-value-in=\"its id\"; two sliders stand in a box of yours with data-vera-range-pair, which has the unit and the value text's id."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/rating",
+    "shared": false,
+    "last": "0.2.2",
+    "entries": [
+      {
+        "code": "rating-tag-goes",
+        "params": [
+          "markup"
+        ],
+        "message": "does nothing that a mark on an element of yours does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/rating/plain', link rating.css, and write {markup}, with your words in it."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/relative-time",
+    "shared": false,
+    "last": "0.1.1",
+    "entries": [
+      {
+        "code": "relative-time-tag-goes",
+        "params": [
+          "markup"
+        ],
+        "message": "does nothing that your own <time> cannot do with a mark on it, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/relative-time/plain' and write {markup}, with its datetime and its text as they are."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/rich-text-editor",
+    "shared": false,
+    "last": "0.2.3",
+    "entries": [
+      {
+        "code": "rich-text-editor-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own <div> around the textarea and the toolbar does not, and goes away in the next minor version.",
+        "fix": "Import { setPlugins, setUpload, format, ready } from '@vera-components/rich-text-editor/plain', and write <div data-vera-rich-text-editor> in its place, with data-vera-command=\"bold\" on a button for data-format. toolbar, load, remember and lossy are attributes with data-vera- before them, and so are prompt, kept-note and failed-note."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/sortable-list",
+    "shared": false,
+    "last": "0.2.4",
+    "entries": [
+      {
+        "code": "sortable-list-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own list does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/sortable-list/plain', link sortable-list.css, and write <ul data-vera-sortable-list> with no element around it. Its words are data-vera-lifted-message and the rest."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/spinner",
+    "shared": false,
+    "last": "0.2.1",
+    "entries": [
+      {
+        "code": "spinner-tag-goes",
+        "params": [
+          "markup"
+        ],
+        "message": "does nothing that your own element cannot do with a mark on it, and goes away in the next minor version.",
+        "fix": "Link '@vera-components/spinner/spinner.css', import '@vera-components/spinner/plain', and write {markup}."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/switch",
+    "shared": false,
+    "last": "0.2.2",
+    "entries": [
+      {
+        "code": "switch-tag-goes",
+        "params": [
+          "markup"
+        ],
+        "message": "does nothing that your own input cannot do with a mark on it, and goes away in the next minor version.",
+        "fix": "Link '@vera-components/switch/switch.css' and write {markup}. It needs no script."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/tag-input",
+    "shared": false,
+    "last": "0.2.2",
+    "entries": [
+      {
+        "code": "tag-input-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own <fieldset> does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/tag-input/plain', link tag-input.css, and write <fieldset data-vera-tag-input> with no element around it. Its options are data-vera-max, data-vera-separators, data-vera-duplicates and data-vera-required, and its words data-vera-remove-label and the rest."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/time-picker",
+    "shared": false,
+    "last": "0.2.3",
+    "entries": [
+      {
+        "code": "time-picker-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own <div> around the input does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/time-picker/plain', link time-picker.css, and write <div data-vera-time-picker> in its place. Its options are data-vera-interval, data-vera-hour-cycle, data-vera-now-label, data-vera-clear-label and data-vera-trigger-label."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/toc",
+    "shared": false,
+    "last": "0.2.1",
+    "entries": [
+      {
+        "code": "toc-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own <nav> does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/toc/plain', link toc.css, and write <nav data-vera-toc aria-label=\"On this page\"> around the list."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/tree",
+    "shared": false,
+    "last": "0.2.3",
+    "entries": [
+      {
+        "code": "tree-tag-goes",
+        "params": [],
+        "message": "does nothing that a mark on your own list does not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/tree/plain' ('/plain-form' beside it for a form), link tree.css, and write <ul data-vera-tree aria-label=\"Files\"> with no element around it. Its options and words are the attributes with data-vera- before them, an item's data-value is data-vera-value, and filter, rename, expand, moveInto and takeDrag are functions of that import."
+      }
+    ]
+  },
+  {
+    "name": "@vera-components/virtual-list",
+    "shared": false,
+    "last": "0.2.1",
+    "entries": [
+      {
+        "code": "virtual-list-tag-goes",
+        "params": [],
+        "message": "does nothing that marks on your own element do not, and goes away in the next minor version.",
+        "fix": "Import '@vera-components/virtual-list/plain', link virtual-list.css, and write <div data-vera-virtual-list data-vera-count=\"10000\"> with data-vera-estimate, data-vera-overscan, data-vera-orientation and data-vera-columns for the attributes without data-vera-, and data-vera-index on a row for data-index. scrollToIndex, splice and rangeOf are functions of that import."
       }
     ]
   }

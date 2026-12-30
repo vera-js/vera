@@ -1,6 +1,6 @@
 /** **One color field served**, the tag's or in the page's own box (`./plain`): the area, the sliders and the page's own swatches, which write one CSS color into it. */
 import { borrow, borrowStyle, dragOn, labelName, listenFor, onReset, serveFound, tellField, writeField } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { toText } from './color.js';
 import { parse } from './parse.js';
@@ -338,7 +338,6 @@ export const serve = (host: HTMLElement, subject: string, prefix: '' | 'data-ver
     ({ field, swatches }) => (field === null ? null : serveField(host, field, swatches, spaceOf(option('space')), option, option('alpha') !== null && (prefix === '' || option('alpha') !== 'false'))),
     ({ field, swatches }) => {
       if (!__DEV__) return;
-      if (host.localName.includes('-')) warnOnce('color-picker', subject, 'color-picker-tag-goes', __DEV__ && PROSE['color-picker-tag-goes']());
       if (field === null) console.warn(diagnostic('color-picker', subject, 'color-picker-no-field', __DEV__ && PROSE['color-picker-no-field']()));
       if (option('space') === 'oklch' && spaceOf('oklch') === HSV)
         console.warn(diagnostic('color-picker', subject, 'color-picker-no-oklch', __DEV__ && PROSE['color-picker-no-oklch'](`${prefix}space`, prefix === '' ? '/oklch' : '/plain-oklch', prefix === '' ? '' : '/plain')));

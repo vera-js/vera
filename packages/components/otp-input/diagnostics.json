@@ -34,14 +34,6 @@
       "fix": "Use a text input with inputmode=\"numeric\"."
     },
     {
-      "code": "otp-input-tag-goes",
-      "params": [
-        "markup"
-      ],
-      "message": "does nothing that marks on your own <input> do not, and goes away in the next minor version.",
-      "fix": "Import '@vera-components/otp-input/plain', link otp-input.css, and write {markup}. The button that shows a masked code stands where you like, with the input's id: <button type=\"button\" data-vera-part=\"reveal\" aria-controls=\"code\" aria-pressed=\"false\">Show code</button>."
-    },
-    {
       "code": "otp-input-unnamed",
       "params": [],
       "message": "has an input with no accessible name (its labels, aria-label, aria-labelledby and title give no text), so a screen reader announces only a text field.",

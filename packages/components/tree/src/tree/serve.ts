@@ -14,7 +14,7 @@
  * and the keys of a `movable` tree).
  */
 import { type Begin, createRanging, nextId, words } from '@verajs/components-utils';
-import { diagnostic, reportUncaught, warnOnce } from '@verajs/shared-utils';
+import { diagnostic, reportUncaught } from '@verajs/shared-utils';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
 import { announce } from '@verajs/hooks/announce';
@@ -49,9 +49,6 @@ export const serve = (host: HTMLElement, tree: HTMLElement, begin: Begin, way: W
   }
   if (__DEV__ && !tree.hasAttribute('aria-label') && !tree.hasAttribute('aria-labelledby'))
     console.warn(diagnostic('tree', way.subject, 'tree-no-label', __DEV__ && PROSE['tree-no-label']()));
-
-  /** Not of the one a file browser makes: no page wrote it. */
-  if (__DEV__ && host.localName.includes('-') && host.closest('[data-vera-file-browser]') === null) warnOnce('tree', way.subject, 'tree-tag-goes', __DEV__ && PROSE['tree-tag-goes']());
 
   /** Each development warning once per element. */
   const said = new Set<string>();

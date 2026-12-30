@@ -1,6 +1,6 @@
 /** **One tag field served**, the tag's or the page's own (`./plain`): its checkboxes as tags, its keys, its events and the field's validity. */
 import { labelName, listenFor, ownNodes, ownValidity, words } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { announce } from '@verajs/hooks/announce';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { PROSE } from '../diagnostics.js';
@@ -21,8 +21,7 @@ type Tag = { box: HTMLInputElement; row: HTMLElement; button: HTMLButtonElement 
 const textOf = (box: HTMLInputElement): string => tidy(box.closest('label')?.textContent ?? '') || box.value;
 
 /** Development: what the markup lacks. Each code is named literally at its call. */
-const warn = (host: HTMLElement, subject: string, entry: HTMLInputElement | null, name: string) => {
-  if (host.localName.includes('-')) warnOnce('tag-input', subject, 'tag-input-tag-goes', __DEV__ && PROSE['tag-input-tag-goes']());
+const warn = (subject: string, entry: HTMLInputElement | null, name: string) => {
   if (entry === null) return console.warn(diagnostic('tag-input', subject, 'tag-input-no-input', __DEV__ && PROSE['tag-input-no-input']()));
   if (labelName(entry) === '') console.warn(diagnostic('tag-input', subject, 'tag-input-unnamed', __DEV__ && PROSE['tag-input-unnamed']()));
   if (name === '') console.warn(diagnostic('tag-input', subject, 'tag-input-no-name', __DEV__ && PROSE['tag-input-no-name']()));
@@ -427,7 +426,7 @@ export const serve = (host: HTMLElement, subject: string, prefix: '' | 'data-ver
   const root = host.getRootNode();
   let timer = 0;
   /** Development: a task later, so a framework that appends the input after the host, and a field's label, have run. */
-  if (__DEV__) timer = win.setTimeout(() => host.isConnected && warn(host, subject, entry, nameOf()), 0);
+  if (__DEV__) timer = win.setTimeout(() => host.isConnected && warn(subject, entry, nameOf()), 0);
   host.addEventListener('keydown', onKeyDown);
   host.addEventListener('input', onEdit, true);
   host.addEventListener('input', onInput);

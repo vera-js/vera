@@ -74,17 +74,3 @@ test('development names what is wrong; production says nothing', async () => {
   await task();
   assert.deepEqual(codes(), isProduction ? [] : ['toc-no-links', 'toc-no-heading']);
 });
-
-test('the tag says once for a page that it goes, with the markup to write in its place; production says nothing', async () => {
-  const { window } = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'https://app.example/', pretendToBeVisual: true });
-  for (const name of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver']) globalThis[name] = window[name];
-  const { flush } = await load('core');
-  await load('vera-components/toc');
-  codes();
-  const TOC = '<vera-toc><nav><a href="#one">One</a></nav></vera-toc>';
-  window.document.body.innerHTML = `${TOC}${TOC}<h2 id="one">One</h2>`;
-  flush();
-  await task();
-  assert.equal(said.length, isProduction ? 0 : 1, said.join(' | '));
-  if (!isProduction) assert.match(said[0], /<nav data-vera-toc/);
-});

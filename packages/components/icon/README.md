@@ -1,7 +1,6 @@
 # @vera-components/icon
 
-An icon is your own `<svg>` with a mark on it: as large as the letters beside it, with no element around it and no script. The tag, `<vera-icon>`, does the same around it. **It goes away in the next
-minor version**, and in development it prints the markup to write in its place.
+An icon is your own `<svg>` with a mark on it: as large as the letters beside it, with no element around it and no script. The tag, `<vera-icon>`, does the same around it.
 
 <!-- recipe -->
 ```js
@@ -30,7 +29,7 @@ icon. The import above only checks your markup in development, and does nothing 
 It is `1em` wide and high, so `font-size` sizes it; a `width` or `height` of its own stands, and so does any rule of yours. `data-vera-look="none"` leaves the size to you. A `<use>` in a shadow
 root finds `#check` in that root only: put the sprite in it, or use a file.
 
-## The tag, `<vera-icon>`, until the next minor version
+## The tag, `<vera-icon>`
 
 What follows is of the tag.
 

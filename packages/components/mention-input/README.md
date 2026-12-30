@@ -1,7 +1,7 @@
 # @vera-components/mention-input
 
 Names and tags while typing, by a mark on the box around your own field: after `@` your own suggestions open at the caret, and the value stays plain text. The tag,
-`<vera-mention-input>`, does the same in the box's place. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+`<vera-mention-input>`, does the same in the box's place.
 
 Tested in Chromium, Firefox and WebKit. **Not tested:** phones and their keyboards, composition with a real input method, and screen readers.
 
@@ -83,7 +83,7 @@ for another language.
 The host is a positioned block, also under `data-vera-look="none"`: the caret's place is measured against it. `./element` has
 `defineAs(tag)` and registers nothing at import.
 
-## The tag, `<vera-mention-input>`, until the next minor version
+## The tag, `<vera-mention-input>`
 
 ```js
 import '@vera-components/mention-input';

@@ -5,7 +5,7 @@ import { announce } from '@verajs/hooks/announce';
 import { lightDismiss } from '@verajs/hooks/light-dismiss';
 import { flatText, fold, giveAttribute as give, isPopoverOpen as isOpen, labelName, languageOf, listenFor, matching, nextId, observerFor, optionNode, placeAfter, putAttribute as put, revealIn } from '@verajs/components-utils';
 import type { Suggestion } from '@verajs/components-utils';
-import { diagnostic, quoted, warnOnce } from '@verajs/shared-utils';
+import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import type { ComboboxReason, ComboboxSelectDetail } from '../types.js';
 import { groupNode } from './groups.js';
@@ -783,7 +783,6 @@ const serveInput = (host: HTMLElement, { input, rich, trigger }: Parts, prefix: 
 
 /** Development: what the markup lacks. Each code is named literally at its call. */
 const warn = (host: HTMLElement, subject: string, prefix: Prefix, served: Served | null): void => {
-  if (host.localName.includes('-')) warnOnce('combobox', subject, 'combobox-tag-goes', __DEV__ && PROSE['combobox-tag-goes']());
   if (served === null) return console.warn(diagnostic('combobox', subject, 'combobox-no-input', __DEV__ && PROSE['combobox-no-input']()));
   const { input, rich, trigger } = served;
   if (labelName(input) === '') console.warn(diagnostic('combobox', subject, 'combobox-no-name', __DEV__ && PROSE['combobox-no-name']()));

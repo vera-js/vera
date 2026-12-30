@@ -1,7 +1,6 @@
 # @vera-components/markdown-editor
 
 A Markdown editor over the `<textarea>` you write, by a mark on the box around it and your buttons. The tag, `<vera-markdown-editor>`, does the same in the box's place.
-**It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
@@ -333,7 +332,7 @@ What follows is written with the tag's names, and holds for both.
   the text and gives its words, by the names CodeMirror has for them. What is typed in the panel is no `input` or `change` of your form.
 - **Not in this version:** a preview (your own renderer and sanitizer, in a tab of `<vera-tabs>`), a new row by Tab. Not tried by hand yet: the live editor with a screen reader, on a phone, or with an input method; Enter on a phone's keyboard, a dropped file, a screen reader on `aria-pressed`.
 
-## The tag, `<vera-markdown-editor>`, until the next minor version
+## The tag, `<vera-markdown-editor>`
 
 ```js
 import '@vera-components/markdown-editor';

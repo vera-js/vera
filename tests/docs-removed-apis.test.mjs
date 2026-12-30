@@ -522,3 +522,16 @@ test('a retired attribute is caught whole, never inside a longer live name', () 
   assert.equal(names('data-vd-allow-devices then data-vd-a.', 'data-vd-a'), true, 'a later whole occurrence is still found');
   assert.equal(names('ChildDirectives', 'ChildDirective'), true, 'a non-attribute entry is still a substring match');
 });
+
+/** The tag of a component that has a form without it as well was to go, and stays (2026-12-30). Read in its README, which had it in two places, and in what development says. */
+test('no component says that its tag goes away', () => {
+  const GOES = /goes\s+away\s+in\s+the\s+next\s+minor|`, until the next minor version$|-tag-goes/m;
+  assert.match('## The tag, `<vera-button>`, until the next minor version', GOES, 'CONTROL: a heading as it was');
+  assert.match('button. **It goes away in the next minor version**, and', GOES, 'CONTROL: a sentence as it was');
+  assert.match('does the same. **It goes away in the next\nminor version**, and in', GOES, 'CONTROL: one as it was, over two lines');
+  const root = fsPath(new URL('../packages/components', import.meta.url));
+  const files = walkFiles(root, /(^|[\\/])(README\.md|diagnostics\.json|diagnostics\.ts)$/);
+  const texts = files.map((file) => [relative(root, file), readIfPresent(file) ?? '']);
+  assert.equal(texts.filter(([, text]) => /^## The tag, `<vera-[a-z-]+>`$/m.test(text)).length, 39, 'the READMEs with both forms');
+  assert.deepEqual(texts.filter(([, text]) => GOES.test(text)).map(([file]) => file), []);
+});

@@ -2,7 +2,7 @@
 import { flush } from '@verajs/core';
 import type { Borrowed, StandIn } from '@verajs/components-utils';
 import { borrow, createStandIn, dayOf, isoOf, isPopoverOpen, labelName, listenFor, markPlaced, nextId, onReset, parseDay, unmarkPlaced } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 
 /** What is used of a `<vera-calendar>`. */
@@ -407,8 +407,7 @@ const serveInputs = (host: HTMLElement, inputs: readonly HTMLInputElement[], { t
 };
 
 /** Development: what the markup lacks. Each code is named literally at its call. */
-const warn = (host: HTMLElement, subject: string, inputs: readonly HTMLInputElement[]): void => {
-  if (host.localName.includes('-')) warnOnce('date-picker', subject, 'date-picker-tag-goes', __DEV__ && PROSE['date-picker-tag-goes']());
+const warn = (subject: string, inputs: readonly HTMLInputElement[]): void => {
   if (inputs.length === 0) console.warn(diagnostic('date-picker', subject, 'date-picker-no-input', __DEV__ && PROSE['date-picker-no-input']()));
 };
 
@@ -432,7 +431,7 @@ export const serve = (host: HTMLElement, subject: string, prefix: Prefix): (() =
   observer.observe(host, { childList: true, subtree: true, attributeFilter: ['type', 'value', 'min', 'max', 'disabled', 'readonly'] });
   let timer = 0;
   /** A task later, so a framework that appends the input after the host has run. */
-  if (__DEV__) timer = win.setTimeout(() => host.isConnected && warn(host, subject, inputs), 0);
+  if (__DEV__) timer = win.setTimeout(() => host.isConnected && warn(subject, inputs), 0);
   return () => {
     if (__DEV__) win.clearTimeout(timer);
     observer.disconnect();

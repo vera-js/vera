@@ -6,10 +6,6 @@ import type { Prose } from '@verajs/shared-utils';
  * so it is never repeated here: two packages that each listed it would be refused by `sync-diagnostics`.
  */
 export const PROSE: Record<string, Prose> = {
-  'otp-input-tag-goes': (markup) => [
-    'does nothing that marks on your own <input> do not, and goes away in the next minor version.',
-    `Import '@vera-components/otp-input/plain', link otp-input.css, and write ${markup}. The button that shows a masked code stands where you like, with the input's id: <button type="button" data-vera-part="reveal" aria-controls="code" aria-pressed="false">Show code</button>.`,
-  ],
   'otp-input-wrong-element': (tag) => [`is on a <${tag}>.`, 'Write the mark on the <input>.'],
   'otp-input-long': (length) => [`has a maxlength of ${length}, and otp-input.css has boxes for 12 at most.`, 'Use a plain input for a code that long.'],
   'otp-input-no-input': () => [

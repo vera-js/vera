@@ -20,14 +20,6 @@
       "fix": "Write role=\"switch\" on the input."
     },
     {
-      "code": "switch-tag-goes",
-      "params": [
-        "markup"
-      ],
-      "message": "does nothing that your own input cannot do with a mark on it, and goes away in the next minor version.",
-      "fix": "Link '@vera-components/switch/switch.css' and write {markup}. It needs no script."
-    },
-    {
       "code": "switch-wrong-element",
       "params": [
         "tag"

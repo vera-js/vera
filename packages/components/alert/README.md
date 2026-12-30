@@ -1,7 +1,7 @@
 # @vera-components/alert
 
 A message that sits in the page: your own heading, text and buttons in an element of yours, by a mark on it. For a message that comes and goes by itself, use
-`@vera-components/toast`. The tag, `<vera-alert>`, does the same around them. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+`@vera-components/toast`. The tag, `<vera-alert>`, does the same around them.
 
 <!-- recipe -->
 ```js
@@ -33,7 +33,7 @@ import does the rest, and needs no core.
 One that stands in the page at the import was served with it. One that is added later is heard a frame after it, by the start of an animation of nothing in `alert.css`: an `animation`
 of your own on it, or `animation: none !important`, takes its words and its close away.
 
-## The tag, `<vera-alert>`, until the next minor version
+## The tag, `<vera-alert>`
 
 What follows is of the tag. What it says of the severity, of speaking, of dismissing and of motion holds for a marked element too.
 

@@ -27,12 +27,6 @@
       "params": [],
       "message": "serves an input with no accessible name, so a screen reader says only that it is a date.",
       "fix": "Put the input in a <label>, or give it a <label for>, an aria-label or an aria-labelledby."
-    },
-    {
-      "code": "date-picker-tag-goes",
-      "params": [],
-      "message": "does nothing that a mark on your own <div> around the input does not, and goes away in the next minor version.",
-      "fix": "Import '@vera-components/date-picker/plain', link date-picker.css, and write <div data-vera-date-picker> in its place. Its words are data-vera-trigger-label and data-vera-clear-label."
     }
   ]
 }

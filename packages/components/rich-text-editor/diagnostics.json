@@ -83,12 +83,6 @@
       "fix": "A drawing is an array of allowed elements and attributes; a plugin names an element of its own in elements."
     },
     {
-      "code": "rich-text-editor-tag-goes",
-      "params": [],
-      "message": "does nothing that a mark on your own <div> around the textarea and the toolbar does not, and goes away in the next minor version.",
-      "fix": "Import { setPlugins, setUpload, format, ready } from '@vera-components/rich-text-editor/plain', and write <div data-vera-rich-text-editor> in its place, with data-vera-command=\"bold\" on a button for data-format. toolbar, load, remember and lossy are attributes with data-vera- before them, and so are prompt, kept-note and failed-note."
-    },
-    {
       "code": "rich-text-editor-unanswered",
       "params": [
         "name"

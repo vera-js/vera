@@ -63,17 +63,3 @@ test('development says a bar with no name and one of links only; production says
   await task();
   assert.deepEqual(codes(), isProduction ? [] : ['menubar-no-name', 'menubar-navigation']);
 });
-
-test('the tag says once for a page that it goes, with the markup to write in its place; production says nothing', async () => {
-  const { window } = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'https://app.example/', pretendToBeVisual: true });
-  for (const name of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver']) globalThis[name] = window[name];
-  const { flush } = await load('core');
-  await load('vera-components/menubar');
-  codes();
-  const BARS = '<vera-menubar aria-label="D"><button>A</button></vera-menubar>';
-  window.document.body.innerHTML = BARS + BARS;
-  flush();
-  await task();
-  assert.equal(said.length, isProduction ? 0 : 1, said.join(' | '));
-  if (!isProduction) assert.match(said[0], /data-vera-menubar/);
-});

@@ -39,14 +39,6 @@
       "fix": "Write the date as the text to show with no script: <time datetime=\"2026-12-02T10:00:00Z\">December 2, 2026, 10:00 UTC</time>."
     },
     {
-      "code": "local-time-tag-goes",
-      "params": [
-        "markup"
-      ],
-      "message": "does nothing that your own <time> cannot do with a mark on it, and goes away in the next minor version.",
-      "fix": "Import '@vera-components/local-time/plain' and write {markup}, with its datetime and its text as they are."
-    },
-    {
       "code": "local-time-wrong-element",
       "params": [
         "tag"

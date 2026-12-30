@@ -1,7 +1,6 @@
 # @vera-components/rich-text-editor
 
 A rich text editor over the `<textarea>` you write, whose HTML stays the form's, by a mark on the box around it and your toolbar. The tag, `<vera-rich-text-editor>`, does the same in the box's place.
-**It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
@@ -313,7 +312,7 @@ editor.plugins = [outline(document.querySelector('#outline'))];
   address to go to.
 - **Typing writes nothing** in the nav unless a heading's words or level changed; the current mark is written only when it moves.
 
-## The tag, `<vera-rich-text-editor>`, until the next minor version
+## The tag, `<vera-rich-text-editor>`
 
 ```js
 import '@vera-components/rich-text-editor';

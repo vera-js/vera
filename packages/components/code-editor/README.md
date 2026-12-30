@@ -1,7 +1,6 @@
 # @vera-components/code-editor
 
 A code editor over the `<textarea>` you write, by a mark on the box around it. The tag, `<vera-code-editor>`, does the same in the box's place.
-**It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
@@ -113,7 +112,7 @@ What follows is written with the tag's names, and holds for both.
   specificity, and a class of a layer (a Tailwind utility) does not.
 - **Not tried by hand yet:** a screen reader, a phone, an input method.
 
-## The tag, `<vera-code-editor>`, until the next minor version
+## The tag, `<vera-code-editor>`
 
 ```js
 import '@vera-components/code-editor';

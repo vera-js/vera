@@ -26,12 +26,6 @@
       "params": [],
       "message": "has items side by side, and it sorts one column only: the row would follow the pointer up and down.",
       "fix": "Stack the items, or give them data-vera-part=\"earlier\" and \"later\" buttons and no handle."
-    },
-    {
-      "code": "sortable-list-tag-goes",
-      "params": [],
-      "message": "does nothing that a mark on your own list does not, and goes away in the next minor version.",
-      "fix": "Import '@vera-components/sortable-list/plain', link sortable-list.css, and write <ul data-vera-sortable-list> with no element around it. Its words are data-vera-lifted-message and the rest."
     }
   ]
 }

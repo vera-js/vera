@@ -7,10 +7,6 @@ import type { Prose } from '@verajs/shared-utils';
  * The subject (the tag) is printed by `diagnostic` before each message, so a message never repeats it.
  */
 export const PROSE: Record<string, Prose> = {
-  'input-tag-goes': (markup) => [
-    'does nothing that marks on your own <input> do not, and goes away in the next minor version.',
-    `Import '@vera-components/input/plain', link input.css, and write ${markup}. Where something stands beside it, put both in an element of yours with data-vera-input-box: <button type="button" data-vera-part="clear" aria-label="Clear" tabindex="-1"></button>, and the README has the others.`,
-  ],
   'input-wrong-element': (tag) => [`is on a <${tag}>.`, 'Write the mark on the <input>; the element around it has data-vera-input-box.'],
   'input-no-placeholder': () => [
     'has a clear button and no placeholder, so nothing in the page says that it is empty, and the button is always there.',

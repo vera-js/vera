@@ -1,8 +1,7 @@
 # @vera-components/range
 
 Your own `<input type="range">`, drawn with a fill, ticks and a value text, by marks on it. Yours stays the control and the form field, so keys, touch, submit, reset and what a screen reader
-adjusts are the platform's, and it works before the script runs. One thumb, or two on one track. The tag, `<vera-range>`, does the same around it. **It goes away in the next minor
-version**, and in development it prints the markup to write in its place.
+adjusts are the platform's, and it works before the script runs. One thumb, or two on one track. The tag, `<vera-range>`, does the same around it.
 
 <!-- recipe -->
 ```js
@@ -42,7 +41,7 @@ keeps the fill, the ticks and the text true, and needs no core.
 One that stands in the page at the import is served at once. One that is added later is heard a frame after it, by the start of an animation of nothing on it, or at once as it is moved; an
 `animation` of your own on it, or `animation: none !important`, takes the first away. A change of the `<datalist>` itself is read at the next change of an attribute of the slider.
 
-## The tag, `<vera-range>`, until the next minor version
+## The tag, `<vera-range>`
 
 What follows is of the tag. What it says of two thumbs, of following the value, of the unit and of the look holds for marked inputs too.
 

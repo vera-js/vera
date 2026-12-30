@@ -6,10 +6,6 @@ import type { Prose } from '@verajs/shared-utils';
  * namespace), so it is never repeated here: two packages that each listed it would be refused by `sync-diagnostics`.
  */
 export const PROSE: Record<string, Prose> = {
-  'time-picker-tag-goes': () => [
-    'does nothing that a mark on your own <div> around the input does not, and goes away in the next minor version.',
-    `Import '@vera-components/time-picker/plain', link time-picker.css, and write <div data-vera-time-picker> in its place. Its options are data-vera-interval, data-vera-hour-cycle, data-vera-now-label, data-vera-clear-label and data-vera-trigger-label.`,
-  ],
   'time-picker-no-input': () => [
     'has no <input type="time"> inside, so it does nothing.',
     'Write the input to be served: <div data-vera-time-picker><label>Start <input type="time" name="start"></label></div>. It is the form control, and works alone with no script.',

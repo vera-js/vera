@@ -1,6 +1,6 @@
 # @vera-components/time-picker
 
-A list of times for your own `<input type="time">`, by a mark on the box around it. A button opens it under the input, a chosen time is written to the input as a user's edit, and the form, the validity and the typing stay the platform's. The tag, `<vera-time-picker>`, does the same in the box's place. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+A list of times for your own `<input type="time">`, by a mark on the box around it. A button opens it under the input, a chosen time is written to the input as a user's edit, and the form, the validity and the typing stay the platform's. The tag, `<vera-time-picker>`, does the same in the box's place.
 
 <!-- recipe -->
 ```js
@@ -103,7 +103,7 @@ keeps it, beside ours. A tap on the input is left to the engine, and our button 
 **Not in this version:** seconds, columns, a clock face, durations, a range, time zones. **Not tested:** any screen reader,
 voice control, Safari itself, a phone. The rows for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.
 
-## The tag, `<vera-time-picker>`, until the next minor version
+## The tag, `<vera-time-picker>`
 
 ```js
 import '@vera-components/time-picker';

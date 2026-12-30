@@ -3,7 +3,6 @@
 A switch, also called a toggle, on your own `<input type="checkbox" role="switch">`, by a mark on it, with no element around it and no script: an on/off setting that
 takes effect at once. The input stays the form participant, so submit, reset, `<fieldset disabled>`, autofill and back/forward restore are the platform's. A choice that
 takes effect only when its form is sent, or that can be mixed, is a checkbox: `@vera-components/checkbox`. The tag, `<vera-switch>`, does the same around your input.
-**It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
@@ -27,7 +26,7 @@ with a bundler. That and `role="switch"` are the whole switch. The import above 
 | the name checked in development | the same, and a missing role or a mark on something that is no checkbox is named |
 | works in any shadow root | link `switch.css` in it; for the checks, call `adopt(root)` from the same import |
 
-## The tag, `<vera-switch>`, until the next minor version
+## The tag, `<vera-switch>`
 
 What follows is of the tag. What it says of names and of the look holds for a marked input too.
 

@@ -31,14 +31,6 @@
       "fix": "Write the number as the text to show with no script: <data value=\"1234.5\">1234.5</data>."
     },
     {
-      "code": "format-number-tag-goes",
-      "params": [
-        "markup"
-      ],
-      "message": "does nothing that your own <data> cannot do with a mark on it, and goes away in the next minor version.",
-      "fix": "Import '@vera-components/format-number/plain' and write {markup}, with its value and its text as they are."
-    },
-    {
       "code": "format-number-wrong-element",
       "params": [
         "tag"

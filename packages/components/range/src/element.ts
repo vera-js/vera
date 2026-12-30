@@ -14,9 +14,7 @@
  * values in order, the one time it writes a `value`.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, ownNodes, plainStart } from '@verajs/components-utils';
-import { quoted, warnOnce } from '@verajs/shared-utils';
-import { PROSE } from './diagnostics.js';
+import { adoptOwnSheet, ownNodes } from '@verajs/components-utils';
 import { warn } from './range/checks.js';
 import { END, PAIR } from './range/mark.js';
 import { IMPORTANT, LOOK, SHEET } from './range/sheet.js';
@@ -67,17 +65,6 @@ const marking = (host: Element, served: Served): (() => void) => {
   };
 };
 
-/** What the host's attributes are on the input, or on the box around two: the unit is the box's. */
-const MARKS = [['variant', 'data-vera-variant'], ['orientation', 'data-vera-orientation'], ['origin', 'data-vera-origin'], ['unit', 'data-vera-unit'], ['data-vera-look', 'data-vera-look']] as const;
-
-/** Development: the warnings this host calls for, and once for a page that the tag goes. */
-const look = (host: Element, served: Served): void => {
-  warn(host, served);
-  const { control } = served;
-  const scale = host.getAttribute('scale');
-  if (control !== null) warnOnce('range', `<${host.localName}>`, 'range-tag-goes', __DEV__ && PROSE['range-tag-goes'](plainStart(host, control, `data-vera-range${scale ? `=${quoted(scale)}` : ''}`, MARKS)));
-};
-
 /**
  * **The input, or the two, and the value text, kept true while connected**: one observer of the host (an input or a text
  * a framework swaps is served and the old one is as written; an attribute is followed in the microtask after it is written, before
@@ -103,7 +90,7 @@ const tracking = (host: HTMLElement, served: Served): (() => void) | undefined =
       /** Development: a task later, so a `<vera-field>` around it, which labels the input in its own effect, has run. */
       if (__DEV__) {
         win.clearTimeout(served.timer);
-        served.timer = win.setTimeout(() => look(host, served), 0);
+        served.timer = win.setTimeout(() => warn(host, served), 0);
       }
     }
     if (control !== null) {

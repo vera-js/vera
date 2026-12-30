@@ -2,8 +2,7 @@
 
 A look and a mixed state for your own `<input type="checkbox">`, by a mark on it, with no element around it. The input stays the form participant, so submit,
 reset, `<fieldset disabled>`, autofill and back/forward restore are the platform's, and it works before the script runs. An on/off setting is a switch, its own
-package: `@vera-components/switch`. The tag, `<vera-checkbox>`, does the same around your input. **It goes away in the next minor version**, and in development it
-prints the markup to write in its place.
+package: `@vera-components/switch`. The tag, `<vera-checkbox>`, does the same around your input.
 
 <!-- recipe -->
 ```js
@@ -31,7 +30,7 @@ with a bundler. A page with no mixed box needs nothing else. The import adds mix
 The attribute is heard a frame after it is written or added, by the start of an animation of nothing in `checkbox.css`: an `animation` of your own on that input,
 or `animation: none !important`, takes that away, and then set the property itself, `input.indeterminate = true`. A box that stands in the page at the import is mixed at once.
 
-## The tag, `<vera-checkbox>`, until the next minor version
+## The tag, `<vera-checkbox>`
 
 What follows is of the tag. What it says of mixed, of names and of the look holds for a marked input too.
 

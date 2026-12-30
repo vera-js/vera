@@ -1,7 +1,7 @@
 # @vera-components/sortable-list
 
 A list the user puts in order, by a mark on your own `<ul>` or `<ol>`. Drag by a handle, tap the handle and then the place, or use the keys. The tag, `<vera-sortable-list>`, does the same around the
-list. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+list.
 
 <!-- recipe -->
 ```js
@@ -100,7 +100,7 @@ No screen reader and no real finger has been tried.
 `@vera-components/sortable-list/element` exports `defineAs(tag)`, to register the element under a tag of your own, with no side
 effect at import.
 
-## The tag, `<vera-sortable-list>`, until the next minor version
+## The tag, `<vera-sortable-list>`
 
 ```js
 import '@vera-components/sortable-list';

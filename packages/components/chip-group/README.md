@@ -1,7 +1,6 @@
 # @vera-components/chip-group
 
-Your own chips made one tab stop, by a mark on the element around them. The tag, `<vera-chip-group>`, does the same. **It goes away in the next minor version**, and in development it prints
-the markup to write in its place.
+Your own chips made one tab stop, by a mark on the element around them. The tag, `<vera-chip-group>`, does the same.
 
 <!-- recipe -->
 ```js
@@ -64,7 +63,7 @@ effect at import.
 **Not tested:** any screen reader, a phone, Safari itself. The rows for the three engines run on Playwright's Chromium, Firefox
 and WebKit, on Windows.
 
-## The tag, `<vera-chip-group>`, until the next minor version
+## The tag, `<vera-chip-group>`
 
 ```js
 import '@vera-components/chip';

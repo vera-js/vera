@@ -3,7 +3,7 @@
 A look by intent, fill and scale for your own `<button>` or `<a>`, a waiting state that keeps focus and refuses a second press and a second submit by every
 door, and a development check of the accessible name. It is by marks on your button, with no element around it, so a submit button is still the form's
 native submitter (implicit submission, `form=`, `formaction`, `event.submitter`) and a link is still a link. The tag, `<vera-button>`, does the same around your
-button. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+button.
 
 <!-- recipe -->
 ```js
@@ -49,7 +49,7 @@ button, those added later too. It needs no core, and nothing is put in your butt
 - An `aria-disabled` of your own that is there before a button's first wait goes with that wait: write it again after. One written later stays.
 - For a look of your own, link the file all the same and write `data-vera-look="none"` on the button: the look goes, and the mark of a wait stays.
 
-## The tag, `<vera-button>`, until the next minor version
+## The tag, `<vera-button>`
 
 What follows is of the tag. What it says of a wait, of names and of the look holds for a marked button too.
 

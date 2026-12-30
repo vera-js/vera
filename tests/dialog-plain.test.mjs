@@ -24,7 +24,7 @@ test('on a server and in jsdom the import and adopt do nothing', async () => {
 
 test('development says at an opening what is wrong with the dialog (CONTROL: a good one gets nothing)', async () => {
   const { outputFiles } = buildSync({ absWorkingDir: ROOT, entryPoints: ['packages/components/dialog/src/dialog/checks.ts'], bundle: true, write: false, format: 'esm', define: { __DEV__: 'true' }, logLevel: 'silent' });
-  const { check, plainMarkup } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+  const { check } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
   const { document } = new JSDOM('').window;
   const codes = (markup) => {
     said.length = 0;
@@ -41,10 +41,4 @@ test('development says at an opening what is wrong with the dialog (CONTROL: a g
   assert.deepEqual(codes('<dialog data-vera-dialog aria-label="A" closedby="none"></dialog>'), ['dialog-stays-no-button']);
   assert.deepEqual(codes('<dialog data-vera-dialog aria-label="A"><div data-vera-part="handle"></div></dialog>'), ['dialog-handle-no-button']);
   assert.deepEqual(codes('<dialog data-vera-dialog aria-label="A" data-vera-dismiss="ask"><button>x</button></dialog>'), ['dialog-plain-no-ask']);
-
-  document.body.innerHTML = '<vera-dialog placement="end" dismiss="none" nonmodal><dialog id="a"></dialog></vera-dialog>';
-  assert.deepEqual(plainMarkup(document.body.firstElementChild, document.querySelector('dialog')), [
-    '<dialog id="a" data-vera-dialog closedby="none" data-vera-placement="end" data-vera-nonmodal>',
-    'commandfor="a" command="--vera-toggle"',
-  ]);
 });

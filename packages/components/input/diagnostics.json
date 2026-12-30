@@ -48,14 +48,6 @@
       "fix": "Use scale=\"sm|md|lg\" for the size, or put size on the <input> itself."
     },
     {
-      "code": "input-tag-goes",
-      "params": [
-        "markup"
-      ],
-      "message": "does nothing that marks on your own <input> do not, and goes away in the next minor version.",
-      "fix": "Import '@vera-components/input/plain', link input.css, and write {markup}. Where something stands beside it, put both in an element of yours with data-vera-input-box: <button type=\"button\" data-vera-part=\"clear\" aria-label=\"Clear\" tabindex=\"-1\"></button>, and the README has the others."
-    },
-    {
       "code": "input-wrong-element",
       "params": [
         "tag"

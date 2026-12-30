@@ -1,7 +1,6 @@
 # @vera-components/tag-input
 
-Your own checkboxes and text input as a tag field, by a mark on the `<fieldset>` around them. The tag, `<vera-tag-input>`, does the same around the fieldset. **It goes away in the next minor
-version**, and in development it prints the markup to write in its place.
+Your own checkboxes and text input as a tag field, by a mark on the `<fieldset>` around them. The tag, `<vera-tag-input>`, does the same around the fieldset.
 
 Tested in Chromium, Firefox and WebKit. **Not tested:** composition with an input method, touch keyboards and screen readers.
 
@@ -86,7 +85,7 @@ place.
 
 **With no look of ours.** `import '@vera-components/tag-input/structure'` in place of `@vera-components/tag-input` registers the same element with the tags as checkboxes of your form, the keys and the words, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/tag-input/tag-input.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** a tag's edge, `[data-vera-tag-input-part="tag"]`, and its button's sign: `[data-vera-part="remove"]` is empty, with a name for a screen reader, so give it a `::before`, or it cannot be seen. That button at least 24 × 24 CSS px. The tags in a row, `[data-vera-part="list"]`, with `flex-wrap`. The refusal's color, `[data-vera-part="refusal"]`.
 
-## The tag, `<vera-tag-input>`, until the next minor version
+## The tag, `<vera-tag-input>`
 
 ```js
 import '@vera-components/tag-input';
