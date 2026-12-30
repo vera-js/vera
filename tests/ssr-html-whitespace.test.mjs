@@ -117,7 +117,7 @@ test('the static-name loop finds what the pattern it replaced finds, in order, o
     '<b a b=1', ' a', ' ', '', 'a b', ' a  b ', ' A:B', ' a=', ' a>', ' a<', ' Ab ab AB', '<b  ', ' a-', ' a:',
   ];
   let seed = 20261122;
-  const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const random = () => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 2147483648;
   const ALPHABET = ['a', 'Z', 'q', '0', '9', ':', '_', '-', '=', '>', '"', '/', '<', ' ', ' ', '\t', '\n', '\f', '\r', '\u000b', ' '];
   const corpus = Array.from({ length: 400 }, () => Array.from({ length: Math.floor(random() * 30) }, () => ALPHABET[Math.floor(random() * ALPHABET.length)]).join(''));
   let names = 0;

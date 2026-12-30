@@ -73,7 +73,7 @@ test('a section goes past its neighbor with all that is under it, the caret on t
 });
 
 /** Seeded, so a red one can be run again. */
-const random = (seed) => () => ((seed = (seed * 1103515245 + 12345) % 2147483648), seed / 2147483648);
+const random = (seed) => () => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff), seed / 2147483648);
 const PIECES = ['# a', '## b', '### c ##', 'words', 'Title\n===', 'Title\n---', '', '', '- item', '> quote', '> ## in it', '```\n# no\n```', '#no', '---', '1. one', '* * *', '**b** x'];
 /** Not from a divider on: with a heading under it that is front matter to us, which the parser does not know. */
 const textOf = (next) => Array.from({ length: 2 + Math.floor(next() * 10) }, () => PIECES[Math.floor(next() * PIECES.length)]).join('\n').replace(/^(?=---)/, '\n');

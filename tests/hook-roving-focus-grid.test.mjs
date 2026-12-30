@@ -97,7 +97,7 @@ test('fuzz: wrapped lines of any widths, with items that cannot take focus', () 
   let moved = 0;
   for (const seed of extendSeeds([1, 2, 3, 4, 5, 6, 7, 8])) {
     let state = seed * 2654435761 || 1;
-    const random = (n) => ((state = (state * 1103515245 + 12345) & 0x7fffffff) >> 8) % n;
+    const random = (n) => ((state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff) >> 8) % n;
     for (let round = 0; round < 40; round++) {
       const boxes = [];
       const lines = [];

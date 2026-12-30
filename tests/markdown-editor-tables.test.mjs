@@ -172,7 +172,7 @@ test('table-tidy lines the columns up by the width that is seen, and table-delet
 });
 
 /** Seeded, so a red one can be run again. */
-const random = (seed) => () => ((seed = (seed * 1103515245 + 12345) % 2147483648), seed / 2147483648);
+const random = (seed) => () => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff), seed / 2147483648);
 const WORDS = ['', '', 'a', 'bb', 'long words', '**b**', '`x \\| y`', '\\|', '# h', '- i', '> q', '12. n', '1', 'e\\\\', '日本', '[l](/x)', '```', '-', ':-:'];
 const PLACES = [['', ''], ['> ', '> '], ['- ', '  '], ['> 1. ', '>    ']];
 /** A table and the text around it: with bars at its sides or not, padded or not, with rows too short and too long. */

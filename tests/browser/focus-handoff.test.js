@@ -160,12 +160,15 @@ describe('focusHandoff', () => {
 
   it('a press on a row\'s button that is not taken elsewhere still hands on, where the engine gives a pressed button the focus', async () => {
     place();
-    /** Where a press leaves the focus is the engine's, and the system's: WebKit on macOS and Windows gives a pressed button none, on Linux it does. The page's own button says which. */
+    /**
+     * Where a press leaves the focus is the engine's, and the system's: WebKit on macOS and Windows gives a pressed button none, on Linux it does. The page's own button says which,
+     * with the hook let go first: one that took the focus from that button would else be read as an engine that gives none.
+     */
+    handoff.release();
     await press(box.querySelector('#other'));
     await settle();
     const gives = document.activeElement === box.querySelector('#other');
     if (ENGINE?.name !== 'WebKit') expect(gives, `${ON}: CONTROL: a pressed button has the focus`).to.equal(true);
-    handoff.release();
     place();
     await press(button('b'));
     await settle();
