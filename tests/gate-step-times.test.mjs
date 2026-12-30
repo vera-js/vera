@@ -73,7 +73,7 @@ test('each step line ends with its wall time, a cooling wait has its own line, a
 
 test('a void reading is counted and named under its step, green or red, and a step with none says nothing of them', () => {
   const red = `planted-void-red-${process.pid}`;
-  const said = (name) => `VOID READING, read once more: ${name}: 412 ms between two inputs`;
+  const said = (name) => `VOID READING in WebKit 27, read once more: ${name}: 412 ms between two inputs`;
   const program = (names, code) => ['-e', `${names.map((name) => `console.log(${JSON.stringify(`   \u001b[36m ${said(name)}`)});`).join('')} process.exit(${code})`];
   let out = '';
   const failed = runSteps(
@@ -96,7 +96,7 @@ test('a void reading is counted and named under its step, green or red, and a st
 
 test('the words the gate looks for are the ones a browser row says', () => {
   const says = readFileSync(new URL('tests/browser/late-runner.js', ROOT), 'utf8');
-  assert.match(says, /console\.log\(`VOID READING, /);
+  assert.match(says, /console\.log\(`VOID READING in \$\{ON\}, /);
 });
 
 test('the gate runs its list through runSteps, so the rows above are the gate\'s', () => {

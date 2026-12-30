@@ -12,6 +12,8 @@
  *
  * Its limits: `heard` measures the inputs and not the page. A handler that a busy page runs late can pass a component's timer with its keys in time.
  */
+import { ON } from './engine.js';
+
 export class VoidReading extends Error {
   name = 'VoidReading';
 }
@@ -54,7 +56,7 @@ export const readTwice = (body, clear) =>
       await body.call(this);
     } catch (error) {
       if (!(error instanceof VoidReading)) throw error;
-      console.log(`VOID READING, read once more: ${this.test.title}: ${error.message}`);
+      console.log(`VOID READING in ${ON}, read once more: ${this.test.title}: ${error.message}`);
       await clear();
       /** Set again, a running test's time begins anew. */
       this.timeout(this.timeout());

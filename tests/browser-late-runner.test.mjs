@@ -1,6 +1,7 @@
 /** tests/browser/late-runner.js on planted times: a browser row shows a late runner only when a machine makes one. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ON } from './browser/engine.js';
 import { LateRunner, VoidReading, heard, readTwice } from './browser/late-runner.js';
 
 /** Inputs at the times given, each a `keydown` that says it came then; `now` is the last of them unless said. */
@@ -60,7 +61,8 @@ const run = async (ends) => {
   }
   return { did, error };
 };
-const SAID = 'VOID READING, read once more: the row: late';
+/** The engine is named too: a gate's browser step runs three. */
+const SAID = `VOID READING in ${ON}, read once more: the row: late`;
 
 test('a void reading is said, cleared away and taken once more, with a whole time; a second one fails by name', async () => {
   assert.deepEqual(await run([null]), { did: ['read'], error: null });
