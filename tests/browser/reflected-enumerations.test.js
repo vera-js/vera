@@ -50,6 +50,36 @@ it('answers a state rather than the attribute text', () => {
   expect(checked, 'this engine implements too few of them, so it proves nothing').to.be.at.least(2);
 });
 
+/** `null` takes a nullable reflection's attribute off, where another string property is given the word. */
+it('takes the attribute off for null: popover and role', () => {
+  for (const property of ['popover', 'role']) {
+    const element = withAttribute(property, property === 'role' ? 'note' : 'auto');
+    element[property] = null;
+    expect(element.hasAttribute(property), property).to.equal(false);
+  }
+  const titled = document.createElement('div');
+  titled.title = null;
+  expect(titled.getAttribute('title'), 'CONTROL: title is not nullable').to.equal('null');
+  titled.innerText = null;
+  expect(titled.childNodes.length, 'innerText: null is no text').to.equal(0);
+});
+
+/** `hidden` is three states, not two. Read as evidence only where the engine has the third. */
+it('keeps hidden="until-found" apart from hidden', () => {
+  const element = document.createElement('div');
+  element.hidden = 'until-found';
+  const third = element.getAttribute('hidden') === 'until-found';
+  if (third) {
+    expect(element.hidden).to.equal('until-found');
+    element.hidden = 'UNTIL-FOUND';
+    expect(element.getAttribute('hidden')).to.equal('until-found');
+  }
+  for (const [value, attribute, read] of [[true, '', true], ['x', '', true], ['', null, false], [0, null, false], [null, null, false]]) {
+    element.hidden = value;
+    expect([element.getAttribute('hidden'), element.hidden], String(value)).to.deep.equal([attribute, read]);
+  }
+});
+
 /**
  * `contentEditable` is the only one whose *setter* validates, and `'inherit'` is a removal rather
  * than a value to write.

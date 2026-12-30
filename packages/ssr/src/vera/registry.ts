@@ -11,6 +11,7 @@ import type { SsrRegistry } from './types.js';
 export const registry: SsrRegistry = new Map();
 /**
  * The element classes code may construct directly, as in a browser (`new.target` exactly): every class `define`
- * accepted, and the two legacy factories `Image` and `Audio`. Anything else is an `Illegal constructor`.
+ * accepted, and the two legacy factories `Image` and `Audio`. Anything else is an `Illegal constructor`. Each with the
+ * name it constructs, which its element has from the first line of its constructor.
  */
-export const constructible = new WeakSet<object>();
+export const constructible = new WeakMap<object, string>();

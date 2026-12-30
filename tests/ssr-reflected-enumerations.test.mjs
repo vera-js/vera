@@ -50,6 +50,28 @@ test('an enumerated reflection answers a state rather than the attribute text', 
   }
 });
 
+/** The browser file's own rows: `null` takes a nullable reflection off, `innerText` reads it as no text, and `hidden` has a third state. */
+test('null takes popover and role off, and hidden keeps until-found', () => {
+  for (const property of ['popover', 'role']) {
+    for (const none of [null, undefined]) {
+      const element = withAttribute(property, property === 'role' ? 'note' : 'auto');
+      element[property] = none;
+      assert.equal(element.hasAttribute(property), false, `${property} = ${none}`);
+    }
+  }
+  const titled = document.createElement('div');
+  titled.title = null;
+  assert.equal(titled.getAttribute('title'), 'null', 'CONTROL: title is not nullable');
+  titled.innerText = null;
+  assert.equal(titled.innerHTML, '', 'innerText: null is no text');
+
+  const element = document.createElement('div');
+  for (const [value, attribute, read] of [['until-found', 'until-found', 'until-found'], ['UNTIL-FOUND', 'until-found', 'until-found'], [true, '', true], ['x', '', true], ['', null, false], [0, null, false], [null, null, false]]) {
+    element.hidden = value;
+    assert.deepEqual([element.getAttribute('hidden'), element.hidden], [attribute, read], String(value));
+  }
+});
+
 /**
  * **`spellcheck` and `autocorrect` are deliberately not in that list.** The engines genuinely
  * disagree — an invalid `spellcheck` reads `true` in Chromium and WebKit and `false` in Firefox,

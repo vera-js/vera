@@ -1047,7 +1047,18 @@ export class ContainerShim extends NodeBaseShim {
       (node as FragmentShim)._entries = [];
       /** A fragment's stored markup moves here, and with it whatever marker it holds. */
       if (marked.has(node as FragmentShim)) marked.add(this);
-    } else incoming = isNode(node) ? [node] : [(node as unknown as DuckNode)?.innerHTML ?? ''];
+    } else if (isNode(node)) {
+      /**
+       * **A component code built that has not rendered is marked, whichever call places it**, so the scan over this
+       * markup renders THIS instance, with what it was given, and not a new one built from the tag it writes (see
+       * `pendingInstances`). Only `appendChild` marked, so `insertBefore`, `before`, `after`, `replaceWith` and
+       * `replaceChild` served the component without it. An element PARSED from a component's tag is no instance (a
+       * parse constructs none) and is never marked: moved, it was rendered as the component and ran none of its code.
+       */
+      if (node.nodeType === 1 && !(node as ElementShim)._rendered && registry.get((node as ElementShim).localName) === (node.constructor as unknown))
+        markPending(node as ElementShim);
+      incoming = [node];
+    } else incoming = [(node as unknown as DuckNode)?.innerHTML ?? ''];
     for (const entry of incoming)
       if (isNode(entry)) entry._parent = this;
       else this._parsed = false;
@@ -1060,16 +1071,6 @@ export class ContainerShim extends NodeBaseShim {
      * rendered a server page with the child quietly absent and then crashed the client.
      */
     mustBeChild(node, 'appendChild');
-    /**
-     * A registered component that has not rendered is marked, so the scan over this markup renders
-     * this instance instead of a new one built from the tag it wrote. See `pendingInstances`.
-     */
-    if (
-      (node as DuckNode)?.openTag &&
-      registry.has((node as ElementShim).localName) &&
-      !(node as ElementShim)._rendered
-    )
-      markPending(node as ElementShim);
     /**
      * **A node cannot contain itself.** Retaining nodes makes this reachable where inlining markup
      * never could: appending an ancestor into its own descendant would recurse forever the next
@@ -1816,8 +1817,8 @@ const REFLECTED = {
   autocorrect: 'autocorrect',
 };
 
-/** The reflected strings declared `DOMString?`, which answer `null` rather than `''`. */
-const NULLABLE_REFLECTED = new Set(['role']);
+/** The reflected strings declared `DOMString?`: absent they answer `null` rather than `''`, and `null` takes the attribute off. */
+const NULLABLE_REFLECTED = new Set(['role', 'popover']);
 
 /**
  * **Enumerated reflections answer a *state*, not the attribute's text.** `inputmode="bogus"` reads
@@ -1863,7 +1864,7 @@ const ENUMERATED_ATTRIBUTES = {
 const CONTENT_EDITABLE_STATES = ['true', 'false', 'plaintext-only'];
 
 /** Present or absent. */
-const REFLECTED_PRESENCE = { hidden: 'hidden', autofocus: 'autofocus', inert: 'inert' };
+const REFLECTED_PRESENCE = { autofocus: 'autofocus', inert: 'inert' };
 
 /**
  * A boolean in JavaScript, the words `true`/`false` in the markup — **each with its own default**,
@@ -1967,11 +1968,27 @@ const defineReflections = (Shim: typeof ElementShim): void => {
         return this.getAttribute(attribute) ?? (NULLABLE_REFLECTED.has(property) ? null : '');
       },
       set(this: ElementShim, value: unknown) {
-        this.setAttribute(attribute, value);
+        if (value == null && NULLABLE_REFLECTED.has(property)) this.removeAttribute(attribute);
+        else this.setAttribute(attribute, value);
       },
       configurable: true,
     });
   }
+  /**
+   * **`hidden` has a third state**: `'until-found'` hides an element find-in-page may still open. Written as plain
+   * `hidden` it was closed to that until the client corrected it. Anything else is present or absent.
+   */
+  Object.defineProperty(Shim.prototype, 'hidden', {
+    get(this: ElementShim) {
+      const written = this.getAttribute('hidden');
+      return written !== null && (asciiLower(written) === 'until-found' ? 'until-found' : true);
+    },
+    set(this: ElementShim, value: unknown) {
+      if (!value) this.removeAttribute('hidden');
+      else this.setAttribute('hidden', typeof value === 'string' && asciiLower(value) === 'until-found' ? 'until-found' : '');
+    },
+    configurable: true,
+  });
   for (const [property, attribute] of Object.entries(ENUMERATED_ATTRIBUTES)) {
     const [known, missing, invalid] = ENUMERATED[property];
     Object.defineProperty(Shim.prototype, property, {
@@ -1984,7 +2001,8 @@ const defineReflections = (Shim: typeof ElementShim): void => {
       },
       /** The setter writes what it is given; only the getter maps to a state. */
       set(this: ElementShim, value: unknown) {
-        this.setAttribute(attribute, value);
+        if (value == null && NULLABLE_REFLECTED.has(property)) this.removeAttribute(attribute);
+        else this.setAttribute(attribute, value);
       },
       configurable: true,
     });
@@ -2138,7 +2156,15 @@ export class ElementShim extends ContainerShim {
      * HTMLElement()`, `new HTMLElement('div')` and `new X()` for a class never defined all constructed here. Only a
      * DEFINED class may be constructed directly — `new.target` exactly, so a subclass of a defined class is refused too.
      */
-    if (made !== MADE && !constructible.has(new.target)) throw new TypeError('Illegal constructor');
+    if (made !== MADE) {
+      /**
+       * **A component has its name while it is constructed**, as in every engine: set after the constructor returned, it
+       * read `''` there, so `internals = this.attachInternals()`, the standard form control, was refused as no component's.
+       */
+      const name = constructible.get(new.target);
+      if (name === undefined) throw new TypeError('Illegal constructor');
+      localName = name;
+    }
     this._ns = namespaceURI;
     this.localName = localName;
     this.isConnected = true;
@@ -2366,8 +2392,9 @@ export class ElementShim extends ContainerShim {
    *
    * They answer the way a detached, childless element would, because that is what this is.
    */
+  /** Upper case for HTML alone: an SVG element says `svg` and `linearGradient`, as in every engine. */
   get tagName(): string {
-    return asciiUpper(this.localName);
+    return this._ns === HTML_NS ? asciiUpper(this.localName) : this.localName;
   }
   get nodeType(): 1 {
     return 1;
@@ -2431,21 +2458,17 @@ export class ElementShim extends ContainerShim {
    * "already recorded" while the README said nothing about it — the difference is written down now,
    * along with the `item()`/`namedItem()` half of it that was a side effect rather than a decision.)
    */
+  /** The name is folded for an HTML element alone, so `linearGradient` finds the SVG one. */
   getElementsByTagName(name: string): ElementShim[] {
     parseChunks(this);
-    const wanted = asciiLower(`${name}`);
-    return select.descendantsOf(this).filter((element) => wanted === '*' || element.localName === wanted);
+    const exact = `${name}`;
+    const folded = asciiLower(exact);
+    return select.descendantsOf(this).filter((element) => exact === '*' || element.localName === (element._ns === HTML_NS ? folded : exact));
   }
   getElementsByTagNameNS(namespace: string | null, name: string): ElementShim[] {
     parseChunks(this);
-    const wanted = asciiLower(`${name}`);
-    const ns = `${namespace}`;
-    return select
-      .descendantsOf(this)
-      .filter(
-        (element) =>
-          (wanted === '*' || element.localName === wanted) && (ns === '*' || element.namespaceURI === ns)
-      );
+    const ns = namespace === '' ? null : namespace;
+    return select.descendantsOf(this).filter((element) => (name === '*' || element.localName === name) && (ns === '*' || element.namespaceURI === ns));
   }
   getElementsByClassName(names: string): ElementShim[] {
     parseChunks(this);
@@ -2507,12 +2530,12 @@ export class ElementShim extends ContainerShim {
     this.removeAttribute(node.name);
     return node;
   }
-  /** Aliases the engines still carry. */
-  webkitMatchesSelector(): boolean {
-    return false;
+  /** Aliases of `matches` the engines still carry. */
+  webkitMatchesSelector(selector: string): boolean {
+    return this.matches(selector);
   }
-  mozMatchesSelector(): boolean {
-    return false;
+  mozMatchesSelector(selector: string): boolean {
+    return this.matches(selector);
   }
   /**
    * Interaction, which a server has none of — but the calls are ordinary and must not throw.
@@ -2575,9 +2598,24 @@ export class ElementShim extends ContainerShim {
   insertAdjacentText(position: string, text: unknown): void {
     this.insertAdjacentHTML(position, escapeHtml(text));
   }
-  insertAdjacentElement<T extends ElementShim>(position: string, element: T): T {
-    this.insertAdjacentHTML(position, serializeElement(element));
-    return element;
+  /**
+   * **The element itself is placed**, taken out of where it was. A copy of its markup was: an element moved this way
+   * was served twice, what was set on it afterwards was lost, and a component lost what it had been given. `null` with
+   * nothing placed beside an element that has no parent, as the platform answers.
+   */
+  insertAdjacentElement<T extends ElementShim>(position: string, element: T): T | null {
+    if (!(element instanceof ElementShim))
+      throw new TypeError(`Failed to execute 'insertAdjacentElement' on 'Element': parameter 2 is not of type 'Element'.`);
+    const where = asciiLower(`${position}`);
+    if (where === 'afterbegin') return this.insertBefore(element, this.firstChild);
+    if (where === 'beforeend') return this.appendChild(element);
+    if (where !== 'beforebegin' && where !== 'afterend')
+      throw new DOMException(
+        `Failed to execute 'insertAdjacentElement' on 'Element': The value provided ` +
+          `('${position}') is not one of 'beforeBegin', 'afterBegin', 'beforeEnd', or 'afterEnd'.`,
+        'SyntaxError'
+      );
+    return this._parent && this._parent.insertBefore(element, where === 'beforebegin' ? (this as ChildShim) : this.nextSibling);
   }
   /** The element's own markup, which the serializer builds anyway. */
   get outerHTML(): string {
@@ -2614,7 +2652,8 @@ export class ElementShim extends ContainerShim {
    * `tests/browser/inner-text.test.js`.
    */
   set innerText(value: unknown) {
-    this.innerHTML = `${value}`.split(/\r\n|[\r\n]/u).map(escapeHtml).join('<br>');
+    /** `[LegacyNullToEmptyString]`: `null` is no text, where `undefined` is the word. */
+    this.innerHTML = (value === null ? '' : `${value}`).split(/\r\n|[\r\n]/u).map(escapeHtml).join('<br>');
   }
   /** `part` is a token list over the `part` attribute, exactly as `classList` is over `class`. */
   get part(): ReturnType<typeof tokenListView> {
@@ -2658,8 +2697,12 @@ export class ElementShim extends ContainerShim {
         `Failed to execute 'attachInternals' on 'HTMLElement': ElementInternals for the specified element was already attached.`,
         'NotSupportedError'
       );
+    const root = (): ShadowRootShim | null => this._shadowRoot;
     internals.set(this, {
-      shadowRoot: this._shadowRoot,
+      /** Read when asked: attached in the constructor, internals come before the root does. */
+      get shadowRoot() {
+        return root();
+      },
       form: null,
       labels: [],
       willValidate: true,
@@ -2695,7 +2738,7 @@ export class ElementShim extends ContainerShim {
      * copied, never set and removed, so a component's attribute callback never sees it, and a marked element's copy
      * drops the source text the marker was parsed in, as a written element does. `importNode` clones through here.
      */
-    for (const [name, value] of this._attributes) if (name !== INSTANCE_ATTRIBUTE) copy.setAttribute(name, value);
+    for (const [name, value] of this._attributes) if (name !== INSTANCE_ATTRIBUTE) copy._attributes.set(name, value);
     copy._sourceOpenTag = this._attributes.has(INSTANCE_ATTRIBUTE) ? null : this._sourceOpenTag;
     copy._sourceCloseTag = this._sourceCloseTag;
     if (!deep) return copy;

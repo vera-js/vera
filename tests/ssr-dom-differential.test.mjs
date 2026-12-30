@@ -132,6 +132,18 @@ const OPS = [
    *  numeric vs named — same parse, different strings), which ssr-escaping owns; here the question
    *  is placement. */
   ['insertAdjacentText beside a nested element', "el.innerHTML='<p>1</p>'; el.firstElementChild.insertAdjacentText('beforebegin','t1'); return el.innerHTML;"],
+  /** The element itself, not a copy of its markup: moved, not doubled, and still the node code holds. */
+  ['insertAdjacentElement moves a child', "el.innerHTML='<p>1</p><i>2</i><b>3</b>'; el.insertAdjacentElement('afterbegin', el.lastElementChild); return el.innerHTML;"],
+  ['insertAdjacentElement places the node code holds', "el.innerHTML='<p>1</p>'; const b=el.ownerDocument.createElement('b'); el.firstElementChild.insertAdjacentElement('AfterEnd', b); b.textContent='later'; return el.innerHTML + (b.parentNode === el);"],
+  ['insertAdjacentElement beside its own next sibling', "el.innerHTML='<p>1</p><i>2</i><b>3</b>'; const [p, i, b]=el.children; p.insertAdjacentElement('afterend', i); b.insertAdjacentElement('beforebegin', b); return el.innerHTML;"],
+  ['insertAdjacentElement beside an orphan', "const b=el.ownerDocument.createElement('b'); return [el.insertAdjacentElement('beforebegin', b), el.insertAdjacentElement('afterend', b), b.parentNode].join(',');"],
+  ['insertAdjacentElement refusals', "const b=el.ownerDocument.createElement('b'); return [() => el.insertAdjacentElement('inside', b), () => el.insertAdjacentElement('beforeend', null), () => el.insertAdjacentElement('beforeend', el.ownerDocument.createTextNode('t'))].map((f) => { try { f(); return 'accepted'; } catch (e) { return e.name; } }).join(',');"],
+  ['webkitMatchesSelector is matches', "el.className='a'; return [el.webkitMatchesSelector('.a'), el.webkitMatchesSelector('.b')].join(',');"],
+  /** Upper case for HTML alone, and the collection queries fold a name the same way. */
+  ['tagName and nodeName outside HTML', "const n = el.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'linearGradient'); return [n.tagName, n.nodeName, n.localName, el.tagName].join('|');"],
+  ['getElementsByTagName, an SVG name', "const NS='http://www.w3.org/2000/svg'; const s=el.ownerDocument.createElementNS(NS,'svg'); s.appendChild(el.ownerDocument.createElementNS(NS,'linearGradient')); el.append(s, el.ownerDocument.createElement('p')); return ['linearGradient','lineargradient','P','svg','*'].map((n) => el.getElementsByTagName(n).length).join(',');"],
+  ['getElementsByTagNameNS is exact', "const NS='http://www.w3.org/2000/svg', H='http://www.w3.org/1999/xhtml'; const s=el.ownerDocument.createElementNS(NS,'svg'); s.appendChild(el.ownerDocument.createElementNS(NS,'linearGradient')); el.append(s, el.ownerDocument.createElement('p')); return [[NS,'linearGradient'],[NS,'lineargradient'],[H,'p'],[H,'P'],['*','p'],[NS,'*'],['','p']].map(([a,b]) => el.getElementsByTagNameNS(a,b).length).join(',');"],
+  ['cloneNode keeps a name only a parser takes', "el.innerHTML='<p =x a\"b=1>t</p>'; const c=el.cloneNode(true); return c.innerHTML === el.innerHTML ? 'same' : c.innerHTML;"],
   ['insertAdjacentHTML orphan refuses as the platform does', "try { el.insertAdjacentHTML('afterend','<b>x</b>'); return 'accepted'; } catch(e){ return 'THREW ' + e.name; }"],
   /** The run-3 virgin-seed find: prepending an element ALREADY a child of the same parent is a
    *  move-to-front, and the shim's entry swap hid the child from append's detach — [a,b,c]

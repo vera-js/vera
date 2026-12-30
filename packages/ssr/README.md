@@ -497,8 +497,8 @@ dependency involved.
   element from `createElementNS` outside the HTML namespace keeps its case, so an SVG `viewBox`
   survives.
 - `attachShadow({ mode: 'closed' })` gives `element.shadowRoot === null`, as in a browser, and the root
-  is serialized anyway — declarative shadow DOM expresses `closed`. `attachInternals()` works, so a
-  form-associated custom element runs.
+  is serialized anyway — declarative shadow DOM expresses `closed`. `attachInternals()` works, in the
+  constructor too, so a form-associated custom element runs.
 - The globals a component reaches for exist: `matchMedia` (matching nothing), `getComputedStyle`
   (empty, as a detached element answers), `IntersectionObserver`, `ResizeObserver`,
   `MutationObserver` and `PerformanceObserver` (inert, but constructing one does not throw).

@@ -463,8 +463,8 @@ export const installShims = (stale: () => boolean) => {
       super('audio');
     }
   }) as unknown as typeof Audio;
-  constructible.add(globalThis.Image);
-  constructible.add(globalThis.Audio);
+  constructible.set(globalThis.Image, 'img');
+  constructible.set(globalThis.Audio, 'audio');
 
   /**
    * The observers, inert.
@@ -566,7 +566,7 @@ export const installShims = (stale: () => boolean) => {
         );
       }
       registry.set(name, Class);
-      constructible.add(Class);
+      constructible.set(Class, name);
       const waiting = pendingDefinitions.get(name);
       if (waiting !== undefined) {
         pendingDefinitions.delete(name);
