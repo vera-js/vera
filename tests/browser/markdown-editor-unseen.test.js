@@ -177,10 +177,42 @@ it('typed signs stay as typed, over a line too, and what is finished turns; one 
   over('', 0, async ({ reads }) => {
     await reads({ type: '2*3*4' }, '2*3\\*4', '2*3*4');
     await reads({ press: 'Enter' }, '2*3\\*4\n\n', '2*3*4\n\n');
-    await reads({ type: '2024. A <b> **bold**' }, '2*3\\*4\n\n2024\\. A <b\\> **bold**', '2*3*4\n\n2024. A <b> bold');
-    await reads({ press: `${MOD}+z` }, '2*3\\*4\n\n2024\\. A <b\\> **bold\\*\\*', '2*3*4\n\n2024. A <b> **bold**');
-    await reads({ type: ' x' }, '2*3\\*4\n\n2024\\. A <b\\> **bold\\*\\* x', '2*3*4\n\n2024. A <b> **bold** x');
+    await reads({ type: '2024. A <b> **bold**' }, '2*3\\*4\n\n2024\\. A \\<b> **bold**', '2*3*4\n\n2024. A <b> bold');
+    await reads({ press: `${MOD}+z` }, '2*3\\*4\n\n2024\\. A \\<b> **bold\\*\\*', '2*3*4\n\n2024. A <b> **bold**');
+    await reads({ type: ' x' }, '2*3\\*4\n\n2024\\. A \\<b> **bold\\*\\* x', '2*3*4\n\n2024. A <b> **bold** x');
   }));
+
+/** What each makes of the text; `⏎` is Enter, `⇧` with Shift. */
+for (const [keys, want] of [
+  ['> said', '> said'],
+  ['+ a', '+ a'],
+  ['3. a', '3. a'],
+  ['- [ ] do', '- [ ] do'],
+  ['- [x] done', '- [x] done'],
+  ['***', '***'],
+  ['***⏎a', '***\n\na'],
+  ['***b*** c', '***b*** c'],
+  ['__b__ my__init__x', '__b__ my__init__x'],
+  ['``b`c`` d', '``b`c`` d'],
+  ['[a](https://b.example/c) d', '[a](https://b.example/c) d'],
+  ['![a](/x.png) d', '![a](/x.png) d'],
+  ['```js⏎a⏎*b*', '```js\na\n*b*\n```'],
+  ['~~~⏎a', '~~~\na\n~~~'],
+  ['| a | b |⏎| - | - |⏎| c | d |⏎| e | f |⏎x', '| a | b |\n| - | - |\n| c | d |\n| e | f |\n\nx'],
+  ['| a | b |⇧| - | - |⇧| c | d |⇧| e | f |⇧x', '| a | b |\n| - | - |\n| c | d |\n| e | f |\n\nx'],
+  ['<!-- note --> a', '\\<!-- note --> a'],
+])
+  it(`written by hand: ${keys}`, () =>
+    over('', 0, async ({ view }) => {
+      for (const [part] of keys.matchAll(/[⏎⇧]|[^⏎⇧]+/g)) {
+        const { doc } = view.state;
+        await sendKeys(part === '⏎' ? { press: 'Enter' } : part === '⇧' ? { press: 'Shift+Enter' } : { type: part });
+        await until(() => view.state.doc !== doc, () => `${ON}: ${JSON.stringify(part)} is heard`, 2000);
+        /** The table's entry comes to the first one: from there the keys are the cells'. */
+        if (part === '| - | - |') await until(() => view.contentDOM.querySelector('[role="table"]') !== null, `${ON}: ./cells is there`, 5000);
+      }
+      await until(() => view.state.doc.toString() === want, () => `${ON}: ${JSON.stringify(want)}, and it is ${JSON.stringify(view.state.doc.toString())}`, 2000);
+    }));
 
 it('a table is typed in as one: rows and cells to a screen reader, an arrow goes from cell to cell, and a bar is a letter', () =>
   over('a\n\n| b | c |\n| - | - |\n| d | e |', 0, async ({ view }) => {

@@ -489,20 +489,38 @@ test('what an input method wrote is looked at once, when it is done: its signs s
   assert.equal(now, 'a **b|**');
 });
 
-test('a table is not written by hand here: its bars and dashes stay in sight, in lines of their own and in one paragraph', () => {
-  for (const [key, between] of [
-    [{}, '\n\n'],
-    [{ shiftKey: true }, '\n'],
-  ]) {
-    const view = open('|');
-    for (const letter of '| a | b |\n| - | - |\n| 1 | 2 |\nx') {
-      if (letter === '\n') press('Enter', key)(view);
-      else type(view, letter);
-      parsed(view);
-    }
-    assert.equal(syntaxTree(view.state).topNode.getChild('Table'), null);
-    assert.equal(seen(view).text.replace(/\n+/g, between), ['| a | b |', '| - | - |', '| 1 | 2 |', 'x'].join(between));
+/** Typed as a person does, Enter by its own keys. */
+const written = (keys, isSoft = false) => {
+  const view = open('|');
+  for (const letter of keys) {
+    if (letter === '\n') press('Enter', isSoft ? { shiftKey: true } : {})(view) || insertNewline(view);
+    else type(view, letter);
+    parsed(view);
   }
+  return view;
+};
+
+test('a table written by hand is one with its line of dashes, and each row under it joins it', () => {
+  for (const isSoft of [false, true]) {
+    const by = (keys) => show(written(keys, isSoft));
+    assert.equal(by('| a | b |\n| - | - |'), '| a | b |\n| - | - |\n| | |  |', 'with a row to write in');
+    assert.equal(by('| a | b |\n| - | - |\n| c | d |'), '| a | b |\n| - | - |\n| c | d| |', 'which the first row takes');
+    assert.equal(by('| a | b |\n| :- | --: |\n| c | 2*3*4 |\n| *e* | |\nx'), '| a | b |\n| :- | --: |\n| c | 2*3\\*4 |\n| *e* | |\n\nx|');
+    assert.equal(by('x\n\n| a | b |\n| - | - |').replace(/^x\n+/, ''), '| a | b |\n| - | - |\n| | |  |', 'under words');
+    /** Letters: other cells than the header has, no header, a line in between. */
+    for (const keys of ['| a | b |\n| - |', '| - | - |', 'a\n| - |', '| a | b |\nx\n| - | - |', '| a |\n| b |']) {
+      const view = written(keys, isSoft);
+      assert.equal(syntaxTree(view.state).topNode.getChild('Table'), null, keys);
+      assert.equal(seen(view).text.replace(/\n+/g, '\n'), keys);
+    }
+    const view = written('| a | b |\n| - | - |\n| c | d |\n| e |', isSoft);
+    assert.ok(view.state.doc.toString().startsWith('| a | b |\n| - | - |\n| c | d |\n\n'), 'a row with other cells stays under it');
+  }
+  /** Each row is a step of its own. */
+  const view = written('| a | b |\n| - | - |\n| c | d |');
+  undo(view);
+  parsed(view);
+  assert.equal(seen(view).text, '| a | b |\n| - | - |\n|  |  |\n| c | d |');
 });
 
 test('typed signs stay as typed, and what is finished turns, in a step of its own', () => {
@@ -510,14 +528,11 @@ test('typed signs stay as typed, and what is finished turns, in a step of its ow
     ['|', '2*3*4', '2*3\\*4|'],
     ['|', 'my_file a_b_c', 'my_file a_b_c|'],
     ['|', '5 * 3', '5 * 3|'],
-    ['|', '__init__ a', '__init\\_\\_ a|'],
     ['|', 'C:\\*.txt', 'C:\\\\*.txt|'],
     ['|', 'a**b**', 'a**b*\\*|'],
     /** A number and its point are a sign where a line begins, and nowhere else. */
     ['|', '2024. A', '2024\\. A|'],
     ['The year is |', '2024. A', 'The year is 2024. A|'],
-    ['|', '+ 1', '\\+ 1|'],
-    ['|', '> 5', '\\> 5|'],
     /** No sign once a letter follows: the \ goes again. */
     ['|', '#1', '#1|'],
     ['|', '-5 a', '-5 a|'],
@@ -525,11 +540,8 @@ test('typed signs stay as typed, and what is finished turns, in a step of its ow
     /** But never one that was in the text. */
     ['\\#|', '1', '\\#1|'],
     ['\\-| a', '5', '\\-5| a'],
-    ['|', 'a <b> c', 'a <b\\> c|'],
+    ['|', 'a <b> c', 'a \\<b> c|'],
     ['|', '&amp;', '&amp\\;|'],
-    ['|', '[a](/b) c', '[a\\](/b) c|'],
-    ['|', '![a](/b) c', '![a\\](/b) c|'],
-    ['|', '- [ ] a', '- [ \\] a|'],
     ['ab\n|', '===', 'ab\n\\===|'],
     ['ab\n|', '---', 'ab\n\\---|'],
     ['|', 'a\\\nb', 'a\\\\\nb|'],
@@ -565,7 +577,7 @@ test('typed signs stay as typed, and what is finished turns, in a step of its ow
     ['|', '---', '---|'],
     ['> |', '- a', '> - a|'],
     /** In a later paragraph too. */
-    ['ab\n\n|', '+ 1', 'ab\n\n\\+ 1|'],
+    ['ab\n\n|', '+ 1', 'ab\n\n+ 1|'],
     ['a \\|*b*', 'x', 'a x|\\*b*'],
     ['a*b \\|', '*', 'a\\*b \\\\*|'],
     /** In an item it is how the words begin. */
@@ -581,6 +593,105 @@ test('typed signs stay as typed, and what is finished turns, in a step of its ow
     assert.equal(seen(view).text, sight, `one undo brings ${keys} back`);
     type(view, 'x');
     assert.equal(seen(view).text, `${sight}x`, 'and they stay');
+  }
+});
+
+test('each sign people write by hand turns when it is finished, and one undo brings it back', () => {
+  const doc = (keys) => show(written(keys));
+  for (const [keys, want] of [
+    ['> said', '> said|'],
+    ['> 5', '> 5|'],
+    ['+ a', '+ a|'],
+    ['3. a', '3. a|'],
+    ['12) a', '12) a|'],
+    ['- [ ] do', '- [ ] do|'],
+    ['- [x] done', '- [x] done|'],
+    ['1. [X] done', '1. [X] done|'],
+    ['***', '***|'],
+    ['****', '****|'],
+    ['__b__ c', '__b__ c|'],
+    ['***b*** c', '***b*** c|'],
+    ['a ***b*** c', 'a ***b*** c|'],
+    ['___b___ c', '___b___ c|'],
+    ['__init__ a', '__init__ a|'],
+    ['**a _b_** c', '**a _b_** c|'],
+    ['**_a_** c', '**_a_** c|'],
+    ['**`a`** c', '**`a`** c|'],
+    ['**[a](/b)** c', '**[a](/b)** c|'],
+    ['[`a`](/b) c', '[`a`](/b) c|'],
+    ['*a **b** c* d', '*a **b** c* d|'],
+    ['``b`c`` d', '``b`c`` d|'],
+    ['`` `a` `` d', '`` `a` `` d|'],
+    ['a ```b``c``` d', 'a ```b``c``` d|'],
+    ['[a](https://b.example/c) d', '[a](https://b.example/c) d|'],
+    ['[a](/c "the title") d', '[a](/c "the title") d|'],
+    ['[a](/x_(y)) d', '[a](/x_(y)) d|'],
+    ['([a **b**](c.html)) d', '([a **b**](c.html)) d|'],
+    ['![a](/x.png) d', '![a](/x.png) d|'],
+    ['![](/x.png) d', '![](/x.png) d|'],
+    ['```\na *b*\n<c>', '```\na *b*\n<c>|\n```'],
+    ['```js\na', '```js\na|\n```'],
+    ['~~~\na', '~~~\na|\n~~~'],
+    ['x\n```c++\na', 'x\n\n```c++\na|\n```'],
+  ])
+    assert.equal(doc(keys), want, keys);
+  /** What stays letters, as it was typed. */
+  for (const keys of ['2*3*4', '2024. A year', '123. a', '#1', '-5', '<b>', 'a.__init__ b', 'my__init__x b', 'a__b__ c', '``b`c', 'a``b`c`` d', 'arr[0](x) y', '[](x) y', '[a](b c) y', '[a](javascript:x) y', '[a] (b) y', '- - [ ] a', 'a > b', '3 + 4', '[ ] a', 'Name: ____ b', '***b', '<!-- note --> a', '```js x', 'https://a.b/[x](y)'])
+    assert.equal(seen(written(keys)).text.replace(/^• ?/, '- '), keys, keys);
+  for (const [keys, sight, isInSight = false] of [['> '], ['+ '], ['3. '], ['- [ ] ', '•[ ] '], ['***'], ['__b__'], ['***b***'], ['``b`c``'], ['[a](/c)'], ['![a](/c)', '![a](/c)', true], ['```js\n', '```js'], ['| a | b |\n| - | - |', '| a | b |\n| - | - |', true]]) {
+    const view = written(keys);
+    if (!isInSight) assert.notEqual(seen(view).text, sight ?? keys, `CONTROL: ${keys} turned`);
+    undo(view);
+    parsed(view);
+    assert.equal(seen(view).text.replace(/\n+/g, '\n'), sight ?? keys, `one undo brings ${keys} back`);
+    type(view, 'x');
+    parsed(view);
+    assert.equal(seen(view).text.replace(/\n+/g, '\n'), `${sight ?? keys}x`, 'and they stay');
+  }
+});
+
+test('three stars are a line across, and stars again for a letter behind them, with no step of its own', () => {
+  const view = written('***');
+  assert.equal(seen(view).text, '―');
+  type(view, 'b');
+  parsed(view);
+  assert.equal(show(view), '***b|');
+  const steps = [];
+  for (let i = 0; i < 3; i++) steps.push((undo(view), parsed(view), seen(view).text));
+  assert.deepEqual(steps, ['―', '***', '']);
+  assert.equal(show(written('***\nab')), '***\n\nab|');
+  /** One that was there, or that the caret left, is a line across. */
+  const old = open('***|');
+  type(old, 'b');
+  assert.equal(show(old), '***\nb|');
+  const left = written('a\n***');
+  left.dispatch({ selection: { anchor: 0 } });
+  left.dispatch({ selection: { anchor: left.state.doc.length } });
+  type(left, 'b');
+  assert.equal(left.state.doc.toString(), 'a\n\n***\nb');
+});
+
+test('signs that stay letters are written as every reader takes them, and are the same after they are read again', () => {
+  for (const [keys, want] of [
+    ['<!-- note --> a', '\\<!-- note --> a'],
+    ['a <!-- b', 'a <!-- b'],
+    ['a <b> c', 'a \\<b> c'],
+    ['</p>', '\\</p>'],
+    ['a`b`c', 'a\\`b`c'],
+    ['a``b`c`` d', 'a``b\\`c\\`\\` d'],
+    ['a```b```c', 'a```b\\`\\`\\`c'],
+    ['`x` a``b``c', '`x` a``b\\`\\`c'],
+  ]) {
+    const text = written(keys).state.doc.toString();
+    assert.equal(text, want, keys);
+    const sight = seen(live.view).text;
+    for (let i = 0; i < 2; i++) {
+      const again = open(`${document.querySelector('textarea').value}|`);
+      assert.equal(seen(again).text, sight);
+      type(again, 'x');
+      deleteCharBackward(again);
+      assert.equal(document.querySelector('textarea').value, text, 'the same after a letter that came and went');
+    }
   }
 });
 

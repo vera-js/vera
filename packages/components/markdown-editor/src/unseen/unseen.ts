@@ -23,7 +23,7 @@ import { copied } from './copied.js';
 import { nextLooks } from './next.js';
 import { tables } from './tables.js';
 export { tablesReady } from './tables.js';
-import { OWN, typedSigns } from './typed.js';
+import { fenced, isStars, OWN, typedSigns } from './typed.js';
 import { DIVIDER, drawn, lineSignsOf, underlineSigns } from './drawn.js';
 import type { LineSign } from './drawn.js';
 import { isEmpty, isGap, isRaw, quoteOf } from './gaps.js';
@@ -348,7 +348,7 @@ const filterOf = (signsOf: SignsOf, freed: Given['freed']): Extension =>
     const signs = all.filter(isBeside);
     const [cut] = cuts[0];
     const under = isOne && insert === '' && cuts[0].length === 1 && cut !== undefined && cut.to > state.doc.lineAt(cut.from).to ? all.find(({ isUnder, to: end }) => isUnder === true && end === cut.from) : undefined;
-    const rule = isOne && from === to && insert !== '' && !insert.includes('\n') ? all.find((sign) => sign.isRule === true && (sign.from === from || sign.to === from || (sign.from === from + 1 && state.doc.lineAt(from).length === 0))) : undefined;
+    const rule = isOne && from === to && insert !== '' && !insert.includes('\n') && !(state.field(isStars) && insert.trim() !== '') ? all.find((sign) => sign.isRule === true && (sign.from === from || sign.to === from || (sign.from === from + 1 && state.doc.lineAt(from).length === 0))) : undefined;
     let made: Made;
     /** A line that Delete brought to an empty one. */
     let isBrought = false;
@@ -392,11 +392,12 @@ const tableAt = (state: EditorState, at: number): SyntaxNode | null => {
 };
 
 /** Enter where no list, quote or cell takes it. */
-const paragraph: Command = (view) => {
+const paragraph = (view: EditorView, parse: Given['parse']): boolean => {
   const { state } = view;
   const { main, ranges } = state.selection;
   const { from, text } = state.doc.lineAt(main.from);
   if (state.readOnly || ranges.length > 1 || isRaw(state, from)) return false;
+  if (fenced(view, parse)) return true;
   view.dispatch(state.replaceSelection(isEmpty(text) ? '\n' : '\n\n'), { scrollIntoView: true, userEvent: 'input' });
   return true;
 };
@@ -485,7 +486,7 @@ export const unseen = (given: Given): Extension => {
     copied(other, (state, at) => wordsAt(signsOf(state, at), at)),
     Prec.high(
       keymap.of([
-        { key: 'Enter', run: paragraph, shift: softBreak },
+        { key: 'Enter', run: (view) => paragraph(view, given.parse), shift: softBreak },
         { key: 'ArrowDown', run: byLine(true, false), shift: byLine(true, true) },
         { key: 'ArrowUp', run: byLine(false, false), shift: byLine(false, true) },
         { key: 'ArrowLeft', run: beyond(signsOf, 'left', cursorCharLeft), shift: beyond(signsOf, 'left', selectCharLeft, true) },

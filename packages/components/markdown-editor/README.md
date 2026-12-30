@@ -84,8 +84,12 @@ What follows is written with the tag's names, and holds for both.
   - **What is typed stays as typed:** `2*3*4`, `2024. A year` and `<b>` are seen as they were meant. Where Markdown would read a sign, a `\` is written before it, out of sight; never in code or in an address.
     In a paragraph of more than about 2,500 letters fewer places are tried, and a sign may be read as one. One that is no longer needed may stay, and one that was in the text is never taken out. What is pasted is read as Markdown, so a pasted `**bold**` is bold and a pasted `2*3*4` loses its stars.
     A fourth space at the start of a line is not taken, where it would make code of it.
-  - **What is finished turns:** `**bold**`, `*italic*`, `_italic_`, `~~struck~~` and code between two backticks, and at a line's start `- `, `* `, `1. `, `# ` to `###### ` and `---`. One undo brings the signs back, and they stay.
-    A quote, a link, a task and a table come by their commands.
+  - **What is finished turns,** and one undo brings the signs back, and they stay:
+    - in a line: `**bold**`, `*italic*`, `***both***`, each with `_` too, `~~struck~~`, code between backticks, two or more where one is in it, and `[words](address)` or `![words](address)`, a title behind the address or none.
+      Only where a word begins: `my__init__x` and `list[0](x)` stay, and `__init__` by itself is bold. An address that opens no page, mail or call stays letters;
+    - at a line's start: `- `, `* ` and `+ `, a number of one or two digits with `. ` or `) `, `- [ ] ` and `- [x] `, `> `, `# ` to `###### `, and `---` or `***` alone in the line. A letter right behind the `***` that turned makes it stars again;
+    - three backticks or `~~~`, a language behind them or none, with Enter: a block of code, its end written too. In a quote or an item they stay letters;
+    - a table: `| a | b |`, then `| - | - |` on the next line or in the next paragraph, with as many cells. A row to write in comes with it, and `| c | d |` written right under a table is its next row.
   - **Its look** follows the text's size and direction. The parts `bullet` and `divider` are yours to style, and `.cm-line[data-vera-drawn="item"]` and `[data-vera-drawn="quote"]` are the lines; `.cm-line[data-vera-gap]`
     is a gap, whose height is its `line-height`.
   - **Still seen:** the signs of code blocks; a table and a picture (of `./pictures`) as text while the caret is in them; signs with no words in them yet; and signs Markdown itself takes for text. One

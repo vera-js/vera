@@ -12,6 +12,7 @@ import { createFieldEditor } from '@verajs/field-editor';
 import type { FieldEditor, FieldOptions } from '@verajs/field-editor';
 import { COMMANDS, entered, formatted, freed, marksAt, pastedLink } from '../markdown-editor/commands.js';
 import type { MarkdownCommand } from '../markdown-editor/commands.js';
+import { isOpenable } from '../markdown-editor/address.js';
 import { emphasized } from '../markdown-editor/emphasis.js';
 import { fencesOf } from '../markdown-editor/lines.js';
 import { movedBlock } from '../markdown-editor/move.js';
@@ -34,6 +35,8 @@ export type Given = {
   parse: (text: string) => Tree;
   looks: typeof looks;
   typedIn: typeof typedIn;
+  /** Whether an address opens a page, a mail or a call. */
+  opens: typeof isOpenable;
 };
 /** What `./unseen` gives, for `never`: the caller has loaded it. */
 export type Rules = typeof unseen | null;
@@ -88,7 +91,7 @@ const isCommand = (name: string): name is MarkdownCommand => Object.hasOwn(COMMA
 export const createLive = ({ symbols, rules, syntax = [], ...options }: LiveOptions): Live => {
   const { extension, parse } = syntax.length === 0 ? MARKDOWN : languageOf(syntax);
   const restyle: Given['restyle'] = (kind, { text, from, to }) => emphasized(text, from, to, kind, parse, undefined, true);
-  const symbolsOf = (when: Symbols, its: Rules): Extension => [symbolsShown.of(when), its === null ? [] : its({ words: unseenAt, freed, restyle, parse, looks, typedIn })];
+  const symbolsOf = (when: Symbols, its: Rules): Extension => [symbolsShown.of(when), its === null ? [] : its({ words: unseenAt, freed, restyle, parse, looks, typedIn, opens: isOpenable })];
   const signs = new Compartment();
   const editor = createFieldEditor({
     ...options,
