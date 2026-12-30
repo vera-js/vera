@@ -76,7 +76,7 @@ already awaits. A render that throws does not stop the queue.
 | `attributes` | the entry tag's attributes. **An object** — values escaped, names checked. A string is served as attribute text, every attribute in it included (a sink: see [Security](#security)). What `data-vd-untrusted` covers is read in the markup a component is rendered from, so a render you place under that marker yourself takes it here |
 | `props` | properties assigned to the instance before `connectedCallback`, by identity. A `__proto__` key is skipped, and a read-only property is refused by name |
 | `children` | markup placed inside the entry tag, where a client parser would have put it — what a `<slot>` renders. **Raw markup** |
-| `location` | this request's URL — a path or a full URL — applied for the render and restored after |
+| `location` | this request's URL, applied for the render and restored after. What begins with a slash is a path, however many slashes follow, on the server's own host. A full URL brings its host with it, so pass one only when you trust that host: Node's `request.url` is a path, but a client may send a whole address in its place, so answer 400 where it does not start with `/` |
 | `seen` | a `Set` carried across renders, so a page of islands ships each component's styles once |
 | `base` | a directory the module URL must resolve inside, as a URL (`pathToFileURL(dir)` for one on disk). Pass it whenever **any part of the URL came from a request** |
 | `static` | `true` for a page that will not be interactive: a store's reads skip tracking, identical markup; faster in proportion to the tracked reads a render makes (see [Static pages](#static-pages)) |

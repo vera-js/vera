@@ -26,7 +26,7 @@ response.end(`<!doctype html><title>${text(title)}</title><style>${styles}</styl
 
 - The first argument is the file that defines the component. Export its class, or name its tag with the `tag` option.
 - `props` passes values of any kind. `attributes` passes text.
-- `location` is the address of this request.
+- `location` is the address of this request. A full URL brings its host with it. With Node's own server, answer 400 when `request.url` does not start with `/`.
 - Put `styles` first in the page's head, before any other CSS that uses layers.
 
 Import `@verajs/ssr` before anything that imports `@verajs/renderer`. The renderer needs a document, and this package provides one.

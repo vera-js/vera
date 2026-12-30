@@ -691,6 +691,10 @@ export default customElements.get('parts-ssr');
       'a full URL did not bring its host'
     );
     assert.equal(await read('/plain'), '/plain|||localhost', 'a bare path left a stale query or hash');
+    /** As a browser at that address has it: a request line's path may begin with two slashes, and names no host. */
+    for (const [asked, path] of [['//example.test/deep?q=1', '//example.test/deep'], ['/\\example.test/deep?q=1', '//example.test/deep'], ['///example.test?q=1', '///example.test'], ['\t //example.test/deep?q=1', '//example.test/deep'], ['\0/\t/example.test/deep?q=1', '//example.test/deep'], ['/a/../b?q=1', '/b']])
+      assert.equal(await read(asked), `${path}|?q=1||localhost`, asked);
+    assert.equal(await read(new URL('https://example.test//deep')), '//deep|||example.test', 'a URL object keeps its host');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
