@@ -136,7 +136,8 @@ it("data is never a directive: bound in the page, and bound in served markup the
  * control has left its page the bound one has had longer to leave its own.
  */
 it('a bound content on a refresh meta does not navigate, and a hand-written one does', async () => {
-  const pack = new URL('../../packages/directives/dist/development/vera-directives.js', import.meta.url).href;
+  /** The file this page's own import loaded: the production pass serves another one and refuses the development build. */
+  const pack = performance.getEntriesByType('resource').find(({ name }) => /\/vera-directives\.(?:min\.)?js(?:\?|$)/.test(name)).name;
   const away = new URL('../../package.json', import.meta.url).href;
   const frame = (markup) => {
     const el = document.createElement('iframe');
