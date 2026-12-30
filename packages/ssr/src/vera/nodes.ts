@@ -2395,8 +2395,9 @@ export class ElementShim extends ContainerShim {
    * `tagName`, `children`, `classList`, `closest` and `getRootNode`, all of them.
    *
    * They answer the way a detached, childless element would, because that is what this is.
+   *
+   * `tagName` is upper case for HTML alone: an SVG element says `svg` and `linearGradient`, as in every engine.
    */
-  /** Upper case for HTML alone: an SVG element says `svg` and `linearGradient`, as in every engine. */
   get tagName(): string {
     return this._ns === HTML_NS ? asciiUpper(this.localName) : this.localName;
   }
@@ -2461,8 +2462,9 @@ export class ElementShim extends ContainerShim {
    * README: there is nothing to be live *over* while a render is a single pass. (That comment said
    * "already recorded" while the README said nothing about it — the difference is written down now,
    * along with the `item()`/`namedItem()` half of it that was a side effect rather than a decision.)
+   *
+   * The name is folded for an HTML element alone, so `linearGradient` finds the SVG one.
    */
-  /** The name is folded for an HTML element alone, so `linearGradient` finds the SVG one. */
   getElementsByTagName(name: string): ElementShim[] {
     parseChunks(this);
     const exact = `${name}`;
