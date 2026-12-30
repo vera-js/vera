@@ -126,7 +126,7 @@ test('the static-name loop finds what the pattern it replaced finds, in order, o
     names += expected.length;
     assert.deepEqual(byLoop(text), expected, JSON.stringify(text));
   }
-  assert.equal(names, 160, 'CONTROL: the seeded corpus holds exactly the names it held when written (2026-11-22)');
+  assert.equal(names, 178, 'CONTROL: the seeded corpus holds exactly the names it held when its generator was mended (2026-12-30)');
   assert.deepEqual(byLoop('<b x:y=1 a_b-c9 z>'), ['x:y', 'a_b-c9', 'z'], 'CONTROL: a known string');
 });
 
