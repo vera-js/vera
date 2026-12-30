@@ -77,20 +77,10 @@ const escapesFor = (parse: Parse, state: EditorState, oldDoc: Text, doc: Text, o
   /** As it stands: read once, by whoever asks. */
   const asItIs = reading ?? read(parse, now);
   const isCome = doc.length - oldDoc.length === own.newLength - own.length;
-  /** Every backtick of a run gets one: Markdown begins code at a backtick behind one that has a `\`, and the parser here does not. */
-  const whole = (escapes: readonly number[]): number[] => {
-    const all = new Set(escapes);
-    for (const each of escapes)
-      if (now[each] === '`') {
-        for (let i = each; now[i] === '`'; i--) all.add(i);
-        for (let i = each; now[i] === '`'; i++) all.add(i);
-      }
-    return [...all].sort((a, b) => a - b);
-  };
   const isAsSeen = (escapes: readonly number[]): boolean => {
     let text = '';
     let last = 0;
-    for (const each of whole(escapes)) {
+    for (const each of escapes) {
       text += `${now.slice(last, each)}\\`;
       last = each;
     }
@@ -108,11 +98,16 @@ const escapesFor = (parse: Parse, state: EditorState, oldDoc: Text, doc: Text, o
     );
   };
   if (isAsSeen([])) return [];
-  const inText = (escapes: readonly number[]): number[] => whole(escapes).map((each) => low + each);
   const signs = [...asItIs.keys()].filter((each) => PUNCTUATION.test(now[each]));
   /** What is tried is read anew each time: fewer in a long text, or one letter would take a fifth of a second. */
   let left = Math.max(3, Math.min(48, 60000 / now.length));
-  const helps = (escapes: readonly number[]): boolean => left-- > 0 && isAsSeen(escapes);
+  /** Every backtick of a run gets one: Markdown begins code at a backtick behind one that has a `\`, and the parser here does not. */
+  const whole = (some: readonly number[]): number[] => signs.filter((at) => some.some((each) => at === each || (now[each] === '`' && /^`+$/.test(now.slice(Math.min(at, each), Math.max(at, each) + 1)))));
+  const inText = (escapes: readonly number[]): number[] => escapes.map((each) => low + each);
+  const helps = (some: readonly number[]): number[] | null => {
+    const escapes = left-- > 0 ? whole(some) : [];
+    return escapes.length > 0 && isAsSeen(escapes) ? inText(escapes) : null;
+  };
   /** The typed ones first, then what the line begins with, then the nearest, on the other lines too. */
   const [start, end] = [place[0] - low, place[1] - low];
   const line = now.lastIndexOf('\n', start - 1) + 1;
@@ -124,11 +119,10 @@ const escapesFor = (parse: Parse, state: EditorState, oldDoc: Text, doc: Text, o
   /** What a `<` begins is ended there: a `\` further in is one that a reader of HTML may show. */
   const tag = /<[^<>]*$/.exec(now.slice(0, start));
   const tried = [...new Set([...(tag === null || !signs.includes(tag.index) ? [] : [tag.index]), ...typed, ...first, ...rest])];
-  for (const each of tried) if (helps([each])) return inText([each]);
-  /** As `\` and a star typed behind it. */
-  for (const each of tried.slice(1)) {
-    const both = [tried[0], each].sort((a, b) => a - b);
-    if (helps(both)) return inText(both);
+  /** One, and then two, as `\` and a star typed behind it. */
+  for (const some of [...tried.map((each) => [each]), ...tried.slice(1).map((each) => [tried[0], each])]) {
+    const found = helps(some);
+    if (found !== null) return found;
   }
   /** All of them, but what has a `\` already. */
   const isWritten = (each: number): boolean => now[each] === '\\' && asItIs[each] === null;
@@ -267,35 +261,27 @@ const has = (tree: Tree, at: number, name: string): SyntaxNode | null => {
   return null;
 };
 
-/** A row of a table: its line, as many cells as it has, and its text with the bars as bars. Null where it is none. */
-const rowAt = (doc: Text, number: number): { from: number; to: number; cells: number; text: string } | null => {
-  if (number < 1) return null;
-  const { from, to, text } = doc.line(number);
+/** A row of a table: where its line begins, and its text with the bars as bars. Null where it is none. */
+const rowAt = (doc: Text, number: number): { from: number; to: number; text: string; cells: number } | null => {
+  const { from, to, text } = doc.line(Math.max(1, number));
   const plain = text.trimEnd().replace(/\\(?=[|:-])/g, '');
-  return /^\|.*\|$/.test(plain) ? { from, to, cells: plain.split('|').length - 2, text: plain } : null;
+  return number > 0 && /^\|.*\|$/.test(plain) ? { from, to, text: plain, cells: plain.split('|').length - 2 } : null;
 };
 /** The line of dashes under a row makes a table of the two, with a row to write in; a row right under a table is its next. A gap may be between. */
 const tableAt = (state: EditorState, parse: Parse, head: number): TransactionSpec | null => {
   const { doc } = state;
   const { number, to } = doc.lineAt(head);
   const row = head === to ? rowAt(doc, number) : null;
-  if (row === null) return null;
-  const { cells } = row;
-  const over = rowAt(doc, number - 1) ?? (doc.line(Math.max(1, number - 1)).text.trim() === '' ? rowAt(doc, number - 2) : null);
-  if (over === null || over.cells !== cells) return null;
+  const over = rowAt(doc, number - 1) ?? (number > 2 && doc.line(number - 1).length === 0 ? rowAt(doc, number - 2) : null);
+  if (row === null || over === null || over.cells !== row.cells) return null;
+  const { cells, text } = row;
   const table = has(syntaxTree(state), over.from, 'Table');
-  const isOf = (text: string): boolean => has(parse(text), 0, 'Table')?.to === text.length;
-  if (table !== null && table.to <= over.to) {
-    /** The one that was ready is taken for it. */
-    const from = /^[\s|]*$/.test(over.text) ? over.from - 1 : over.to;
-    const insert = `\n${row.text}`;
-    return isOf(state.sliceDoc(table.from, from) + insert) ? { changes: { from, to, insert }, selection: { anchor: from + insert.trimEnd().length - 2 } } : null;
-  }
-  if (!/^\|(?: *:?-+:? *\|)+$/.test(row.text)) return null;
-  const text = `${over.text}\n${row.text}\n|`;
-  const insert = `${text}${'  |'.repeat(cells)}`;
-  const lead = state.sliceDoc(linesAround(state, doc, over.from, over.from)[0], over.from);
-  return lead === '' && isOf(insert) ? { changes: { from: over.from, to, insert }, selection: { anchor: over.from + text.length + 1 } } : null;
+  let [low, from, insert, back] = [linesAround(state, doc, over.from, over.from)[0], over.from, `${over.text}\n${text}\n|${'  |'.repeat(cells)}`, 3 * cells - 1];
+  /** The row that was ready is taken for it. */
+  if (table !== null) [low, from, insert, back] = [table.from, /^[\s|]*$/.test(over.text) ? over.from - 1 : over.to, `\n${text}`, 2];
+  const next = state.sliceDoc(low, from) + insert;
+  if (next === state.sliceDoc(low, to) || has(parse(next), (table?.from ?? from) - low, 'Table')?.to !== next.length) return null;
+  return { changes: { from, to, insert }, selection: { anchor: from + insert.length - back } };
 };
 
 const STARS = StateEffect.define<null>();
@@ -353,12 +339,11 @@ const turnAt = (state: EditorState, { parse, opens }: Given): TransactionSpec | 
   if (/[\p{L}\p{N}]/u.test(text.slice(caret, caret + 1))) return null;
   /** The backticks in sight are of no code yet: two or more go on until as many come. */
   const ticks = [...seen.matchAll(/`+/g)];
-  const last = ticks.at(-1)?.[0] ?? '';
   const longer = ticks.find(([run]) => run.length > 1);
-  if (last !== '' && longer !== undefined && seen.endsWith(last)) {
-    const { index } = longer;
+  if (longer !== undefined && seen.endsWith('`')) {
+    const [{ index }, last] = [longer, ticks.at(-1)![0]];
     const body = seen.slice(index + last.length, -last.length);
-    return ticks.length > 1 && longer[0] === last && longer !== ticks.at(-1) && body.trim() !== '' && /^$|[\s([{"'“‘«*_~]/.test(seen.slice(index - 1, index)) ? made(index, last + body + last, 'InlineCode') : null;
+    return longer[0] === last && body.trim() !== '' && /^$|[\s([{"'“‘«*_~]/.test(seen.slice(index - 1, index)) ? made(index, last + body + last, 'InlineCode') : null;
   }
   const [, before = '', sign, words] = WORDS.exec(seen) ?? [];
   /** Two stars before a third are not finished by two. */

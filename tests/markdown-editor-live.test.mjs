@@ -183,7 +183,7 @@ test('Enter in a cell goes to the cell below, and from the last row to a line un
         if (doc() !== text.replace('¦', '')) undo(live.view);
         assert.equal(doc(), text.replace('¦', ''), 'one step back');
       }
-  /** A whole table by hand. In `never` it is words, as typed: a table is a command's there. */
+  /** A whole table by hand. */
   const written = (symbols, more) => {
     open('');
     live.showSymbols(symbols, symbols === 'never' ? unseen : null);
@@ -196,7 +196,7 @@ test('Enter in a cell goes to the cell below, and from the last row to a line un
     return doc();
   };
   for (const more of [{}, { shiftKey: true }])
-    assert.deepEqual(['caret', 'always', 'never'].map((symbols) => written(symbols, more)), ['| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |', '| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |', more.shiftKey ? '| a | b |\n| - | \\- |\n| 1 | 2 |\n| 3 | 4 |' : '| a | b |\n\n| - | - |\n\n| 1 | 2 |\n\n| 3 | 4 |']);
+    for (const symbols of ['caret', 'always', 'never']) assert.equal(written(symbols, more), '| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |', symbols);
   const [from, to] = [plain.indexOf('a'), plain.indexOf('1')];
   open(plain);
   live.view.dispatch({ selection: { anchor: from, head: to } });
