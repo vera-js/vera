@@ -121,22 +121,30 @@ export class StyleSheetShim {
 
 
 /**
- * Records a hoisted sheet against the component mid-render. A tag already established by an earlier
+ * **A light component's block names its own component**, in the words `@verajs/styles` writes it with (a deliberate twin, as `LAYER_ORDER` is), and it is
+ * filed under that name. Under the component rendering now, one that adopts its styles after it waited for its data was filed under a sibling that had begun
+ * meanwhile; a class gives its styles once in a process, so every later page of its own was served without them.
+ */
+const OWN_BLOCK = /^@layer vera \{\n@scope \(((?:\\.|[^\\)])+)\) \{/;
+
+/**
+ * Records a hoisted sheet against the component it is for: the one its block names, else the one mid-render. A tag already established by an earlier
  * render keeps what it had — and if the new CSS DIFFERS, that is said once: CSS that varies per request
  * (a theme, a prop) cannot be hoisted per class, and dropping the variation silently served every later
  * request the first request's styles.
  */
 export const hoist = (cssText: string): void => {
-  const sheets = hoistedStyles.get(renderingTag);
-  if (sheets && !hoistedThisRender.has(renderingTag)) {
+  const tag = OWN_BLOCK.exec(cssText)?.[1]!.replace(/\\(.)/g, '$1') ?? renderingTag;
+  const sheets = hoistedStyles.get(tag);
+  if (sheets && !hoistedThisRender.has(tag)) {
     /** Once per tag. */
-    if (!sheets.includes(cssText) && once('ssr-styles-vary', renderingTag)) console.warn(ssrWarning(`<${renderingTag}>`, 'ssr-styles-vary', PROSE['ssr-styles-vary']!()));
+    if (!sheets.includes(cssText) && once('ssr-styles-vary', tag)) console.warn(ssrWarning(`<${tag}>`, 'ssr-styles-vary', PROSE['ssr-styles-vary']!()));
     return;
   }
-  hoistedThisRender.add(renderingTag);
+  hoistedThisRender.add(tag);
   const list = sheets ?? [];
   if (!list.includes(cssText)) list.push(cssText);
-  hoistedStyles.set(renderingTag, list);
+  hoistedStyles.set(tag, list);
 };
 
 /**
