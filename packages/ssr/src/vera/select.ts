@@ -229,8 +229,10 @@ const parseCompound = (source: string, reading: Reading): Compound => {
     if (rest === '' || /^[ \t\n\r\f,>+~)]/.test(rest)) break;
     /** A type comes first or not at all: `[x]b` is no selector. */
     if (consumed === 0 && (match = NAME.exec(rest))) {
-      const name = asciiLower(unescaped(match[0]));
-      if (match[0] !== '*') tests.push((element) => element.localName === name);
+      const written = unescaped(match[0]);
+      const name = asciiLower(written);
+      /** An HTML element is asked in any case; any other by its name as it is (`linearGradient`). */
+      if (match[0] !== '*') tests.push((element) => element.localName === (element._ns === HTML_NS ? name : written));
     } else if ((match = CLASS.exec(rest))) {
       const wanted = unescaped(match[1]!);
       tests.push((element) => (element.getAttribute('class') ?? '').split(/[ \t\n\r\f]+/).includes(wanted));
@@ -385,39 +387,44 @@ const elementParent = (element: ElementShim): ElementShim | null => {
   return parent?.openTag ? parent : null;
 };
 
-/** Match one complex selector against one element, walking its steps from right to left. */
-const matchesComplex = (element: ElementShim, steps: Step[], scope: ContainerShim): boolean => {
-  const last = steps[steps.length - 1];
-  if (!last.tests.every((test) => test(element, scope))) return false;
+/**
+ * What a walk answers beside `true`. The nearest ancestor or earlier sibling that passes is not always the one (`.x > .b .c` where a nearer `.b` has another
+ * parent), so the walk goes back for a further one; and it stops where none can help. `HERE`: this candidate fails, another may not. `SIBLINGS`: every earlier
+ * sibling of it fails too. `ANCESTORS`: so does everything above it, so a chain of descendant steps is walked once.
+ */
+const HERE = 0;
+const SIBLINGS = 1;
+const ANCESTORS = 2;
+type Walked = true | typeof HERE | typeof SIBLINGS | typeof ANCESTORS;
 
-  let current = element;
-  for (let i = steps.length - 2; i >= 0; i--) {
-    const step = steps[i];
-    const combinator = steps[i + 1].combinator;
-    const passes = (candidate: ElementShim | null | undefined): boolean | null | undefined =>
-      candidate && step.tests.every((test) => test(candidate, scope));
-    if (combinator === '>') {
-      const parent = elementParent(current);
-      if (parent === null || !passes(parent)) return false;
-      current = parent;
-    } else if (combinator === '+') {
-      const siblings = siblingsOf(current);
-      current = siblings[siblings.indexOf(current) - 1];
-      if (!passes(current)) return false;
-    } else if (combinator === '~') {
-      const siblings = siblingsOf(current);
-      const before = siblings.slice(0, siblings.indexOf(current)).reverse().find(passes);
-      if (!before) return false;
-      current = before;
-    } else {
-      let above = elementParent(current);
-      while (above && !passes(above)) above = elementParent(above);
-      if (!above) return false;
-      current = above;
+/** Match a complex selector's steps up to `i` against one element, from right to left. */
+const walk = (element: ElementShim, steps: Step[], scope: ContainerShim, i: number): Walked => {
+  const { tests, combinator } = steps[i]!;
+  for (let t = 0; t < tests.length; t++) if (!tests[t]!(element, scope)) return HERE;
+  if (i === 0) return true;
+  if (combinator === ' ') {
+    for (let above = elementParent(element); above; above = elementParent(above)) {
+      const walked = walk(above, steps, scope, i - 1);
+      if (walked === true || walked === ANCESTORS) return walked;
     }
+    return ANCESTORS;
   }
-  return true;
+  if (combinator === '>') {
+    const parent = elementParent(element);
+    const walked = parent === null ? ANCESTORS : walk(parent, steps, scope, i - 1);
+    /** Its siblings have the same parent. */
+    return walked === HERE ? SIBLINGS : walked;
+  }
+  const siblings = siblingsOf(element);
+  let at = siblings.indexOf(element) - 1;
+  if (combinator === '+') return at < 0 ? SIBLINGS : walk(siblings[at]!, steps, scope, i - 1);
+  for (; at >= 0; at--) {
+    const walked = walk(siblings[at]!, steps, scope, i - 1);
+    if (walked !== HERE) return walked;
+  }
+  return SIBLINGS;
 };
+const matchesComplex = (element: ElementShim, steps: Step[], scope: ContainerShim): boolean => walk(element, steps, scope, steps.length - 1) === true;
 
 export const matches = (element: ElementShim, selector: string, scope: ContainerShim = element): boolean =>
   answerable(selector).some((steps) => matchesComplex(element, steps, scope));
