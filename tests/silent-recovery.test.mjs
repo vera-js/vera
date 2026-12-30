@@ -110,3 +110,28 @@ test('static styles without @scope report that they went global', { skip }, asyn
     if (present !== undefined) globalThis.CSSScopeRule = present;
   }
 });
+
+test('with no `@scope`, `:host` is the component\'s own tag, never the page', async () => {
+  wire([{ on: 'init', fn: adoptStyles, priority: 50, name: '@verajs/styles' }]);
+  const present = globalThis.CSSScopeRule;
+  delete globalThis.CSSScopeRule;
+  try {
+    await warnings(() => {
+      customElements.define(
+        'scope-host',
+        class extends HTMLElement {
+          static styles = ':host { color: transparent } :host([on]) { margin: 0 } :host > ol { padding: 0 } a > :host { top: 0 } p { content: ":host" }';
+          connectedCallback() {
+            init(this);
+          }
+        }
+      );
+      document.body.appendChild(document.createElement('scope-host'));
+    });
+    const text = [...document.querySelectorAll('style')].map((style) => style.textContent).join('') + [...(document.adoptedStyleSheets ?? [])].flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText)).join('');
+    assert.ok(text.includes(':is(scope-host) { color: transparent } :is(scope-host)[on] { margin: 0 } :is(scope-host) > ol { padding: 0 } a > :is(scope-host) { top: 0 } p { content: ":host" }'), text);
+    assert.equal(text.includes(':scope'), false, 'there `:scope` is the root of the page');
+  } finally {
+    if (present !== undefined) globalThis.CSSScopeRule = present;
+  }
+});

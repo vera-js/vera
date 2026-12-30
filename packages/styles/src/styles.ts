@@ -70,11 +70,14 @@ const escapeStyleText = (value: string) => value.replace(/<\/(style)/gi, '<\\/$1
  * same up to `:host(`, so a sheet without one pays nothing. Cheaper routes measured worse: a hand-written scanner was
  * 9% slower on Firefox and 201 B larger, and any check that sends only an affected sheet down this path cost more in
  * JavaScript (25–46% on Chromium) than the few percent it saved.
+ *
+ * `host` is what it becomes: `:scope`, or the tag where the engine has no `@scope`. There `:scope` is the page's own root, so a
+ * component's `:host { color: transparent }` made the whole page unseen.
  */
-const forLightDom = (css: string): string =>
+const forLightDom = (css: string, host: string): string =>
   css
-    .replace(/(^|[^\\]):host\(([^()[]*(?:(?:\[[^\]]*\]|\([^()[]*(?:(?:\[[^\]]*\]|\([^()[]*(?:\[[^\]]*\][^()[]*)*\))[^()[]*)*\))[^()[]*)*)\)(?=[^{};]*\{)/g, (_, before, inner) => `${before}:scope${inner.trim()}`)
-    .replace(/(^|[^\\]):host\b(?!-)(?=[^{};]*\{)/g, (_, before) => `${before}:scope`);
+    .replace(/(^|[^\\]):host\(([^()[]*(?:(?:\[[^\]]*\]|\([^()[]*(?:(?:\[[^\]]*\]|\([^()[]*(?:\[[^\]]*\][^()[]*)*\))[^()[]*)*\))[^()[]*)*)\)(?=[^{};]*\{)/g, (_, before, inner) => `${before}${host}${inner.trim()}`)
+    .replace(/(^|[^\\]):host\b(?!-)(?=[^{};]*\{)/g, (_, before) => `${before}${host}`);
 
 /** Where a class keeps its light-DOM block once built: `[scope support, tag, scoped text, its escaped copy]` (see below). */
 const SCOPED = '_$veraScoped$';
@@ -319,7 +322,6 @@ export const applyStyles = (styles: CSSResultGroup | CSSResultGroup[] | string, 
   const memo = owner as unknown as Record<string, [boolean, string, string, string, string, string]>;
   let known = Object.prototype.hasOwnProperty.call(memo, SCOPED) ? memo[SCOPED] : undefined;
   if (known === undefined || known[0] !== supported || known[1] !== element.localName) {
-    const cssText = forLightDom(list.map((style) => (typeof style === 'string' ? style : style.cssText)).join('\n'));
     /**
      * The tag as a selector: a custom element name may hold `.`, which CSS reads as a class: `@scope (x-a.b)` scoped
      * nothing of `<x-a.b>` and styled a stray `<x-a class="b">` (Chromium, Firefox, WebKit, 2026-11-23). Every ASCII
@@ -329,7 +331,9 @@ export const applyStyles = (styles: CSSResultGroup | CSSResultGroup[] | string, 
      * before: wrapped there it cost creating a shadow root of 20 light classes 2–5% on WebKit, measured headed, and a
      * root's own CSS still overrides a default by specificity, as it always has.
      */
-    const text = supported ? `@scope (${element.localName.replace(/[^\w\-\x80-\uffff]/g, '\\$&')}) {\n${cssText}\n}` : cssText;
+    const tag = element.localName.replace(/[^\w\-\x80-\uffff]/g, '\\$&');
+    const cssText = forLightDom(list.map((style) => (typeof style === 'string' ? style : style.cssText)).join('\n'), supported ? ':scope' : `:is(${tag})`);
+    const text = supported ? `@scope (${tag}) {\n${cssText}\n}` : cssText;
     const layered = `@layer vera {\n${text}\n}`;
     memo[SCOPED] = known = [supported, element.localName, text, escapeStyleText(text), layered, escapeStyleText(layered)];
   }

@@ -114,9 +114,10 @@ so an ordinary descendant selector does the job. Development says so if a light 
 `::slotted()`. `:host-context()` is not translated — Firefox and WebKit never shipped it.
 
 **On an engine with no `@scope`** (Safari before 17.4, Firefox before 128) the block is hoisted
-**unscoped** rather than dropped — dropped would leave the component unstyled — so its rules apply
-page-wide on that engine. Development says so, once. Attach a shadow root, or write selectors that carry
-the tag, to scope them everywhere.
+**unscoped** rather than dropped — dropped would leave the component unstyled — so a rule
+like `p { … }` applies page-wide on that engine; one that starts at `:host` stays with the component, whose tag stands there in
+place of `:scope`. Development says so, once. Attach a shadow root, or write selectors that start at `:host` or carry the tag, to
+scope them everywhere.
 
 A subclass hoists its own copy for its own tag (it inherits the base's CSS, but `@scope (base-tag)`
 does not match it), and two copies of this package on one page hoist a class once, not twice.
