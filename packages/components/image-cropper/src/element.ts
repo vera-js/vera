@@ -8,7 +8,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, borrow, borrowStyle, dragOn, onReset, serveFound, tellField, wheelPixels, writeField, writeText } from '@verajs/components-utils';
-import { diagnostic } from '@verajs/shared-utils';
+import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { NUMBERS, partsIn, quartersOf, read, SIDES } from './image-cropper/parts.js';
 import { drag, fit, pinched, quarter, turnedCrop, zoomOf, zoomTo } from './image-cropper/rect.js';
@@ -340,7 +340,8 @@ export const setup = (host: HTMLElement) => {
         () => {
           if (!__DEV__) return;
           const { missing, turn } = partsIn(host);
-          if (missing !== '') console.warn(diagnostic('image-cropper', `<${host.localName}>`, 'image-cropper-parts', __DEV__ && PROSE['image-cropper-parts'](missing)));
+          if (__DEV__ && host.querySelector('[data-vera-part="picture"]') !== null) warnOnce('image-cropper', `<${host.localName}>`, 'image-cropper-old-part', PROSE['image-cropper-old-part']());
+          else if (missing !== '') console.warn(diagnostic('image-cropper', `<${host.localName}>`, 'image-cropper-parts', __DEV__ && PROSE['image-cropper-parts'](missing)));
           if (turn === null && host.querySelector('[data-vera-part="turn-left"],[data-vera-part="turn-right"]') !== null)
             console.warn(diagnostic('image-cropper', `<${host.localName}>`, 'image-cropper-no-turn', __DEV__ && PROSE['image-cropper-no-turn']()));
         },

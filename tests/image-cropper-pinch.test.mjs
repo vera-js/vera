@@ -24,7 +24,7 @@ const finger = (type, pointerId) => Object.assign(new win.Event(type, { bubbles:
 test('with no finger down only its coming is listened for; the rest while one is down, and nothing once taken out', async () => {
   /** Outside the page until its listeners are counted: it is served as it comes in. */
   const holder = document.createElement('div');
-  holder.innerHTML = `<vera-image-cropper><div data-vera-part="picture"><img alt=""></div>${['left', 'top', 'width', 'height'].map((side) => `<input type="number" data-vera-part="${side}">`).join('')}</vera-image-cropper>`;
+  holder.innerHTML = `<vera-image-cropper><div data-vera-part="image"><img alt=""></div>${['left', 'top', 'width', 'height'].map((side) => `<input type="number" data-vera-part="${side}">`).join('')}</vera-image-cropper>`;
   const host = holder.firstElementChild;
   const image = host.firstElementChild;
   const heard = new Set();

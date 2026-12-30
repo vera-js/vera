@@ -45,7 +45,7 @@ export const lightboxSurface = {
     { name: 'next', description: 'The button to the image after, as previous.' },
     { name: 'zoom', description: 'The button that zooms in and out, aria-pressed while zoomed.' },
     { name: 'actions', description: 'The page\'s own <template> in the element whose contents the bar clones as its actions; it stays as written.' },
-    { name: 'action', description: 'Each of the page\'s own actions, cloned into the bar from a <template data-vera-part="actions"> in the element. An <a data-vera-href="picture"> takes the shown image\'s href.' },
+    { name: 'action', description: 'Each of the page\'s own actions, cloned into the bar from a <template data-vera-part="actions"> in the element. An <a data-vera-href="image"> takes the shown image\'s href.' },
     { name: 'count', description: 'Which image is shown, of how many; it turns as the list passes halfway.' },
     { name: 'caption', description: 'Under an image: the text of the <figcaption> of a <figure> its link is in, else the link\'s title. The image is described by it.' },
     { name: 'failed', description: 'In place of an image that did not load: the words, a link to it, and a button to try again.' },
@@ -56,7 +56,7 @@ export const lightboxSurface = {
     { on: 'next', attribute: 'aria-disabled', values: ['true', 'false'] },
   ],
   markup: [
-    { on: 'action', name: 'data-vera-href', values: ['picture'], description: "On an <a>: it takes the shown image's href." },
+    { on: 'action', name: 'data-vera-href', values: ['image'], description: "On an <a>: it takes the shown image's href." },
     { on: 'action', name: 'aria-disabled', values: ['true'], description: 'The action is off.' },
   ],
   customStates: [],

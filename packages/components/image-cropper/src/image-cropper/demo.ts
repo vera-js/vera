@@ -5,7 +5,7 @@ const IMAGE =
 const field = (side: string, value: number): string =>
   `<label>${side} <input type="number" data-vera-part="${side}" min="0" max="100" step="any" value="${value}"></label> `;
 const inner = (left: number, top: number, width: number, height: number): string =>
-  `<div data-vera-part="picture"><img src="${IMAGE}" alt="A gold circle on teal"></div><p>${field('left', left)}${field('top', top)}${field('width', width)}${field('height', height)}</p>`;
+  `<div data-vera-part="image"><img src="${IMAGE}" alt="A gold circle on teal"></div><p>${field('left', left)}${field('top', top)}${field('width', width)}${field('height', height)}</p>`;
 
 const TURN =
   '<p><label>turn <input type="number" data-vera-part="turn" min="0" max="270" step="90" value="90"></label> <button type="button" data-vera-part="turn-left" hidden>Turn left</button> <button type="button" data-vera-part="turn-right" hidden>Turn right</button></p><p role="status" data-vera-part="turned"></p>';

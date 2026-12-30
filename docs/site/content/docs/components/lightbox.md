@@ -43,7 +43,7 @@ Put a link in a `<figure>`, and its `<figcaption>` shows under the image. Only i
 Write it in a `<template>` directly inside the element. This one downloads the image that shows.
 
 ```html
-<template data-vera-part="actions"><a data-vera-href="picture" download>Download</a></template>
+<template data-vera-part="actions"><a data-vera-href="image" download>Download</a></template>
 ```
 
 A press sends `lightboxaction` from the element, with `value`, `index` and `item` in `detail`. Listen there: a listener on the button itself is lost.

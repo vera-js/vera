@@ -35,8 +35,8 @@ export const RULES =
    * The box is as large as the image: the frame's percents are of it. `clip` cuts the shade at its edge. Over it two fingers are the crop's, so the page's own
    * zoom is off there; one finger scrolls the page, where the frame does not take it.
    */
-  `${HOST} [data-vera-part="picture"]{position:relative;inline-size:fit-content;max-inline-size:100%;overflow:clip;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}` +
-  `${HOST} [data-vera-part="picture"]>img:not([hidden]){display:block;max-inline-size:100%;block-size:auto}` +
+  `${HOST} [data-vera-part="image"]{position:relative;inline-size:fit-content;max-inline-size:100%;overflow:clip;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}` +
+  `${HOST} [data-vera-part="image"]>img:not([hidden]){display:block;max-inline-size:100%;block-size:auto}` +
   `${HOST} ${FRAME}{position:absolute;box-sizing:border-box;cursor:move;touch-action:none;left:calc(${part('left')}*1%);top:calc(${part('top')}*1%);width:calc(${part('width')}*1%);height:calc(${part('height')}*1%)}` +
   /** Nothing to move: a phone scrolls past, and the handles alone take the touch. */
   `${HOST} ${FRAME}[data-whole]{touch-action:auto;cursor:auto}` +
@@ -49,9 +49,9 @@ export const RULES =
    * A turn is about the middle of the <img>, and moves nothing around it. So on its side the box takes the shape that is seen, and the <img>, out of
    * the flow, the size it has upright: as wide as the box is high.
    */
-  `${TURNED} :is([data-vera-part="picture"],${PREVIEW})>img{rotate:calc(${part('turn')}*1deg)}` +
-  `${SIDEWAYS} [data-vera-part="picture"]{inline-size:var(${ACROSS});aspect-ratio:1/var(${UPRIGHT})}` +
-  `${SIDEWAYS} [data-vera-part="picture"]>img:not([hidden]){position:absolute;left:50%;top:50%;translate:-50% -50%;width:calc(100%*var(${UPRIGHT}));max-inline-size:none}` +
+  `${TURNED} :is([data-vera-part="image"],${PREVIEW})>img{rotate:calc(${part('turn')}*1deg)}` +
+  `${SIDEWAYS} [data-vera-part="image"]{inline-size:var(${ACROSS});aspect-ratio:1/var(${UPRIGHT})}` +
+  `${SIDEWAYS} [data-vera-part="image"]>img:not([hidden]){position:absolute;left:50%;top:50%;translate:-50% -50%;width:calc(100%*var(${UPRIGHT}));max-inline-size:none}` +
   `${SIDEWAYS} ${PREVIEW}>img{translate:-50% -50%;width:calc(10000%/${part('width')}*var(${UPRIGHT}));height:calc(10000%/${part('height')}/var(${UPRIGHT}));left:calc((5000% - 100%*${part('left')})/${part('width')});top:calc((5000% - 100%*${part('top')})/${part('height')})}` +
   /** A display of the look would win over the engine's own rule for `hidden`. */
   `:where(${HOST}[hidden]:not([hidden="until-found"])){display:none}`;

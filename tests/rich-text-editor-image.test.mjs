@@ -83,9 +83,9 @@ test('an image whose address could run is never drawn: the text stays in the tex
     kept = error;
   }
   assert.ok(isKept(kept), 'the textarea is kept, as for any element the editor would lose');
-  const control = make('<p>a</p><img src="/pictures/ok.png">');
+  const control = make('<p>a</p><img src="/images/ok.png">');
   touch(control);
-  assert.match(control.field.value, /<img src="\/pictures\/ok\.png">/, 'CONTROL: a relative address is an image, and one with no alt gains none');
+  assert.match(control.field.value, /<img src="\/images\/ok\.png">/, 'CONTROL: a relative address is an image, and one with no alt gains none');
   assert.equal(control.view.state.doc.child(1).type.name, 'figure', 'CONTROL');
   control.done();
 });
@@ -150,10 +150,10 @@ test('an image file pasted goes to the page\'s upload, and the address it answer
   assert.equal(pasted(view, [file]), true);
   assert.deepEqual(sent, ['cat.png']);
   assert.equal(field.value, '<p>one</p>', 'nothing until the page answers');
-  answer('https://pictures.example/cat.png');
+  answer('https://images.example/cat.png');
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(field.value, '<p>one</p>\n<figure><img src="https://pictures.example/cat.png" alt=""><figcaption></figcaption></figure>');
-  assert.deepEqual(asked, ['image https://pictures.example/cat.png']);
+  assert.equal(field.value, '<p>one</p>\n<figure><img src="https://images.example/cat.png" alt=""><figcaption></figcaption></figure>');
+  assert.deepEqual(asked, ['image https://images.example/cat.png']);
   done();
 
   const none = make('<p>one</p>');
@@ -184,7 +184,7 @@ test('an upload that answers after the editor has gone puts nothing in and asks 
   field.addEventListener('input', () => inputs++);
   view.someProp('handlePaste', (paste) => paste(view, { clipboardData: { files: [file], getData: () => '' } }, null));
   live.release();
-  answer('https://pictures.example/cat.png');
+  answer('https://images.example/cat.png');
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual([asked, inputs, field.value], [[], 0, '<p>one</p>'], 'the gone editor is asked nothing and writes nothing');
   field.remove();
@@ -205,12 +205,12 @@ test('a drop with no upload is the engine\'s, and leaves the caret where it was'
 test('each file is its own upload: one the page refuses leaves the next to come in', async () => {
   const files = ['a.png', 'b.png'].map((name) => new win.File(['x'], name, { type: 'image/png' }));
   const { view, field, caretAfter, done } = make('<p>one</p>', {
-    upload: (file) => (file.name === 'a.png' ? Promise.reject(new Error('too big')) : Promise.resolve('https://pictures.example/b.png')),
+    upload: (file) => (file.name === 'a.png' ? Promise.reject(new Error('too big')) : Promise.resolve('https://images.example/b.png')),
   });
   caretAfter('one');
   view.someProp('handlePaste', (paste) => paste(view, { clipboardData: { files, getData: () => '' } }, null));
   await new Promise((resolve) => setTimeout(resolve, 10));
-  assert.equal(field.value, '<p>one</p>\n<figure><img src="https://pictures.example/b.png" alt=""><figcaption></figcaption></figure>');
+  assert.equal(field.value, '<p>one</p>\n<figure><img src="https://images.example/b.png" alt=""><figcaption></figcaption></figure>');
   done();
 });
 
@@ -222,14 +222,14 @@ test('an upload that throws for a later file leaves no rejection unhandled, and 
   const { view, field, caretAfter, done } = make('<p>one</p>', {
     upload: (file) => {
       if (file.name === 'b.png') throw new Error('the page\'s own bug');
-      return Promise.resolve('https://pictures.example/a.png');
+      return Promise.resolve('https://images.example/a.png');
     },
   });
   caretAfter('one');
   view.someProp('handlePaste', (paste) => paste(view, { clipboardData: { files, getData: () => '' } }, null));
   await new Promise((resolve) => setTimeout(resolve, 10));
   process.off('unhandledRejection', count);
-  assert.equal(field.value, '<p>one</p>\n<figure><img src="https://pictures.example/a.png" alt=""><figcaption></figcaption></figure>');
+  assert.equal(field.value, '<p>one</p>\n<figure><img src="https://images.example/a.png" alt=""><figcaption></figcaption></figure>');
   assert.equal(unhandled, 0);
   done();
 });

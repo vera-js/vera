@@ -145,7 +145,7 @@ const doorTwice = () =>
 const { toFile } = await load('vera-components/image-cropper/export');
 const cropper = (across) => {
   const host = document.createElement('div');
-  host.innerHTML = `<div data-vera-part="picture"><img alt=""></div>${['left', 'top', 'width', 'height'].map((side) => `<input type="number" data-vera-part="${side}" value="10">`).join('')}`;
+  host.innerHTML = `<div data-vera-part="image"><img alt=""></div>${['left', 'top', 'width', 'height'].map((side) => `<input type="number" data-vera-part="${side}" value="10">`).join('')}`;
   const image = host.querySelector('img');
   Object.defineProperties(image, { decode: { value: async () => {} }, naturalWidth: { value: across }, naturalHeight: { value: across } });
   host.ownerDocument.createElement = (name) => (name === 'canvas' ? { getContext: () => null } : dom.window.Document.prototype.createElement.call(document, name));

@@ -185,8 +185,8 @@
               "description": "A cell of it."
             },
             {
-              "name": "picture",
-              "description": "An image of the text, with the ./pictures plugin: an img in it, or, with data-state=\"failed\", its text."
+              "name": "image",
+              "description": "An image of the text, with the ./images plugin: an img in it, or, with data-state=\"failed\", its text."
             },
             {
               "name": "upload",
@@ -270,7 +270,7 @@
               ]
             },
             {
-              "on": "picture",
+              "on": "image",
               "attribute": "data-state",
               "values": [
                 "failed"

@@ -91,6 +91,7 @@ export const ENTRY = {
   'vera-components/markdown-editor/outline': ['components/markdown-editor', 'vera-markdown-editor-outline'],
   'vera-components/markdown-editor/paste': ['components/markdown-editor', 'vera-markdown-editor-paste'],
   'vera-components/markdown-editor/suggest': ['components/markdown-editor', 'vera-markdown-editor-suggest'],
+  'vera-components/markdown-editor/images': ['components/markdown-editor', 'vera-markdown-editor-images'],
   'vera-components/markdown-editor/pictures': ['components/markdown-editor', 'vera-markdown-editor-pictures'],
   'vera-components/markdown-editor/uploads': ['components/markdown-editor', 'vera-markdown-editor-uploads'],
   'vera-components/markdown-editor/raw': ['components/markdown-editor', 'vera-markdown-editor-raw'],

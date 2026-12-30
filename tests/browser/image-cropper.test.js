@@ -30,10 +30,10 @@ let events;
 const field = (side) => host.querySelector(`[data-vera-part="${side}"]`);
 const values = () => SIDES.map((side) => Number(field(side).value));
 const frame = () => host.querySelector('[data-vera-part="frame"]');
-const area = () => host.querySelector('[data-vera-part="picture"]');
+const area = () => host.querySelector('[data-vera-part="image"]');
 const place = async (attributes = '', crop = [10, 10, 50, 50], more = '') => {
   const src = image();
-  box.innerHTML = `<form style="margin:0"><vera-image-cropper ${attributes}><div data-vera-part="picture"><img src="${src}" alt="" draggable="false"></div>
+  box.innerHTML = `<form style="margin:0"><vera-image-cropper ${attributes}><div data-vera-part="image"><img src="${src}" alt="" draggable="false"></div>
     ${SIDES.map((side, i) => `<input type="number" step="any" data-vera-part="${side}" value="${crop[i]}">`).join('')}${more.replace('SRC', src)}</vera-image-cropper></form>`;
   host = box.querySelector('vera-image-cropper');
   await until(() => frame() !== null && host.querySelector('img').naturalWidth === 400 && !host.style.getPropertyValue('--vera-image-cropper-ratio').includes('auto'), 'the image', 4000);

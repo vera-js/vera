@@ -28,7 +28,7 @@ export const lightboxDemo = {
       title: 'Captions, and a download in the bar',
       markup:
         `<vera-lightbox><figure>${LINKED[0]}<figcaption>The first frame, wide</figcaption></figure> ${LINKED.slice(1).join(' ')}` +
-        '<template data-vera-part="actions"><a data-vera-href="picture" download>Download</a></template></vera-lightbox>',
+        '<template data-vera-part="actions"><a data-vera-href="image" download>Download</a></template></vera-lightbox>',
     },
     { title: 'In its own words, look none', markup: `<vera-lightbox data-vera-look="none" label="Frames" count-text="Frame {n}, {count} in all" close-text="Done" previous-text="Back" next-text="On" zoom-text="Closer" failed-text="This frame is missing." failed-link-text="Try the file" retry-text="Load again">${LINKS}</vera-lightbox>` },
   ],

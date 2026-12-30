@@ -11,7 +11,7 @@ import { NEVER, isImageData, isSafeAddress } from './markup-check.js';
 import type { Keeps, Own } from '../types.js';
 
 /**
- * What a value is held to: `refused` whatever it is, `any` at all, an `address` a link may have, a `picture`'s (that, or one written in the address), `candidates`
+ * What a value is held to: `refused` whatever it is, `any` at all, an `address` a link may have, an `image`'s (that, or one written in the address), `candidates`
  * (a `srcset`) and `addresses` (words), each one of them held to it, a `style` and a `rel` by their own checks, and `other`: any that is no script's address.
  */
 type Held = 'refused' | 'any' | 'address' | 'image' | 'candidates' | 'addresses' | 'style' | 'rel' | 'other';

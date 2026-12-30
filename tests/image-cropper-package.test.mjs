@@ -39,15 +39,15 @@ if (SCENARIO === 'ssr') {
     out.registered = typeof Class === 'function' && customElements.get('my-image-cropper') === Class;
     out.untouched = customElements.get(TAG) === undefined;
     const element = document.createElement('my-image-cropper');
-    element.innerHTML = '<div data-vera-part="picture"><img alt=""></div><input type="number" data-vera-part="left"><input type="number" data-vera-part="top"><input type="number" data-vera-part="width"><input type="number" data-vera-part="height"><div data-vera-part="preview"></div>';
+    element.innerHTML = '<div data-vera-part="image"><img alt=""></div><input type="number" data-vera-part="left"><input type="number" data-vera-part="top"><input type="number" data-vera-part="width"><input type="number" data-vera-part="height"><div data-vera-part="preview"></div>';
     document.body.append(element);
     flush();
     await Promise.resolve();
-    out.rendered = element.querySelector('[data-vera-part="picture"] > [data-vera-part="frame"]') !== null;
+    out.rendered = element.querySelector('[data-vera-part="image"] > [data-vera-part="frame"]') !== null;
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/image-cropper');
     const element = document.createElement(TAG);
-    element.innerHTML = '<div data-vera-part="picture"><img alt=""></div><input type="number" data-vera-part="left"><input type="number" data-vera-part="top"><input type="number" data-vera-part="width"><input type="number" data-vera-part="height"><input type="range" min="1" step="any" data-vera-part="zoom"><input type="number" data-vera-part="turn"><button type="button" data-vera-part="turn-left" hidden>L</button><button type="button" data-vera-part="turn-right" hidden>R</button><p role="status" data-vera-part="turned"></p><div data-vera-part="preview"></div>';
+    element.innerHTML = '<div data-vera-part="image"><img alt=""></div><input type="number" data-vera-part="left"><input type="number" data-vera-part="top"><input type="number" data-vera-part="width"><input type="number" data-vera-part="height"><input type="range" min="1" step="any" data-vera-part="zoom"><input type="number" data-vera-part="turn"><button type="button" data-vera-part="turn-left" hidden>L</button><button type="button" data-vera-part="turn-right" hidden>R</button><p role="status" data-vera-part="turned"></p><div data-vera-part="preview"></div>';
     document.body.append(element);
     /** The parts each state renders. `flush()` drains the scheduler synchronously, so each read sees that state's render. */
     const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();

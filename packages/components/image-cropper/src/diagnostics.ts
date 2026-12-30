@@ -4,7 +4,11 @@ import type { Prose } from '@verajs/shared-utils';
 export const PROSE: Record<string, Prose> = {
   'image-cropper-parts': (missing) => [
     `lacks ${missing}, so there is no frame to drag.`,
-    'Write <div data-vera-part="picture"><img …></div> and four number inputs marked data-vera-part="left", "top", "width" and "height".',
+    'Write <div data-vera-part="image"><img …></div> and four number inputs marked data-vera-part="left", "top", "width" and "height".',
+  ],
+  'image-cropper-old-part': () => [
+    'has its image in a part called "picture", which is not read any more, so it makes no crop.',
+    'Write data-vera-part="image", in your own CSS too.',
   ],
   'image-cropper-no-turn': () => [
     'has a button that turns the image and no field for the turn, so the button does nothing.',

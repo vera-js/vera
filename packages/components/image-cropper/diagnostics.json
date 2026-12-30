@@ -26,12 +26,18 @@
       "fix": "Write <input type=\"number\" name=\"turn\" data-vera-part=\"turn\" min=\"0\" max=\"270\" step=\"90\" value=\"0\">: the crop's numbers are of the turned image."
     },
     {
+      "code": "image-cropper-old-part",
+      "params": [],
+      "message": "has its image in a part called \"picture\", which is not read any more, so it makes no crop.",
+      "fix": "Write data-vera-part=\"image\", in your own CSS too."
+    },
+    {
       "code": "image-cropper-parts",
       "params": [
         "missing"
       ],
       "message": "lacks {missing}, so there is no frame to drag.",
-      "fix": "Write <div data-vera-part=\"picture\"><img …></div> and four number inputs marked data-vera-part=\"left\", \"top\", \"width\" and \"height\"."
+      "fix": "Write <div data-vera-part=\"image\"><img …></div> and four number inputs marked data-vera-part=\"left\", \"top\", \"width\" and \"height\"."
     }
   ]
 }

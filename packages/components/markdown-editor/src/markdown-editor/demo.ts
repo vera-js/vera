@@ -62,14 +62,14 @@ root.append(editor);`,
     },
     {
       title: 'Images drawn in the text',
-      note: 'The ./pictures entry. Press the image: its text stands before it, selected. The second one is not there.',
+      note: 'The ./images entry. Press the image: its text stands before it, selected. The second one is not there.',
       markup: `<textarea aria-label="Text with images" rows="8" cols="50">A leaf: ![A green leaf](leaf.svg "From the garden")\n\nAnd one that is gone: ![No leaf](gone.png)</textarea>`,
-      script: `import { pictures } from '@vera-components/markdown-editor/pictures';
+      script: `import { images } from '@vera-components/markdown-editor/images';
 
 const LEAF = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='90'%3E%3Cpath d='M10 80C10 20 80 10 150 10 150 70 90 90 30 70' fill='%234a8f5a'/%3E%3C/svg%3E";
 // The plugins are read as the live editor loads, so they are there before the element is in the page.
 const editor = document.createElement('vera-markdown-editor');
-editor.plugins = [pictures({ address: (written) => (written === 'leaf.svg' ? LEAF : 'data:image/png,') })];
+editor.plugins = [images({ address: (written) => (written === 'leaf.svg' ? LEAF : 'data:image/png,') })];
 editor.append(...root.childNodes);
 root.append(editor);`,
     },
@@ -182,7 +182,7 @@ for (const field of root.querySelectorAll('textarea')) {
   ],
   interactive: [
     { part: 'task', how: 'In a task list, once the editor is there: the box in the place of `[ ]`.' },
-    { part: 'picture', how: 'In the editor with images, once it is there.' },
+    { part: 'image', how: 'In the editor with images, once it is there.' },
     { part: 'upload', how: 'In the editor with files, paste an image or choose a file: it is there until the file is sent.' },
     { part: 'mark', how: 'With the ./marks plugin, which this page does not wire: setMarks puts one on words.' },
     { part: 'suggestion-added', how: 'With the ./suggestions plugin, which this page does not wire: words that would come.' },

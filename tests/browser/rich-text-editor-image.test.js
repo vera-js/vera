@@ -8,7 +8,7 @@ import '../../packages/components/rich-text-editor/dist/development/vera-rich-te
 import { ON } from './engine.js';
 import { until } from './until.js';
 
-const ADDRESS = '/pictures/cat.png';
+const ADDRESS = '/images/cat.png';
 
 let box;
 beforeEach(() => {

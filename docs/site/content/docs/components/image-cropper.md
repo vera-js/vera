@@ -13,7 +13,7 @@ Put your image and four number fields inside `<vera-image-cropper>`. It adds a f
 ```html
 <form>
   <vera-image-cropper ratio="1" min-width="200">
-    <div data-vera-part="picture"><img src="face.jpg" alt="Your photo"></div>
+    <div data-vera-part="image"><img src="face.jpg" alt="Your photo"></div>
     <fieldset><legend>The part to keep, in percent</legend>
       <label>From the left <input type="number" name="left" data-vera-part="left" min="0" max="100" step="any" value="0"></label>
       <label>From the top <input type="number" name="top" data-vera-part="top" min="0" max="100" step="any" value="0"></label>

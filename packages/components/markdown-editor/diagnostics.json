@@ -24,6 +24,12 @@
       "fix": "Write one in it, with its label: it is the editor, and the form's."
     },
     {
+      "code": "markdown-editor-pictures",
+      "params": [],
+      "message": "is called `images()` now, and its entry `@vera-components/markdown-editor/images`. The old ones go in the next minor version.",
+      "fix": "Write `import { images } from '@vera-components/markdown-editor/images'`; what it draws is marked `data-vera-part=\"image\"`."
+    },
+    {
       "code": "markdown-editor-raw-end",
       "params": [],
       "message": "was given an `end` that threw, so that stretch is read as Markdown.",

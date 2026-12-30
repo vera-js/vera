@@ -35,7 +35,7 @@ With no script each link opens its image, a new tab works, and the page prints.
 - **Actions of the page's own** go in the bar from a `<template data-vera-part="actions">` in the element, cloned at the first
   opening (inert in the page, whole in server markup). A click on one fires `lightboxaction`, bubbling, with `detail: { value,
   index, item }` (`value` is its `value` attribute, else its text; `item` the shown image's link); a link's own default runs.
-  An `<a data-vera-href="picture">` takes the shown image's `href`, so `download` saves it. Being cloned, an action keeps no
+  An `<a data-vera-href="image">` takes the shown image's `href`, so `download` saves it. Being cloned, an action keeps no
   listener of its own: listen on the element. `aria-disabled="true"` turns one off. The element's `index` is the image shown,
   -1 while closed; it is `undefined` until the element is defined and connected, so read it after `customElements.whenDefined`.
 - **Words** are attributes, read at each opening: `label` (the viewer's name), `count-text` (`{n}` and `{count}`, in the page's

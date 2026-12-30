@@ -136,7 +136,7 @@ What follows is written with the tag's names, and holds for both.
   editor.upload = async (file) => {
     const body = new FormData();
     body.append('image', file);
-    const response = await fetch('/pictures', { method: 'POST', body });
+    const response = await fetch('/images', { method: 'POST', body });
     return (await response.json()).address;
   };
   ```

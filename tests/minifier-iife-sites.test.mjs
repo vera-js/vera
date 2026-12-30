@@ -401,7 +401,7 @@ const PINS = {
   'packages/components/markdown-editor/dist/vera-markdown-editor-link-card.min.js': 12, // 11 → 12 (2026-12-25), read in the bundle, not raced: one card, image or table command; new (2026-12-23): once a card shown, or at the editor's start
   'packages/components/markdown-editor/dist/vera-markdown-editor-outline.min.js': 4, // new (2026-12-23): the list, drawn when a heading changed
   'packages/components/markdown-editor/dist/vera-markdown-editor-paste.min.js': 10, // 8 → 10 (2026-12-27), read in the bundle, not raced: a pasted page's body, and its names taken off, once a paste; 4 → 8 (2026-12-26), read in the bundle, not raced: the parts of one paste; new (2026-12-23): once a paste
-  'packages/components/markdown-editor/dist/vera-markdown-editor-pictures.min.js': 3, // 2 → 3 (2026-12-25), read in the bundle, not raced: one card, image or table command; new (2026-12-23): once a view update
+  'packages/components/markdown-editor/dist/vera-markdown-editor-images.min.js': 3, // 2 → 3 (2026-12-25), read in the bundle, not raced: one card, image or table command; new (2026-12-23): once a view update
   'packages/components/markdown-editor/dist/vera-markdown-editor-place.min.js': 1, // new (2026-12-23): the reading of a kept undo, once per editor
   'packages/components/markdown-editor/dist/vera-markdown-editor-raw.min.js': 1, // new (2026-12-26), read in the bundle, not raced: the page's reader asked where one opening's stretch ends
   'packages/components/markdown-editor/dist/vera-markdown-editor-suggest.min.js': 14, // new (2026-12-23): an open list's draw; a typed letter runs the two that say where it is

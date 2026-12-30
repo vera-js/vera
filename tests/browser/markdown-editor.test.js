@@ -488,15 +488,15 @@ it('a dropped file is kept from opening only with accepts-files, taken or not (C
   }
 });
 
-it('./pictures: an image is drawn in its line at its size, a press selects its text and Backspace takes it out; one that cannot be loaded is its text', async () => {
-  const { pictures } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-pictures.js');
+it('./images: an image is drawn in its line at its size, a press selects its text and Backspace takes it out; one that cannot be loaded is its text', async () => {
+  const { images } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-images.js');
   const IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='90'%3E%3C/svg%3E";
   const text = 'one ![b](/c) two\n\nsee ![](/gone)\n\nlast';
   const { host, field, view } = await place(text, '', '', (made) => {
-    made.plugins = [pictures({ address: (written) => (written === '/c' ? IMAGE : 'data:image/png,no') })];
+    made.plugins = [images({ address: (written) => (written === '/c' ? IMAGE : 'data:image/png,no') })];
   });
   select(view, text.length);
-  const drawn = () => [...host.querySelectorAll('[data-vera-part="picture"]')];
+  const drawn = () => [...host.querySelectorAll('[data-vera-part="image"]')];
   await until(() => drawn()[0]?.firstChild.naturalHeight === 90 && drawn()[1]?.dataset.state === 'failed', `${ON}: one is loaded and one has failed`, 3000);
   expect(drawn()[1].textContent, ON).to.equal('![](/gone)');
   /** The view has measured the line: a place under it is where it is drawn. */

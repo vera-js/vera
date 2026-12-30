@@ -52,7 +52,7 @@ const NO_SHEET = {
   'dialog/src/dialog/look.ts': 'the look by form, read in styles.ts and css.ts, which are made of it',
   'input/src/input/look.ts': "the look by its boxes, read in sheet.ts and sheet.plain.ts, which are made of it",
   'markdown-editor/src/cells/cells.ts': "an editor's own theme: the rows and cells of the table it draws",
-  'markdown-editor/src/pictures/pictures.ts': "an editor's own theme: the image it draws",
+  'markdown-editor/src/images/images.ts': "an editor's own theme: the image it draws",
   'markdown-editor/src/suggest/suggest.ts': "an editor's own theme: the box around the list, whose sheet is look.ts's",
   'markdown-editor/src/unseen/drawn.ts': "an editor's own theme: the bullet and the line across that it draws",
   'markdown-editor/src/uploads/uploads.ts': "an editor's own theme: the line it draws for a file",

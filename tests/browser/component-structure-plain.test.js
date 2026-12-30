@@ -104,7 +104,7 @@ it('a tour walked to its end, and a crop typed and pulled: the same steps, numbe
       part(tour, next).click();
     }
     out.push([part(tour, 'panel') === null, tour.querySelectorAll('[data-vera-tour-target]').length]);
-    const crop = await place(`<vera-image-cropper><div data-vera-part="picture"><img src="${canvas.toDataURL()}" alt="" draggable="false"></div>${SIDES.map((side, i) => `<input type="number" step="any" aria-label="${side}" data-vera-part="${side}" value="${[10, 10, 50, 50][i]}">`).join('')}</vera-image-cropper>`, { whole });
+    const crop = await place(`<vera-image-cropper><div data-vera-part="image"><img src="${canvas.toDataURL()}" alt="" draggable="false"></div>${SIDES.map((side, i) => `<input type="number" step="any" aria-label="${side}" data-vera-part="${side}" value="${[10, 10, 50, 50][i]}">`).join('')}</vera-image-cropper>`, { whole });
     await until(() => part(crop, 'frame') !== null && crop.querySelector('img').naturalWidth === 400, `${ON}: the image`, 4000);
     for (const type of ['input', 'change']) crop.addEventListener(type, ({ target }) => heard.push(`${type} ${target.dataset.veraPart}`));
     const where = () => {

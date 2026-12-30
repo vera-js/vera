@@ -31,7 +31,7 @@ const part = (name) => host.querySelector(`[data-vera-part="${name}"]`);
 const values = () => SIDES.map((side) => Number(part(side).value));
 const place = async (turn = 0, crop = [0, 0, 100, 100], more = '', times = 1) => {
   const src = image(times);
-  box.innerHTML = `<vera-image-cropper><div data-vera-part="picture"><img src="${src}" alt="" draggable="false"></div>
+  box.innerHTML = `<vera-image-cropper><div data-vera-part="image"><img src="${src}" alt="" draggable="false"></div>
     ${SIDES.map((side, i) => `<input type="number" step="any" data-vera-part="${side}" value="${crop[i]}">`).join('')}
     <input type="number" data-vera-part="turn" value="${turn}"><button type="button" data-vera-part="turn-left" hidden>L</button><button type="button" data-vera-part="turn-right" hidden>R</button>${more.replace('SRC', src)}</vera-image-cropper>`;
   host = box.querySelector('vera-image-cropper');

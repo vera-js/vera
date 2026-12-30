@@ -1,5 +1,5 @@
 /**
- * **The images of a text, drawn in it** (`./pictures`), in jsdom, from source, in the element itself: which are drawn, when their text is in sight, a press, and what
+ * **The images of a text, drawn in it** (`./images`), in jsdom, from source, in the element itself: which are drawn, when their text is in sight, a press, and what
  * fails. jsdom loads no image, so the two answers are given here; the real ones are the browser suite's.
  */
 import { registerHooks } from 'node:module';
@@ -31,7 +31,7 @@ win.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, 
 const { ensureSyntaxTree } = await import('@codemirror/language');
 const { EditorView } = await import('@codemirror/view');
 await import(at(`${EDITOR}register.ts`));
-const { pictures } = await import(at(`${EDITOR}images/pictures.ts`));
+const { images } = await import(at(`${EDITOR}images/images.ts`));
 
 let boxes = [];
 afterEach(() => {
@@ -46,13 +46,13 @@ const open = async (text, options, attributes = {}) => {
   const field = host.appendChild(document.createElement('textarea'));
   field.setAttribute('aria-label', 'Text');
   field.value = text;
-  host.plugins = [pictures(options)];
+  host.plugins = [images(options)];
   box.append(host);
   assert.equal(await host.ready(), true, 'CONTROL: the live editor is there');
   const view = EditorView.findFromDOM(host.querySelector('[data-vera-part="editor"]'));
   ensureSyntaxTree(view.state, text.length, 1000);
   view.dispatch({ selection: { anchor: 0 } });
-  const drawn = () => [...host.querySelectorAll('[data-vera-part="picture"]')];
+  const drawn = () => [...host.querySelectorAll('[data-vera-part="image"]')];
   /** What is seen: an image is its address in braces. */
   const seen = () => {
     const copy = view.contentDOM.cloneNode(true);

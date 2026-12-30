@@ -42,7 +42,9 @@ export default [
   defaultRollupConfig(`${pkg.filename}-outline`, external, mangle, { input: 'src/outline/outline.ts', alwaysExternal: external }),
   /** `./paste`: a paste with formatting, as Markdown. */
   defaultRollupConfig(`${pkg.filename}-paste`, external, mangle, { input: 'src/paste/paste.ts', alwaysExternal: external }),
-  /** `./pictures`: the text's images, drawn in it. */
+  /** `./images`: the text's images, drawn in it. */
+  defaultRollupConfig(`${pkg.filename}-images`, external, mangle, { input: 'src/images/images.ts', alwaysExternal: external }),
+  /** `./pictures`: `./images` by the name it had, for one version. */
   defaultRollupConfig(`${pkg.filename}-pictures`, external, mangle, { input: 'src/pictures/pictures.ts', alwaysExternal: external }),
   /** `./uploads`: files sent where they were dropped, and their addresses in the text. */
   defaultRollupConfig(`${pkg.filename}-uploads`, external, mangle, { input: 'src/uploads/uploads.ts', alwaysExternal: external }),

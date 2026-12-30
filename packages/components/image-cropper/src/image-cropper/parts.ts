@@ -18,7 +18,7 @@ type Fields = Record<Side, HTMLInputElement>;
 const part = <T extends Element>(host: Element, name: string): T | null => host.querySelector<T>(`[data-vera-part="${name}"]`);
 /** `missing` names the first part that is not there, or is empty. */
 export const partsIn = (host: Element) => {
-  const area = part<HTMLElement>(host, 'picture');
+  const area = part<HTMLElement>(host, 'image');
   const fields = {} as Fields;
   let missing = area?.querySelector('img') ? '' : 'an image';
   for (const side of SIDES) {

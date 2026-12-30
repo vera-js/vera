@@ -103,7 +103,7 @@ describe('vera-lightbox', () => {
 
   it("the page's actions: cloned into the bar, told with the image, a download link follows it (CONTROL: a disabled one tells nothing)", async () => {
     box.innerHTML = `<vera-lightbox>${[1, 2].map((n) => `<a href="${svg(n)}"><img alt="P${n}" src="${svg(n)}"></a>`).join('')}
-      <template data-vera-part="actions"><a data-vera-href="picture" download value="save">Save</a><button type="button">Share</button><button type="button" value="off" aria-disabled="true">Off</button></template>
+      <template data-vera-part="actions"><a data-vera-href="image" download value="save">Save</a><button type="button">Share</button><button type="button" value="off" aria-disabled="true">Off</button></template>
     </vera-lightbox>`;
     host = box.firstElementChild;
     await until(() => host.hasAttribute('data-vera-lightbox'), 'the host to be served', 4000);

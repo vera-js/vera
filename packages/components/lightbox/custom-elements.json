@@ -121,7 +121,7 @@
             },
             {
               "name": "action",
-              "description": "Each of the page's own actions, cloned into the bar from a <template data-vera-part=\"actions\"> in the element. An <a data-vera-href=\"picture\"> takes the shown image's href."
+              "description": "Each of the page's own actions, cloned into the bar from a <template data-vera-part=\"actions\"> in the element. An <a data-vera-href=\"image\"> takes the shown image's href."
             },
             {
               "name": "count",
@@ -184,7 +184,7 @@
               "on": "action",
               "name": "data-vera-href",
               "values": [
-                "picture"
+                "image"
               ],
               "description": "On an <a>: it takes the shown image's href."
             },

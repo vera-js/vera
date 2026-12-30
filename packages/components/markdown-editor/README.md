@@ -91,7 +91,7 @@ What follows is written with the tag's names, and holds for both.
     - a table: `| a | b |`, then `| - | - |` on the next line or in the next paragraph, with as many cells. A row to write in comes with it, and `| c | d |` written right under a table is its next row.
   - **Its look** follows the text's size and direction. The parts `bullet` and `divider` are yours to style, and `.cm-line[data-vera-drawn="item"]` and `[data-vera-drawn="quote"]` are the lines; `.cm-line[data-vera-gap]`
     is a gap, whose height is its `line-height`.
-  - **Still seen:** the signs of code blocks; a table and an image (of `./pictures`) as text while the caret is in them; signs with no words in them yet; and signs Markdown itself takes for text. One
+  - **Still seen:** the signs of code blocks; a table and an image (of `./images`) as text while the caret is in them; signs with no words in them yet; and signs Markdown itself takes for text. One
     case of these can come up: where the space before `**(a)**` is taken out, a letter stands against the look, and Markdown has no way to write that.
 - **Install it** with `@codemirror/state`, `view`, `commands`, `language`, `lang-markdown` and `@lezer/common`. With no bundler, map those and the
   `live` entry in the page's import map.
@@ -130,12 +130,12 @@ What follows is written with the tag's names, and holds for both.
   characters does nothing, and never half of it.
 - **Files:** pasted files fire `beforefiles`, and with `accepts-files` dropped ones too. Cancel it to take them, then `insert()` what you want in the
   text, at `detail.at`: the caret, or where they were dropped. `detail.text` is what was pasted beside them: Excel and Word copy an image of the words too. With `accepts-files` a dropped file nobody takes does nothing.
-- **Images** of the text are drawn in it by a plugin in an entry of its own: `import { pictures } from '@vera-components/markdown-editor/pictures'`, then `editor.plugins = [pictures()]`. `![words](address)` is its image while the caret is
+- **Images** of the text are drawn in it by a plugin in an entry of its own: `import { images } from '@vera-components/markdown-editor/images'`, then `editor.plugins = [images()]`. `![words](address)` is its image while the caret is
   not in it; with the caret in it the text stands there, and the image behind it. A press selects the whole, so Backspace takes it out. With `symbols="never"` Backspace right behind it, or Delete right before it, does too, as one step to undo; elsewhere these take a letter of its text. An address one types is loaded when typing rests, not at each letter. One that
   cannot be loaded is shown as its text, and is asked for again once its text was gone into and left.
-  - `pictures({ address: (written) => … })` gives the address to load for the one in the text, for a path that is relative to the page the text becomes, or `null` for none. Where it throws, as `new URL` does for the `http://` of an address half typed, that one image is not drawn and the console has the error. An image from another site tells that site that the text
+  - `images({ address: (written) => … })` gives the address to load for the one in the text, for a path that is relative to the page the text becomes, or `null` for none. Where it throws, as `new URL` does for the `http://` of an address half typed, that one image is not drawn and the console has the error. An image from another site tells that site that the text
     was opened, so refuse those where people write texts for each other.
-  - One in a drawn table, and one whose address stands elsewhere in the text (`![words][1]`), stays text. The look is `[data-vera-part="picture"]`.
+  - One in a drawn table, and one whose address stands elsewhere in the text (`![words][1]`), stays text. The look is `[data-vera-part="image"]`.
 - **Uploads** are a plugin in an entry of its own. You send the file; it holds the place, shows that the file is on its way, and writes the address.
 
   ```js

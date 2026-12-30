@@ -19,7 +19,7 @@ const place = async (crop, attributes = '') => {
   const canvas = document.createElement('canvas');
   canvas.width = 400;
   canvas.height = 200;
-  box.innerHTML = `<vera-image-cropper ${attributes}><div data-vera-part="picture" style="width:400px"><img src="${canvas.toDataURL()}" alt="" draggable="false"></div>
+  box.innerHTML = `<vera-image-cropper ${attributes}><div data-vera-part="image" style="width:400px"><img src="${canvas.toDataURL()}" alt="" draggable="false"></div>
     ${SIDES.map((side, i) => `<input type="number" step="any" data-vera-part="${side}" value="${crop[i]}">`).join('')}</vera-image-cropper>`;
   host = box.firstElementChild;
   await until(() => part('frame') !== null && !['', 'auto'].includes(host.style.getPropertyValue('--vera-image-cropper-ratio')), 'the image', 4000);

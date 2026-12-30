@@ -91,9 +91,9 @@ To handle files yourself, listen for `beforefiles`. The files are in `detail.fil
 ## Show images in the text
 
 ```js
-import { pictures } from '@vera-components/markdown-editor/pictures';
+import { images } from '@vera-components/markdown-editor/images';
 
-editor.plugins = [pictures({ address: (written) => new URL(written, 'https://my.site/posts/').href })];
+editor.plugins = [images({ address: (written) => new URL(written, 'https://my.site/posts/').href })];
 ```
 
 - An image is drawn in place of its Markdown. With the cursor in it, the Markdown shows too. A press selects it, and Backspace deletes it.
@@ -231,11 +231,11 @@ editor.plugins = [typography({ replace: { '->': '→', '(c)': '©' }, dashes: fa
 
 ## Load a plugin with the editor
 
-`uploads`, `pictures`, `suggest` and `typography` bring CodeMirror with them, so an import at the top of your file loads it with the page. To load a plugin only when the editor loads, import it inside `extensions`.
+`uploads`, `images`, `suggest` and `typography` bring CodeMirror with them, so an import at the top of your file loads it with the page. To load a plugin only when the editor loads, import it inside `extensions`.
 
 ```js
 editor.plugins = [
-  { name: 'pictures', extensions: async () => (await import('@vera-components/markdown-editor/pictures')).pictures().extensions() },
+  { name: 'images', extensions: async () => (await import('@vera-components/markdown-editor/images')).images().extensions() },
 ];
 ```
 

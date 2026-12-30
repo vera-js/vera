@@ -19,7 +19,7 @@
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, nextId, wheelPixels, words } from '@verajs/components-utils';
-import { diagnostic } from '@verajs/shared-utils';
+import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { RULES, SHEET } from './lightbox/sheet.js';
 import { PROSE } from './diagnostics.js';
 import type { LightboxActionDetail, LightboxChangeDetail } from './types.js';
@@ -47,7 +47,7 @@ const BUTTONS = { close: 'Close', previous: 'Previous', next: 'Next', zoom: 'Zoo
 /** The page's own actions for the bar: a template, so they are inert and whole in server markup, cloned at the first opening. */
 const ACTIONS = ':scope>template[data-vera-part="actions"]';
 /** On an action link: its `href` is the shown image's, a Download link most often. */
-const FOLLOWS = '[data-vera-href="picture"]';
+const FOLLOWS = '[data-vera-href="image"]';
 /** A scroll this long still has ended, where the engine has no `scrollend`. */
 const STILL_MS = 150;
 /** A tap: down and up within this long, and this near. Two of them this close in time and place are a double tap. */
@@ -427,6 +427,7 @@ const serve = (host: LightboxHost): (() => void) => {
     if (actions !== null) {
       const made = actions.content.cloneNode(true) as DocumentFragment;
       for (const node of made.children) node.setAttribute('data-vera-part', 'action');
+      if (__DEV__ && made.querySelector('[data-vera-href="picture"]') !== null) warnOnce('lightbox', `<${host.localName}>`, 'lightbox-old-href', PROSE['lightbox-old-href']());
       follows = [...made.querySelectorAll<HTMLAnchorElement>(`a${FOLLOWS}`)];
       bar.append(made);
     }
