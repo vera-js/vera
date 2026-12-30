@@ -57,6 +57,9 @@ const BOTH = [
     const child = parent.appendChild(w.document.createElement('i'));
     parent.replaceChild({}, child);
   }],
+  ['insertAdjacentElement of no element', (w) => w.document.createElement('div').insertAdjacentElement('beforeend', 'x')],
+  ['insertAdjacentElement of a text node', (w) => w.document.createElement('div').insertAdjacentElement('beforeend', w.document.createTextNode('x'))],
+  ['insertAdjacentElement at no such place', (w) => w.document.createElement('div').insertAdjacentElement('inside', w.document.createElement('b'))],
   ['attachShadow with no mode', (w) => w.document.createElement('div').attachShadow({})],
   ['dispatchEvent with a non-event', (w) => w.document.createElement('div').dispatchEvent({})],
 ];

@@ -139,8 +139,9 @@ const IMITATIONS = new Map([
   ['packages/ssr/src/vera/views.ts', 1],
   ['packages/ssr/src/vera/shim.ts', 3],
   /** The Node base's two WebIDL helpers (a non-node, a missing argument) and three `Illegal constructor`s (Node,
-   *  CharacterData, an element no creation path made), since 2026-10-09; the per-method messages were four of the five. */
-  ['packages/ssr/src/vera/nodes.ts', 6],
+   *  CharacterData, an element no creation path made), since 2026-10-09; the per-method messages were four of the five.
+   *  `insertAdjacentElement`'s own, of what is no element, since 2026-12-30. */
+  ['packages/ssr/src/vera/nodes.ts', 7],
   ['packages/ssr/src/vera/events.ts', 1],
   ['packages/ssr/src/vera/stylesheets.ts', 2],
 ]);
