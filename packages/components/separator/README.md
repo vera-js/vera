@@ -39,6 +39,10 @@ import '@vera-components/separator/kit';
 wire([styles]);
 ```
 
+**What the page loads for it** is in the file, as `static dependencies`: the packages that have to be on the page for the tag once it is
+published, not what npm installs. An empty list means that the tag needs no script at all, not even this file. It speaks for the tag
+alone: a script or a directive of your own that uses the element still needs the element's script.
+
 ```html
 <vera-separator role="separator"></vera-separator>
 <p>Docs <vera-separator orientation="vertical" role="none"></vera-separator> Blog</p>

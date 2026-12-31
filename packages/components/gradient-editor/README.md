@@ -84,5 +84,9 @@ import '@vera-components/gradient-editor/kit';
 wire([styles]);
 ```
 
+**What the page loads for it** is in the file, as `static dependencies`: the packages that have to be on the page for the tag once it is
+published, not what npm installs. An empty list means that the tag needs no script at all, not even this file. It speaks for the tag
+alone: a script or a directive of your own that uses the element still needs the element's script.
+
 It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/gradient-editor` or the kit file.
 `./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

@@ -12,6 +12,8 @@ import { setup } from '@vera-components/table/behavior';
 const options = { tag: 'vera-table', attributes: ['zebra', 'density', 'borders', 'sticky', 'stacked', 'sort'], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraTable extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :host {
       display: block;

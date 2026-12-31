@@ -12,6 +12,8 @@ import { setup } from '@vera-components/resizer/behavior';
 const options = { tag: 'vera-resizer', attributes: ['collapsible', 'step-sizes', 'value-text', 'collapsed-text'], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraResizer extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :host {
       display: block;

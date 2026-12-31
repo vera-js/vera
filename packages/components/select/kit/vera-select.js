@@ -8,6 +8,8 @@ import { css } from '@verajs/styles';
 import { VeraSelect as Behavior } from '@vera-components/select/behavior';
 
 export class VeraSelect extends Behavior {
+  static dependencies = ['@verajs/core', '@verajs/renderer', '@verajs/renderer/keyed', '@verajs/renderer/slots', '@verajs/renderer/spread', '@verajs/styles'];
+
   static styles = css`
     :host(:not([hidden])), :host([hidden="until-found"]) {
       display: block;

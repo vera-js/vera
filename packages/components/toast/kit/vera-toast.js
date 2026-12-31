@@ -9,6 +9,8 @@ import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/toast/behavior';
 
 export class VeraToast extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :host > [data-vera-toast-state] {
       --_vera-toast-edge: var(--vera-border,light-dark(#e4e4ea,#2e2e37));

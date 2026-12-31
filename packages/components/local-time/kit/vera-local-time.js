@@ -9,6 +9,8 @@ import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/local-time/behavior';
 
 export class VeraLocalTime extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :host {
     }

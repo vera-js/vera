@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { buildSync } from 'esbuild';
 import { ROOT, packageDirs } from './packages.mjs';
+import { withDependencies } from './component-dependencies.mjs';
 import { lastValues, parse, split, usual } from './component-kit-css.mjs';
 
 const GONE = '[hidden]:not([hidden="until-found"])';
@@ -441,7 +442,7 @@ if (process.argv[1] && import.meta.filename === process.argv[1]) {
   }).map((dir) => dir.slice('packages/components/'.length));
   if (asked.sort().join() !== Object.keys(LOOKS).sort().join()) throw new Error(`packages with a look alone and a ./kit entry: ${asked}; in LOOKS: ${Object.keys(LOOKS).sort()}`);
   for (const name of Object.keys(LOOKS))
-    for (const [as, text] of [[`vera-${name}.js`, await kitOf(name)], ['custom-elements.json', await manifestOf(name)]]) {
+    for (const [as, text] of [[`vera-${name}.js`, await withDependencies(await kitOf(name), join(ROOT, 'packages/components', name))], ['custom-elements.json', await manifestOf(name)]]) {
       const file = join(ROOT, 'packages/components', name, 'kit', as);
       if (existsSync(file) && readFileSync(file, 'utf8') === text) continue;
       if (check) stale.push(`${name}/${as}`);

@@ -9,6 +9,8 @@ import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/split-view/behavior';
 
 export class VeraSplitView extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :where(:host > [data-vera-part="divider"]) {
       box-sizing: content-box;

@@ -11,6 +11,8 @@ import { css } from '@verajs/styles';
 const options = { tag: 'vera-card', attributes: ['variant'], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraCard extends define({ ...options, shadow: false, register: false }, () => undefined) {
+  static dependencies = [];
+
   static styles = css`
     :host {
       position: relative;

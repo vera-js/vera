@@ -9,6 +9,8 @@ import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/kbd/behavior';
 
 export class VeraKbd extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/renderer', '@verajs/styles'];
+
   static styles = css`
     :host [data-vera-part="combo"][data-vera-kbd] {
       font-family: inherit;

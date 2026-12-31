@@ -9,6 +9,8 @@ import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/command-palette/behavior';
 
 export class VeraCommandPalette extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :where(:host [data-vera-command-palette="dialog"]) {
       box-sizing: border-box;

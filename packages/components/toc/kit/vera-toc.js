@@ -9,6 +9,8 @@ import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/toc/behavior';
 
 export class VeraToc extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :where(:host nav :is(ol,ul)),
     :where(:host nav[data-vera-toc] :is(ol,ul)) {

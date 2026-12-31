@@ -12,6 +12,8 @@ import '@vera-components/tree/kit';
 import { options, setup } from '@vera-components/file-browser/behavior';
 
 export class VeraFileBrowser extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :where(:host [data-vera-part="dialog"]),
     :where(:host [data-vera-part="conflict"]) {

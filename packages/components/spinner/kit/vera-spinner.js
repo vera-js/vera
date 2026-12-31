@@ -9,6 +9,8 @@ import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/spinner/behavior';
 
 export class VeraSpinner extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = [];
+
   static styles = css`
     :host > [data-vera-part="arc"][data-vera-spinner] {
       display: inline-block;

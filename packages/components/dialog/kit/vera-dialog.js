@@ -9,6 +9,8 @@ import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/dialog/behavior';
 
 export class VeraDialog extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :host > dialog[data-vera-part="dialog"] > [data-vera-part="handle"] {
       display: grid;

@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { buildSync } from 'esbuild';
 import { ROOT, packageDirs } from './packages.mjs';
+import { withDependencies } from './component-dependencies.mjs';
 import { lastValues, parse, write } from './component-kit-css.mjs';
 
 /** A line of the top comment that a page builder reads as a field of its own: no description of ours may make one. */
@@ -126,7 +127,7 @@ if (process.argv[1] && import.meta.filename === process.argv[1]) {
   if (dirs.length === 0) throw new Error('no package has a ./kit entry');
   for (const dir of dirs) {
     const file = join(ROOT, dir, manifestOf(dir).exports['./kit']);
-    const text = await kitOf(dir, check ? undefined : console.log);
+    const text = await withDependencies(await kitOf(dir, check ? undefined : console.log), dirname(file));
     if (FIELD.test(text)) throw new Error(`${dir}: a line of its top comment reads as a field: ${FIELD.exec(text)[0]}`);
     if (existsSync(file) && readFileSync(file, 'utf8') === text) continue;
     if (check) stale.push(dir);

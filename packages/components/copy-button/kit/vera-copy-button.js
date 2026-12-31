@@ -12,6 +12,8 @@ import { setup } from '@vera-components/copy-button/behavior';
 const options = { tag: 'vera-copy-button', attributes: ['text', 'from', 'copied-label', 'failed-label'], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraCopyButton extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :host {
       display: contents;

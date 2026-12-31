@@ -11,6 +11,8 @@ import { css } from '@verajs/styles';
 const options = { tag: 'vera-skeleton', attributes: ['shape'], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraSkeleton extends define({ ...options, shadow: false, register: false }, () => undefined) {
+  static dependencies = [];
+
   static styles = css`
     :host {
       display: block;

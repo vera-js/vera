@@ -12,6 +12,8 @@ import { setup } from '@vera-components/image/behavior';
 const options = { tag: 'vera-image', attributes: [], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraImage extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :host {
       position: relative;

@@ -12,6 +12,8 @@ import { setup } from '@vera-components/popover/behavior';
 const options = { tag: 'vera-popover', attributes: ['placement'], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraPopover extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :host {
       inline-size: max-content;

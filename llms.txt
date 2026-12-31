@@ -1471,6 +1471,33 @@ NOT work without `wire(collections)`):
 
 **A `:has()` of the page's own on the body should name few elements** (`body:has(dialog:modal) .page-header`, not `body:has(dialog:modal) *`), or put a class on the body and key the rule on that. Several component sheets ask for `:checked`, `:disabled` or `:user-invalid` inside a `:has()`; with both on one page, Chrome restyles everything the page's rule names each time any element takes one of those states.
 
+## What a page loads for a component: `static dependencies`
+
+A component's class can say which packages a page has to load for its tag, beside `static styles`. Every `@vera-components/<name>/kit` file does.
+
+<!-- recipe -->
+```js
+import { define, html, wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+
+class Hello extends define({ tag: 'x-hello', shadow: false, register: false }, () => () => html`<p>Hello</p>`) {
+  static dependencies = ['@verajs/core', '@verajs/renderer'];
+}
+wire([renderer]);
+customElements.define('x-hello', Hello);
+document.body.innerHTML = '<x-hello></x-hello>';
+await new Promise((resolve) => setTimeout(resolve, 0));
+console.log(document.querySelector('p').textContent, Object.hasOwn(Hello, 'dependencies'));
+```
+
+- **It is what the page loads and wires for the tag once it is published**, not what npm installs. What the file imports for itself (a hook, `./behavior`) is not in it.
+- **`[]` means no script at all**: drawn by the server, the tag looks, reads and works the same with none, so its own file can be left out too. Write it only after you have measured it.
+- **Read it as the class's own field**: `Object.hasOwn(Class, 'dependencies')`. A class that extends another may do more than the other did.
+- **No list means not known**, so load everything the page has. Drop the list when you change the file's code, until it is made again. An edit of `static styles` alone keeps it.
+- **It speaks for the tag alone.** A script or a directive of the page's own that uses the element still needs the element's script.
+- At most one of `@verajs/static`, `@verajs/lite` and `@verajs/core` is in it. Directives are named by entry (`@verajs/directives/interactions`). An option that the page gives one (`interactions({ allowRefresh })`) is the page's own and not in the list.
+- For the components of Vera, an empty list was read in Chromium, Firefox and WebKit, with each attribute in at least one state, not in every combination.
+
 ## Components, by the words people use for them
 
 Each is `@vera-components/<name>`. Find the word here, then read that package's README (generated from the packages' `keywords`: do not hand-edit):

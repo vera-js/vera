@@ -12,6 +12,8 @@ import { setup } from '@vera-components/button-group/behavior';
 const options = { tag: 'vera-button-group', attributes: ['orientation', 'toggles'], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraButtonGroup extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :host {
       display: inline-flex;

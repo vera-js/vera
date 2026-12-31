@@ -11,6 +11,8 @@ import { css } from '@verajs/styles';
 const options = { tag: 'vera-separator', attributes: ['orientation'], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraSeparator extends define({ ...options, shadow: false, register: false }, () => undefined) {
+  static dependencies = [];
+
   static styles = css`
     :host(:empty:not([orientation="vertical"])) {
       display: block;

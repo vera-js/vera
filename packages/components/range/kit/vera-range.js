@@ -9,6 +9,8 @@ import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/range/behavior';
 
 export class VeraRange extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :where(:host input[data-vera-range]) {
       --_vera-range-tone: var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)));

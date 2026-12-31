@@ -9,6 +9,8 @@ import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/signature-pad/behavior';
 
 export class VeraSignaturePad extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :host [data-vera-part="pad"] {
       margin-block: 8px;

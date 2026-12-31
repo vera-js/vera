@@ -9,6 +9,8 @@ import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/image-cropper/behavior';
 
 export class VeraImageCropper extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :host [data-vera-part="frame"] {
       border: 2px solid var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)));

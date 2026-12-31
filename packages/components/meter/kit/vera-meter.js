@@ -11,6 +11,8 @@ import { css } from '@verajs/styles';
 const options = { tag: 'vera-meter', attributes: [], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraMeter extends define({ ...options, shadow: false, register: false }, () => undefined) {
+  static dependencies = [];
+
   static styles = css`
     :host {
       display: contents;

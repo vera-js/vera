@@ -67,6 +67,10 @@ import '@vera-components/textarea/kit';
 wire([styles]);
 ```
 
+**What the page loads for it** is in the file, as `static dependencies`: the packages that have to be on the page for the tag once it is
+published, not what npm installs. An empty list means that the tag needs no script at all, not even this file. It speaks for the tag
+alone: a script or a directive of your own that uses the element still needs the element's script.
+
 ```html
 <label for="notes">Notes</label>
 <vera-textarea scale="lg" autosize><textarea id="notes" name="notes" rows="4"></textarea></vera-textarea>

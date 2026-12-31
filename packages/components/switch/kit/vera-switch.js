@@ -9,6 +9,8 @@ import { css } from '@verajs/styles';
 import { switchOptions, switchSetup } from '@vera-components/switch/behavior';
 
 export class VeraSwitch extends define({ ...switchOptions, shadow: false, register: false }, switchSetup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :where(:host input[data-vera-switch]) {
       appearance: none;

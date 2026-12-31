@@ -12,6 +12,8 @@ import { setup } from '@vera-components/hover-card/behavior';
 const options = { tag: 'vera-hover-card', attributes: ['placement', 'delay'], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraHoverCard extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :host {
       box-sizing: border-box;

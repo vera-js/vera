@@ -6,6 +6,7 @@
 import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { ON } from './engine.js';
+import { BUTTONS, MARKED_STATES as STATES } from './kit-states.js';
 import { until } from './until.js';
 
 const D = (name, file) => `/packages/${name}/dist/development/${file}.js`;
@@ -29,19 +30,6 @@ afterEach(() => {
 const marked = (name) => pageOf(D(`components/${name}`, `vera-${name}`));
 const kit = (name) => pageOf(`/packages/components/${name}/kit/vera-${name}.js`);
 
-const IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='40'%3E%3C/svg%3E";
-const BUTTONS = '<button type="button">a</button><button type="button" aria-pressed="true">b</button><button type="button" hidden>c</button><button type="button">d</button>';
-/** `[marked, tag]`: the mark on the element, or on the child of the tag that goes around it. */
-const STATES = {
-  'button-group': ['', 'orientation="vertical"'].map((said) => [`<div role="group" data-vera-button-group ${said.replace(/^(?=.)/, 'data-vera-')}>${BUTTONS}</div>`, `<vera-button-group role="group" ${said}>${BUTTONS}</vera-button-group>`]),
-  'copy-button': ['', 'data-copied="true"', 'data-copied="false"'].map((how) => [`<button type="button" data-vera-copy-button ${how}><b>a</b></button>`, `<vera-copy-button text="x"><button type="button" ${how}><b>a</b></button></vera-copy-button>`]),
-  'error-summary': ['', 'hidden'].map((how) => [`<div data-vera-error-summary ${how}><h2>a</h2><ul><li><a href="#b">b</a></li></ul></div>`, `<vera-error-summary ${how}><h2>a</h2><ul><li><a href="#b">b</a></li></ul></vera-error-summary>`]),
-  'hover-card': ['', 'placement="inline-end"'].map((said) => [`<div id="c" popover="manual" data-vera-hover-card ${said.replace(/^(?=.)/, 'data-vera-')}>a</div>`, `<vera-hover-card id="c" popover="manual" ${said}>a</vera-hover-card>`]),
-  image: [IMG, 'data:image/png;base64,broken'].map((src) => ['span data-vera-image', 'vera-image'].map((tag) => `<${tag}><img alt="" width="60" height="40" src="${src}"><span data-vera-part="fallback" hidden>x</span></${tag.split(' ')[0]}>`)),
-  popover: ['', 'placement="block-start"'].map((said) => [`<div id="p" popover data-vera-popover ${said.replace(/^(?=.)/, 'data-vera-')}>a</div>`, `<vera-popover id="p" popover ${said}>a</vera-popover>`]),
-  resizer: ['aria-orientation="vertical"', '', 'aria-orientation="vertical" aria-disabled="true"', 'hidden'].map((said) => ['div data-vera-resizer', 'vera-resizer'].map((tag) => `<div style="display:flex;block-size:60px"><aside style="inline-size:200px">a</aside><${tag} role="separator" tabindex="0" ${said} aria-valuenow="200" aria-label="w"></${tag.split(' ')[0]}></div>`)),
-  tooltip: ['', 'placement="block-end"'].map((said) => [`<span id="t" popover="manual" data-vera-tooltip ${said.replace(/^(?=.)/, 'data-vera-')}>a</span>`, `<vera-tooltip id="t" popover="manual" ${said}>a</vera-tooltip>`]),
-};
 /** The browser's own for the element a tag stands in place of; a tag that goes around has no box. */
 const OWN = /^unicode-bidi/;
 const read = ({ win, stage }, name, goesAround) => {

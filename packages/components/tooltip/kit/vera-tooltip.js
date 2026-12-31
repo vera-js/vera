@@ -12,6 +12,8 @@ import { setup } from '@vera-components/tooltip/behavior';
 const options = { tag: 'vera-tooltip', attributes: ['placement', 'delay'], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraTooltip extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :host {
       box-sizing: border-box;

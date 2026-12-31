@@ -11,6 +11,8 @@ import { css } from '@verajs/styles';
 const options = { tag: 'vera-badge', attributes: ['variant', 'appearance'], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraBadge extends define({ ...options, shadow: false, register: false }, () => undefined) {
+  static dependencies = [];
+
   static styles = css`
     :host {
       --_vera-badge-tone: var(--vera-fg-muted,light-dark(#5f5f6b,#a1a1aa));

@@ -56,6 +56,10 @@ import '@vera-components/color-swatch/kit';
 wire([styles]);
 ```
 
+**What the page loads for it** is in the file, as `static dependencies`: the packages that have to be on the page for the tag once it is
+published, not what npm installs. An empty list means that the tag needs no script at all, not even this file. It speaks for the tag
+alone: a script or a directive of your own that uses the element still needs the element's script.
+
 ```html
 <vera-color-swatch style="--vera-color-swatch-color: coral"><button type="button" aria-label="Coral" aria-pressed="true"></button></vera-color-swatch>
 <vera-color-swatch style="--vera-color-swatch-color: teal"><label><input type="radio" name="paint" value="teal"> Teal</label></vera-color-swatch>

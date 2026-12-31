@@ -12,6 +12,8 @@ import { setup } from '@vera-components/error-summary/behavior';
 const options = { tag: 'vera-error-summary', attributes: ['for'], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraErrorSummary extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+
   static styles = css`
     :host {
       display: block;

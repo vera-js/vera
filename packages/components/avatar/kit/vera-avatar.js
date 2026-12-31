@@ -9,6 +9,8 @@ import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/avatar/behavior';
 
 export class VeraAvatar extends define({ ...options, shadow: false, register: false }, setup) {
+  static dependencies = ['@verajs/core', '@verajs/renderer', '@verajs/styles'];
+
   static styles = css`
     :host {
       display: inline-block;
