@@ -1,10 +1,7 @@
 ---
-'@vera-components/avatar': patch
-'@vera-components/image-cropper': patch
-'@vera-components/lightbox': patch
 '@vera-components/markdown-editor': patch
 '@vera-components/rich-text-editor': patch
 '@vera-components/signature-pad': patch
 ---
 
-An image is called an image, and no longer an image, in what the components say and in their docs. The lightbox's default words change with it: its viewer is named "Images", and "This image did not load." Give your own by `label` and `failed-text`. No name in your markup or your code changes.
+An image is called an image, and no longer a picture, in messages and docs, as in the avatar, the image, the cropper and the lightbox before.

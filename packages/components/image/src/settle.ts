@@ -9,7 +9,7 @@ type State = 'loaded' | 'failed';
 /** Writes how it went on the box, and shows the author's fallback, or hides it again once another source has loaded. */
 const settle = (img: HTMLImageElement, state: State): void => {
   const box = img.closest('[data-vera-image]');
-  /** The box's first image is its picture; another is the author's, such as one in the fallback. */
+  /** The box's first image is the one it shows; another is the author's, such as one in the fallback. */
   if (box === null || box.querySelector('img') !== img) return;
   box.setAttribute('data-vera-image', state);
   const fallback = box.querySelector<HTMLElement>('[data-vera-part="fallback"]');

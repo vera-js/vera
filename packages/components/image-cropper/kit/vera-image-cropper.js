@@ -41,7 +41,7 @@ export class VeraImageCropper extends define({ ...options, shadow: false, regist
     :host {
       display: block;
     }
-    :host [data-vera-part="picture"] {
+    :host [data-vera-part="image"] {
       position: relative;
       inline-size: fit-content;
       max-inline-size: 100%;
@@ -50,7 +50,7 @@ export class VeraImageCropper extends define({ ...options, shadow: false, regist
       user-select: none;
       -webkit-user-select: none;
     }
-    :host [data-vera-part="picture"] > img {
+    :host [data-vera-part="image"] > img {
       display: block;
       max-inline-size: 100%;
       block-size: auto;
@@ -118,14 +118,14 @@ export class VeraImageCropper extends define({ ...options, shadow: false, regist
       left: calc(-100%*var(--vera-image-cropper-left)/var(--vera-image-cropper-width));
       top: calc(-100%*var(--vera-image-cropper-top)/var(--vera-image-cropper-height));
     }
-    :host(:not([data-vera-image-cropper=""])) :is([data-vera-part="picture"],[data-vera-part="preview"]) > img {
+    :host(:not([data-vera-image-cropper=""])) :is([data-vera-part="image"],[data-vera-part="preview"]) > img {
       rotate: calc(var(--vera-image-cropper-turn)*1deg);
     }
-    :host(:is([data-vera-image-cropper="90"],[data-vera-image-cropper="270"])) [data-vera-part="picture"] {
+    :host(:is([data-vera-image-cropper="90"],[data-vera-image-cropper="270"])) [data-vera-part="image"] {
       inline-size: var(--_vera-image-cropper-across);
       aspect-ratio: 1/var(--_vera-image-cropper-upright);
     }
-    :host(:is([data-vera-image-cropper="90"],[data-vera-image-cropper="270"])) [data-vera-part="picture"] > img {
+    :host(:is([data-vera-image-cropper="90"],[data-vera-image-cropper="270"])) [data-vera-part="image"] > img {
       position: absolute;
       left: 50%;
       top: 50%;
@@ -143,7 +143,7 @@ export class VeraImageCropper extends define({ ...options, shadow: false, regist
     :host([hidden]:not([hidden="until-found"])) {
       display: none;
     }
-    :host [data-vera-part="picture"] > img[hidden]:not([hidden="until-found"]) {
+    :host [data-vera-part="image"] > img[hidden]:not([hidden="until-found"]) {
       display: none;
     }
   `;
