@@ -27,6 +27,23 @@ test('kit css: a rule inside @media is in the way as any other', () => {
   assert.deepEqual(heads(':host > [x]{color:red}@media print{:host > [y]{padding:1px}}:host > [x]{margin:0}').length, 3);
 });
 
-test('kit css: a property both say is said once, by the later one', () => {
-  assert.deepEqual(lines(':host > a{color:red;margin:0}:host > a{color:blue}'), [':host > a {', '  margin: 0;', '  color: blue;', '}']);
+test('kit css: a property both say is said once when it is said alike, and two values both stay in their order', () => {
+  assert.deepEqual(lines(':host > a{color:red;margin:0}:host > a{color:red;top:0}'), [':host > a {', '  margin: 0;', '  color: red;', '  top: 0;', '}']);
+  assert.deepEqual(lines(':host > a{height:100vh}:host > a{height:100dvb}'), [':host > a {', '  height: 100vh;', '  height: 100dvb;', '}'], 'the first is for an engine that does not know dvb');
+});
+
+/** Pairs of which one sets the other, or both name one thing: a rule between two with either is in the way of the other. */
+const SAME = [
+  ['font', 'line-height'], ['font', 'font-size'], ['place-items', 'align-items'], ['place-items', 'justify-items'], ['place-content', 'justify-content'], ['place-self', 'align-self'],
+  ['gap', 'row-gap'], ['gap', 'column-gap'], ['grid-gap', 'row-gap'], ['columns', 'column-count'], ['flex-flow', 'flex-direction'], ['flex-flow', 'flex-wrap'], ['grid-area', 'grid-row-start'], ['grid-area', 'grid-column'],
+  ['white-space', 'text-wrap'], ['word-wrap', 'overflow-wrap'], ['-webkit-user-select', 'user-select'], ['all', 'color'],
+  ['min-width', 'min-inline-size'], ['max-height', 'max-block-size'], ['width', 'inline-size'], ['inset', 'top'], ['border', 'border-inline-start-color'], ['border-radius', 'border-start-end-radius'],
+];
+const OTHER = [['color', 'background-color'], ['row-gap', 'column-gap'], ['align-items', 'justify-items'], ['line-height', 'font-size'], ['width', 'border-width'], ['width', 'min-width'], ['flex-direction', 'flex-wrap'], ['all', '--x'], ['--x', '--x-y']];
+
+test('kit css: a property that sets another is in the way of it, each way round', () => {
+  /** Both moves are blocked when the rule between says a property of the first and one of the later: the first holds `one`, so does the later. */
+  const count = (one, other) => heads(`:host > [x]{${one}:1}:host > [y]{${other}:2}:host > [x]{${one}:3}`).length;
+  for (const [a, b] of SAME) assert.deepEqual([count(a, b), count(b, a)], [3, 3], `${a} and ${b}`);
+  for (const [a, b] of OTHER) assert.deepEqual([count(a, b), count(b, a)], [2, 2], `${a} and ${b}`);
 });

@@ -221,12 +221,34 @@ const depthOf = (selector) => {
 const meet = (a, b, from, to) => (from === undefined || !(from.least < to.least ? !from.more : to.least < from.least && !to.more)) && a.drawn === b.drawn && (a.name === '' || b.name === '' || a.name === b.name) && [...a.values].every(([name, value]) => !b.values.has(name) || b.values.get(name) === value);
 const nameOf = (declaration) => declaration.slice(0, declaration.indexOf(':')).trim();
 const SIDES = /-(?:block|inline)(?:-(?:start|end))?|-(?:top|right|bottom|left)|-(?:start|end)-(?:start|end)/g;
-/** Whether two properties may set the same thing: the same one, one that holds the other, or two ways to name a side. */
+/** Properties that set others whose names don't begin with theirs. */
+const SETS = new Map([
+  ['font', ['line-height']],
+  ['place-items', ['align-items', 'justify-items']],
+  ['place-content', ['align-content', 'justify-content']],
+  ['place-self', ['align-self', 'justify-self']],
+  ['gap', ['row-gap', 'column-gap']],
+  ['columns', ['column-width', 'column-count']],
+  ['flex-flow', ['flex-direction', 'flex-wrap']],
+  ['grid-area', ['grid-row', 'grid-column']],
+  ['white-space', ['text-wrap']],
+]);
+/** One name for the names of one thing: a side or a size said by the page or by the writing, an engine's own prefix, an old name. */
+const plainly = (name) =>
+  name
+    .replace(/^-(?:webkit|moz)-/, '')
+    .replace(/^grid-(?=(?:row-|column-)?gap$)/, '')
+    .replace(/^word-wrap$/, 'overflow-wrap')
+    .replace(SIDES, '')
+    .replace(/^(min-|max-|contain-intrinsic-)?(?:inline-size|block-size|width|height)$/, (_, of = '') => `${of}size`)
+    .replace(/^(?:top|right|bottom|left)$/, 'inset');
+/** Whether two properties may set the same thing: the same one, one that sets the other, or two names of one. */
 const share = (a, b) => {
   if (a === b) return true;
   if (a.startsWith('--') || b.startsWith('--')) return false;
-  const [x, y] = [a, b].map((each) => each.replace(SIDES, '').replace(/^(?:inline|block)-size$|^width$|^height$/, 'size').replace(/^(?:top|right|bottom|left)$/, 'inset'));
-  return x === y || x.startsWith(`${y}-`) || y.startsWith(`${x}-`);
+  const [x, y] = [plainly(a), plainly(b)];
+  const sets = (one, other) => one === other || one === 'all' || other.startsWith(`${one}-`) || (SETS.get(one) ?? []).some((each) => other === each || other.startsWith(`${each}-`));
+  return sets(x, y) || sets(y, x);
 };
 
 /**
@@ -260,8 +282,8 @@ const join = (list, all, weighs, nameFor, apart) => {
     }
     const from = all.indexOf(first.selectors.at(-1)) + 1;
     const to = all.indexOf(rule.selectors[0]);
-    /** A declaration both say is said once, where the later one's value is the one that counts. */
-    const merged = [...first.body.filter((d) => !rule.body.some((e) => said([d])[0] === said([e])[0])), ...rule.body];
+    /** A declaration both say alike is said once. Two values of one property both stay, in their order: the first may be for an engine that doesn't know the second. */
+    const merged = [...first.body.filter((d) => !rule.body.includes(d)), ...rule.body];
     if (passes(rule, from, to)) {
       first.body = merged;
       leave(rule, first);
