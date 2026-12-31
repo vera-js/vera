@@ -76,7 +76,7 @@ import '@vera-components/rating/kit';
 ```
 
 The `wire` line is in a file of its own, imported first: imports run before the lines under them, and a `<vera-rating>` that is in the
-page's HTML already would be there without its look.
+page's HTML already would be there without its look, or empty.
 
 **What the page loads for it** is in the file, as `static dependencies`: the packages that have to be on the page for the tag once it is
 published, not what npm installs. An empty list means that the tag needs no script at all, not even this file. It speaks for the tag
