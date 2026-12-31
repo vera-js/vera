@@ -18,17 +18,17 @@ import { execFileSync } from 'node:child_process';
 /** Whether an error is a launch VOID (a second hang for one sample). */
 export const isLaunchVoid = (error) => error?.launchVoid === true;
 
-/** Every running process as `{ pid, ppid, path }`: Windows through CIM, elsewhere through `ps`. */
+/** Every running process as `{ pid, ppid, path, started }`: Windows through CIM, elsewhere through `ps`. `started` is Windows' alone, in its ticks: elsewhere an orphan gets a living parent. */
 const processes = () => {
   if (process.platform === 'win32') {
     const out = execFileSync(
       'powershell',
-      ['-NoProfile', '-Command', 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId)|$($_.ParentProcessId)|$($_.ExecutablePath)" }'],
+      ['-NoProfile', '-Command', 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId)|$($_.ParentProcessId)|$(if ($_.CreationDate) { $_.CreationDate.ToUniversalTime().Ticks })|$($_.ExecutablePath)" }'],
       { encoding: 'utf8', windowsHide: true },
     );
     return out.split(/\r?\n/).filter(Boolean).map((line) => {
-      const [pid, ppid, path] = line.split('|');
-      return { pid: Number(pid), ppid: Number(ppid), path: path ?? '' };
+      const [pid, ppid, started, path] = line.split('|');
+      return { pid: Number(pid), ppid: Number(ppid), path: path ?? '', started: BigInt(started || 0) };
     });
   }
   return execFileSync('ps', ['-A', '-o', 'pid=,ppid=,command='], { encoding: 'utf8' })
@@ -51,18 +51,27 @@ export const isRunning = (command, executable, platform = process.platform) => {
 };
 
 /**
+ * The PIDs to kill for `self`: each child of it running `executable`, with every descendant, descendants first. An orphan on Windows keeps the number of a parent that is gone,
+ * and the number is given out again: one that is older than its parent is somebody else's (fifteen were killed for two, 2026-12-31).
+ */
+export const hungOf = (all, self, executable, platform = process.platform) => {
+  const childrenOf = ({ pid, started }) => all.filter((each) => each.ppid === pid && each.pid !== pid && (platform !== 'win32' || each.started >= started));
+  const own = all.find(({ pid }) => pid === self);
+  const order = [];
+  const visit = (each) => {
+    for (const child of childrenOf(each)) visit(child);
+    order.push(each.pid);
+  };
+  if (own !== undefined) for (const each of childrenOf(own)) if (isRunning(each.path, executable, platform)) visit(each);
+  return order;
+};
+
+/**
  * Kills the hung launch: each child of this process running `executable`, with every descendant, by exact PID.
  * Returns the PIDs killed (descendants first, so none is re-parented away before its turn).
  */
 export const killHung = (executable) => {
-  const all = processes();
-  const roots = all.filter((p) => p.ppid === process.pid && isRunning(p.path, executable)).map((p) => p.pid);
-  const order = [];
-  const visit = (pid) => {
-    for (const child of all) if (child.ppid === pid) visit(child.pid);
-    order.push(pid);
-  };
-  for (const pid of roots) visit(pid);
+  const order = hungOf(processes(), process.pid, executable);
   for (const pid of order) {
     try {
       process.kill(pid, 'SIGKILL');

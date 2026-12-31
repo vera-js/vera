@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isLaunchVoid, isRunning, killHung, launchGuard } from '../bench/launch.mjs';
+import { hungOf, isLaunchVoid, isRunning, killHung, launchGuard } from '../bench/launch.mjs';
 import { withoutComments } from './source-comments.mjs';
 
 /** A stub engine: each launch takes the next plan entry, 'hang' (never settles) or 'ok' (a browser that records close). */
@@ -106,6 +106,27 @@ const until = async (probe) => {
   for (let i = 0; i < 100 && !probe(); i++) await new Promise((resolve) => setTimeout(resolve, 50));
   return probe();
 };
+
+test('a process that is older than its parent is another\'s orphan on Windows, and is not killed with it', () => {
+  const each = (pid, ppid, started, path = 'x.exe') => ({ pid, ppid, started: BigInt(started), path });
+  const all = [
+    each(10, 1, 100, 'node.exe'),
+    each(20, 10, 200, 'browser.exe'),
+    each(21, 20, 210),
+    /** Two that had the number 20, and one 10, for a parent long gone; the first has a child of its own. */
+    each(30, 20, 50),
+    each(31, 30, 60),
+    each(32, 20, 199),
+    each(33, 10, 90, 'browser.exe'),
+    /** The child of this process that is no browser. */
+    each(40, 10, 220),
+  ];
+  assert.deepEqual(hungOf(all, 10, 'browser.exe', 'win32'), [21, 20]);
+  /** One started in the same tick is its child. */
+  assert.deepEqual(hungOf([...all, each(22, 20, 200)], 10, 'browser.exe', 'win32'), [21, 22, 20]);
+  /** CONTROL: by the numbers alone the others are taken too. */
+  assert.deepEqual(hungOf(all, 10, 'browser.exe', 'linux'), [21, 31, 30, 32, 20, 33]);
+});
 
 test('the real kill: a child of this process running the engine\'s executable is killed with its own child, by PID', async () => {
   /** A child running this Node binary, which starts a grandchild: the shape of a browser and its content process. */
