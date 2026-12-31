@@ -14,11 +14,6 @@ export class VeraSelect extends Behavior {
       position: relative;
       color: var(--vera-fg,light-dark(#0f0f14,#f2f2f5));
     }
-    :where(:scope:not([hidden]), :scope[hidden="until-found"]) {
-      display: block;
-      position: relative;
-      color: var(--vera-fg,light-dark(#0f0f14,#f2f2f5));
-    }
 
     :where([part='trigger']) {
       display: flex;
@@ -36,16 +31,14 @@ export class VeraSelect extends Behavior {
       text-align: start;
       cursor: pointer;
     }
-    :host([sizing='options']:not([multi])),
-    :where(:scope[sizing='options']:not([multi])) {
+    :host([sizing='options']:not([multi])) {
       inline-size: fit-content;
     }
     :where([part='trigger'][aria-disabled='true']) {
       opacity: 0.55;
       cursor: default;
     }
-    :host([aria-invalid='true']) :where([part='trigger']),
-    :where(:scope[aria-invalid='true']) :where([part='trigger']) {
+    :host([aria-invalid='true']) :where([part='trigger']) {
       border-color: var(--vera-danger,light-dark(#c4321c,#ff7a66));
     }
     :where([part='trigger']):focus-visible {

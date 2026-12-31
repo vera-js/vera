@@ -47,7 +47,13 @@ const SHEETLESS = new Set(['vera-code-editor', 'vera-markdown-editor', 'vera-ric
 /** `<vera-select>` is a class of its own, which draws in a shadow root or, with `light`, in the page: its sheet serves both, so it is written as it stands. */
 const selectOf = async (dir) => {
   const { name, version, description } = manifestOf(dir);
-  const text = await textOf(dir, "import { SELECT_STYLES } from './select/styles.js'", 'SELECT_STYLES');
+  /**
+   * The sheet says a few rules for `:host` and for `:scope`. `@verajs/styles` writes `:host` as the scope's root in the page, so the second says it again, and with
+   * no `@scope` it is the page's own `<html>`. The file has the first alone.
+   */
+  const said = await textOf(dir, "import { SELECT_STYLES } from './select/styles.js'", 'SELECT_STYLES');
+  const text = said.replace(/^ *:where\(:scope[^{]*\{[^}]*\}\n/gm, (rule, at) => (/,\s*$/.test(said.slice(0, at)) ? rule.slice(rule.indexOf('{')) : '')).replace(/,\s*\{/g, ' {');
+  if (!said.includes(':scope') || text.includes(':scope')) throw new Error(`${dir}: its sheet says :scope otherwise than this script reads it`);
   if (/[\\`]|\$\{/.test(text)) throw new Error(`${dir}: its sheet holds what a css text can't carry`);
   return `/**
  * ${name} ${version}
