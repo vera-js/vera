@@ -340,7 +340,7 @@ export const setup = (host: HTMLElement) => {
         () => {
           if (!__DEV__) return;
           const { missing, turn } = partsIn(host);
-          if (__DEV__ && host.querySelector('[data-vera-part="picture"]') !== null) warnOnce('image-cropper', `<${host.localName}>`, 'image-cropper-old-part', PROSE['image-cropper-old-part']());
+          if (__DEV__ && host.querySelector('[data-vera-part="picture"]') !== null) warnOnce('image-cropper', `<${host.localName}>`, 'image-cropper-old-part', __DEV__ && PROSE['image-cropper-old-part']());
           else if (missing !== '') console.warn(diagnostic('image-cropper', `<${host.localName}>`, 'image-cropper-parts', __DEV__ && PROSE['image-cropper-parts'](missing)));
           if (turn === null && host.querySelector('[data-vera-part="turn-left"],[data-vera-part="turn-right"]') !== null)
             console.warn(diagnostic('image-cropper', `<${host.localName}>`, 'image-cropper-no-turn', __DEV__ && PROSE['image-cropper-no-turn']()));

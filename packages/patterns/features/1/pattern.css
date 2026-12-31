@@ -67,7 +67,7 @@
     }
   }
 
-  /* A panel: text beside an image, one over the other where there is no room.
+  /* A panel: text beside a picture, one over the other where there is no room.
      Keep :not([hidden]), or every panel shows at once. */
   .vp-features section[data-value]:not([hidden]) {
     display: grid;

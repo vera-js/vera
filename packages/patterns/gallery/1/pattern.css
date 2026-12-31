@@ -1,5 +1,5 @@
 /* Vera pattern: gallery, version 1
-   Yours to change. A link's href is the image the viewer shows, and its img the small one: give each a file of its own size.
+   Yours to change. A link's href is the picture the viewer shows, and its img the small one: give each a file of its own size.
    The swipe, the zoom, the keys and the full screen are the component's and are not here.
    Colors and corners follow the page's --vera-* properties; the value after each is Vera's own, light and dark.
    All of it is in @layer vera, so a rule of yours in no layer wins, and so does a Tailwind class once your CSS says
@@ -64,14 +64,14 @@
     font-size: 0.9375rem;
   }
 
-  /* The viewer, which the component makes at the first press. Dark on a light page too, so that an image is seen against black */
+  /* The viewer, which the component makes at the first press. Dark on a light page too, so that a picture is seen against black */
   .vp-gallery [data-vera-part="viewer"] {
     background: var(--vera-bg, light-dark(#fff, #0c0c10));
     color: var(--vera-fg, light-dark(#0f0f14, #f2f2f5));
     color-scheme: dark;
   }
 
-  /* Over a shade, so that it is read on a light image. The space beneath is the row of buttons' */
+  /* Over a shade, so that it is read on a light picture. The space beneath is the row of buttons' */
   .vp-gallery [data-vera-part="caption"] {
     box-sizing: border-box;
     inline-size: 100%;
@@ -87,7 +87,7 @@
     align-items: center;
   }
 
-  /* Keep :not([hidden]): with one image the component hides the two that turn it */
+  /* Keep :not([hidden]): with one picture the component hides the two that turn it */
   .vp-gallery [data-vera-part="bar"] > button:not([hidden]),
   .vp-gallery [data-vera-part="failed"] button {
     box-sizing: border-box;

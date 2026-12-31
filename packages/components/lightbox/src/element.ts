@@ -427,7 +427,7 @@ const serve = (host: LightboxHost): (() => void) => {
     if (actions !== null) {
       const made = actions.content.cloneNode(true) as DocumentFragment;
       for (const node of made.children) node.setAttribute('data-vera-part', 'action');
-      if (__DEV__ && made.querySelector('[data-vera-href="picture"]') !== null) warnOnce('lightbox', `<${host.localName}>`, 'lightbox-old-href', PROSE['lightbox-old-href']());
+      if (__DEV__ && made.querySelector('[data-vera-href="picture"]') !== null) warnOnce('lightbox', `<${host.localName}>`, 'lightbox-old-href', __DEV__ && PROSE['lightbox-old-href']());
       follows = [...made.querySelectorAll<HTMLAnchorElement>(`a${FOLLOWS}`)];
       bar.append(made);
     }
