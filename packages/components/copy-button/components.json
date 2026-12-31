@@ -3,7 +3,9 @@
   "package": "@vera-components/copy-button",
   "entries": [
     ".",
-    "./copy-button.css"
+    "./behavior",
+    "./copy-button.css",
+    "./kit"
   ],
   "components": [
     {

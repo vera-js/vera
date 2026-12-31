@@ -3,7 +3,9 @@
   "package": "@vera-components/tooltip",
   "entries": [
     ".",
-    "./tooltip.css"
+    "./behavior",
+    "./tooltip.css",
+    "./kit"
   ],
   "components": [
     {

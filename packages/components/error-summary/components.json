@@ -3,7 +3,9 @@
   "package": "@vera-components/error-summary",
   "entries": [
     ".",
-    "./error-summary.css"
+    "./behavior",
+    "./error-summary.css",
+    "./kit"
   ],
   "components": [
     {

@@ -33,21 +33,46 @@
       "development": "./dist/development/vera-popover.js",
       "default": "./dist/vera-popover.min.js"
     },
-    "./popover.css": "./dist/vera-popover.css"
+    "./behavior": {
+      "types": "./dist/development/vera-popover-behavior.d.ts",
+      "development": "./dist/development/vera-popover-behavior.js",
+      "default": "./dist/vera-popover-behavior.min.js"
+    },
+    "./popover.css": "./dist/vera-popover.css",
+    "./kit": "./kit/vera-popover.js"
   },
   "sideEffects": [
     "./dist/development/vera-popover.js",
     "./dist/vera-popover.min.js",
-    "./dist/vera-popover.css"
+    "./dist/vera-popover.css",
+    "./dist/development/vera-popover-behavior.js",
+    "./dist/vera-popover-behavior.min.js",
+    "./kit/vera-popover.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],
   "vera": {
     "kind": "attribute",
-    "surface": "components.json"
+    "surface": "components.json",
+    "installs": [
+      "./behavior"
+    ]
   },
   "scripts": {
     "build": "wireit"

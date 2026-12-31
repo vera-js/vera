@@ -3,7 +3,9 @@
   "package": "@vera-components/image",
   "entries": [
     ".",
-    "./image.css"
+    "./behavior",
+    "./image.css",
+    "./kit"
   ],
   "components": [
     {

@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-image.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-image",
+          "name": "VeraImage",
+          "description": "A placeholder behind the <img> you write, and your own fallback over it when it fails.",
+          "attributes": [],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Your <img>, and what shows where it fails, by data-vera-part=\"fallback\"."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "fallback",
+              "description": "What shows over an image that failed. Serve it hidden, with aria-hidden=\"true\" unless it holds a control."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-image-placeholder"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-hover"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

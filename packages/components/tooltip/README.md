@@ -46,3 +46,26 @@ const root = document.body.appendChild(document.createElement('div')).attachShad
 adopt(root);
 root.innerHTML = '<button aria-describedby="t">Save</button><span id="t" data-vera-tooltip popover="manual">Saves a draft</span>';
 ```
+
+## The tag, `<vera-tooltip>`
+
+The same as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-tooltip>` is the tooltip, and its control has its id.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/tooltip/kit';
+
+wire([styles]);
+```
+
+```html
+<button type="button" aria-describedby="save-tip">Save</button>
+<vera-tooltip id="save-tip" popover="manual" placement="block-end">Saves a draft</vera-tooltip>
+```
+
+`placement` is the side it shows on, `delay` its own wait in milliseconds.
+
+What it does comes from `@vera-components/tooltip/behavior`: this package without the look, and the tag's setup. That entry can change in a minor version while this
+package is below 1.0. The tag needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look with
+no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run.

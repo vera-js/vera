@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-copy-button.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-copy-button",
+          "name": "VeraCopyButton",
+          "description": "A button you write that copies text: its own, or what another element shows. It says how it went, once, and keeps its name and its width.",
+          "attributes": [
+            {
+              "name": "text",
+              "description": "The text to copy, where from is not there."
+            },
+            {
+              "name": "from",
+              "description": "The id of the element to copy: a field's value, else its text as it is seen."
+            },
+            {
+              "name": "copied-label",
+              "description": "What is said once it is copied. Default \"Copied\"."
+            },
+            {
+              "name": "failed-label",
+              "description": "What is said when it could not be. Default \"Could not copy\"."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Your <button type=\"button\">. Its aria-disabled=\"true\" copies nothing."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-danger"
+            },
+            {
+              "name": "--vera-success"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

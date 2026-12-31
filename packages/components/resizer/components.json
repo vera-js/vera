@@ -3,7 +3,9 @@
   "package": "@vera-components/resizer",
   "entries": [
     ".",
-    "./resizer.css"
+    "./behavior",
+    "./resizer.css",
+    "./kit"
   ],
   "components": [
     {

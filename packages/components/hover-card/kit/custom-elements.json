@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-hover-card.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-hover-card",
+          "name": "VeraHoverCard",
+          "description": "A preview of where a link goes, shown when the pointer rests on it or a keyboard user stops there. Touch opens nothing and follows the link.",
+          "attributes": [
+            {
+              "name": "placement",
+              "description": "The side it opens on; below the link without it. It flips when there is no room.",
+              "type": {
+                "text": "\"block-start\" | \"inline-start\" | \"inline-end\""
+              }
+            },
+            {
+              "name": "delay",
+              "description": "Its own wait before it opens, in milliseconds. Default 600."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "The card. Give the tag an id, which the link's data-vera-hover-card names, and popover=\"manual\"."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-shadow"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

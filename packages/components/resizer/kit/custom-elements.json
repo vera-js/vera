@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-resizer.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-resizer",
+          "name": "VeraResizer",
+          "description": "A bar you write between two elements, which resizes one of them, by a drag or the keys. The bounds are that element's own min-width and max-width (or heights).",
+          "attributes": [
+            {
+              "name": "collapsible",
+              "description": "Present: a drag past half the minimum collapses the element too. Enter collapses it with or without this."
+            },
+            {
+              "name": "step-sizes",
+              "description": "Two whole numbers, \"16 64\": the pixels an arrow moves the bar, and with Shift. Default 10 and 50."
+            },
+            {
+              "name": "value-text",
+              "description": "How the size is said, with {count}. Default \"{count} pixels\". Add -one, -few, -other and so on for the plural forms of the language."
+            },
+            {
+              "name": "collapsed-text",
+              "description": "What is said of a collapsed element. Default \"Collapsed\"."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Nothing. Give the tag role=\"separator\", tabindex=\"0\", aria-orientation, aria-valuenow and a name."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-focus"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -3,7 +3,9 @@
   "package": "@vera-components/hover-card",
   "entries": [
     ".",
-    "./hover-card.css"
+    "./behavior",
+    "./hover-card.css",
+    "./kit"
   ],
   "components": [
     {

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-tooltip.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-tooltip",
+          "name": "VeraTooltip",
+          "description": "A tooltip on the markup you write, for the element whose aria-labelledby or aria-describedby names it. Touch opens nothing: the words are read already.",
+          "attributes": [
+            {
+              "name": "placement",
+              "description": "The side it shows on; above its trigger without it. It flips when there is no room.",
+              "type": {
+                "text": "\"block-end\" | \"inline-start\" | \"inline-end\""
+              }
+            },
+            {
+              "name": "delay",
+              "description": "Its own wait under the pointer, in milliseconds. Default 500. Focus by the keyboard shows it at once."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Text alone. Give the tag popover=\"manual\" and an id, which the control names by aria-describedby or aria-labelledby."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-bg"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-shadow"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

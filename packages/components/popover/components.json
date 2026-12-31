@@ -3,7 +3,9 @@
   "package": "@vera-components/popover",
   "entries": [
     ".",
-    "./popover.css"
+    "./behavior",
+    "./popover.css",
+    "./kit"
   ],
   "components": [
     {

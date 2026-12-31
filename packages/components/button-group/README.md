@@ -48,3 +48,28 @@ document.body.innerHTML = `
 
 Name the arrow button for what it opens, not "Menu". Tab reaches both. Keep the main action the same from visit to visit: one that
 changes to the last choice made surprises.
+
+## The tag, `<vera-button-group>`
+
+The same as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-button-group>` is your group: give it `role="group"` and a name.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/button-group/kit';
+
+wire([styles]);
+```
+
+```html
+<vera-button-group role="group" aria-label="Zoom" orientation="vertical">
+  <button type="button">Zoom in</button>
+  <button type="button">Zoom out</button>
+</vera-button-group>
+```
+
+`orientation="vertical"` stacks the buttons. With `toggles` a press flips a button that has `aria-pressed`.
+
+What it does comes from `@vera-components/button-group/behavior`: this package without the look, and the tag's setup. That entry can change in a minor version while this
+package is below 1.0. The tag needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look with
+no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run.

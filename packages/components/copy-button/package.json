@@ -32,24 +32,49 @@
       "development": "./dist/development/vera-copy-button.js",
       "default": "./dist/vera-copy-button.min.js"
     },
-    "./copy-button.css": "./dist/vera-copy-button.css"
+    "./behavior": {
+      "types": "./dist/development/vera-copy-button-behavior.d.ts",
+      "development": "./dist/development/vera-copy-button-behavior.js",
+      "default": "./dist/vera-copy-button-behavior.min.js"
+    },
+    "./copy-button.css": "./dist/vera-copy-button.css",
+    "./kit": "./kit/vera-copy-button.js"
   },
   "sideEffects": [
     "./dist/development/vera-copy-button.js",
     "./dist/vera-copy-button.min.js",
-    "./dist/vera-copy-button.css"
+    "./dist/vera-copy-button.css",
+    "./dist/development/vera-copy-button-behavior.js",
+    "./dist/vera-copy-button-behavior.min.js",
+    "./kit/vera-copy-button.js"
   ],
   "dependencies": {
     "@verajs/hooks": "^0.2.5"
   },
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],
   "vera": {
     "kind": "attribute",
-    "surface": "components.json"
+    "surface": "components.json",
+    "installs": [
+      "./behavior"
+    ]
   },
   "scripts": {
     "build": "wireit"

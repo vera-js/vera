@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-popover.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-popover",
+          "name": "VeraPopover",
+          "description": "A place and a look for the popover you write. The platform opens it, closes it on Escape or a press outside, and stacks a nested one.",
+          "attributes": [
+            {
+              "name": "placement",
+              "description": "The side it opens on; below the button without it, from the button's start. It flips when there is no room.",
+              "type": {
+                "text": "\"block-start\" | \"inline-start\" | \"inline-end\""
+              }
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Anything. Give the tag popover, an id, and a name."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "point",
+              "description": "An empty aria-hidden node the popover is placed by where an ancestor is transformed, made then."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-shadow"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-button-group.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-button-group",
+          "name": "VeraButtonGroup",
+          "description": "Buttons that belong together, attached, on the role=\"group\" you write. With data-vera-toggles a press flips each one that has aria-pressed.",
+          "attributes": [
+            {
+              "name": "orientation",
+              "description": "Stacks the buttons.",
+              "type": {
+                "text": "\"vertical\""
+              }
+            },
+            {
+              "name": "toggles",
+              "description": "Present: a press flips a button that has aria-pressed. Leave it out where your framework writes aria-pressed from its own state."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Your buttons, or components with one each. Give the tag role=\"group\" and a name."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-accent"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

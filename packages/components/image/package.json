@@ -33,21 +33,46 @@
       "development": "./dist/development/vera-image.js",
       "default": "./dist/vera-image.min.js"
     },
-    "./image.css": "./dist/vera-image.css"
+    "./behavior": {
+      "types": "./dist/development/vera-image-behavior.d.ts",
+      "development": "./dist/development/vera-image-behavior.js",
+      "default": "./dist/vera-image-behavior.min.js"
+    },
+    "./image.css": "./dist/vera-image.css",
+    "./kit": "./kit/vera-image.js"
   },
   "sideEffects": [
     "./dist/development/vera-image.js",
     "./dist/vera-image.min.js",
-    "./dist/vera-image.css"
+    "./dist/vera-image.css",
+    "./dist/development/vera-image-behavior.js",
+    "./dist/vera-image-behavior.min.js",
+    "./kit/vera-image.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],
   "vera": {
     "kind": "attribute",
-    "surface": "components.json"
+    "surface": "components.json",
+    "installs": [
+      "./behavior"
+    ]
   },
   "scripts": {
     "build": "wireit"

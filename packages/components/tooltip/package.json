@@ -32,21 +32,46 @@
       "development": "./dist/development/vera-tooltip.js",
       "default": "./dist/vera-tooltip.min.js"
     },
-    "./tooltip.css": "./dist/vera-tooltip.css"
+    "./behavior": {
+      "types": "./dist/development/vera-tooltip-behavior.d.ts",
+      "development": "./dist/development/vera-tooltip-behavior.js",
+      "default": "./dist/vera-tooltip-behavior.min.js"
+    },
+    "./tooltip.css": "./dist/vera-tooltip.css",
+    "./kit": "./kit/vera-tooltip.js"
   },
   "sideEffects": [
     "./dist/development/vera-tooltip.js",
     "./dist/vera-tooltip.min.js",
-    "./dist/vera-tooltip.css"
+    "./dist/vera-tooltip.css",
+    "./dist/development/vera-tooltip-behavior.js",
+    "./dist/vera-tooltip-behavior.min.js",
+    "./kit/vera-tooltip.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],
   "vera": {
     "kind": "attribute",
-    "surface": "components.json"
+    "surface": "components.json",
+    "installs": [
+      "./behavior"
+    ]
   },
   "scripts": {
     "build": "wireit"

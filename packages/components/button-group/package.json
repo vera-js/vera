@@ -33,21 +33,46 @@
       "development": "./dist/development/vera-button-group.js",
       "default": "./dist/vera-button-group.min.js"
     },
-    "./button-group.css": "./dist/vera-button-group.css"
+    "./behavior": {
+      "types": "./dist/development/vera-button-group-behavior.d.ts",
+      "development": "./dist/development/vera-button-group-behavior.js",
+      "default": "./dist/vera-button-group-behavior.min.js"
+    },
+    "./button-group.css": "./dist/vera-button-group.css",
+    "./kit": "./kit/vera-button-group.js"
   },
   "sideEffects": [
     "./dist/development/vera-button-group.js",
     "./dist/vera-button-group.min.js",
-    "./dist/vera-button-group.css"
+    "./dist/vera-button-group.css",
+    "./dist/development/vera-button-group-behavior.js",
+    "./dist/vera-button-group-behavior.min.js",
+    "./kit/vera-button-group.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],
   "vera": {
     "kind": "attribute",
-    "surface": "components.json"
+    "surface": "components.json",
+    "installs": [
+      "./behavior"
+    ]
   },
   "scripts": {
     "build": "wireit"

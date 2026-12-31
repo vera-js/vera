@@ -32,21 +32,46 @@
       "development": "./dist/development/vera-error-summary.js",
       "default": "./dist/vera-error-summary.min.js"
     },
-    "./error-summary.css": "./dist/vera-error-summary.css"
+    "./behavior": {
+      "types": "./dist/development/vera-error-summary-behavior.d.ts",
+      "development": "./dist/development/vera-error-summary-behavior.js",
+      "default": "./dist/vera-error-summary-behavior.min.js"
+    },
+    "./error-summary.css": "./dist/vera-error-summary.css",
+    "./kit": "./kit/vera-error-summary.js"
   },
   "sideEffects": [
     "./dist/development/vera-error-summary.js",
     "./dist/vera-error-summary.min.js",
-    "./dist/vera-error-summary.css"
+    "./dist/vera-error-summary.css",
+    "./dist/development/vera-error-summary-behavior.js",
+    "./dist/vera-error-summary-behavior.min.js",
+    "./kit/vera-error-summary.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],
   "vera": {
     "kind": "attribute",
-    "surface": "components.json"
+    "surface": "components.json",
+    "installs": [
+      "./behavior"
+    ]
   },
   "scripts": {
     "build": "wireit"

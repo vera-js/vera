@@ -72,3 +72,29 @@ at the end it is put back and nothing is told. Inside a `transform: scale()` the
 
 **The look** is a line of 1 pixel in `--vera-border` with a wider place to press, wider still for touch, and `--vera-focus` when focused.
 `data-vera-look="none"` on the bar or around it leaves the cursor. `@vera-components/resizer/resizer.css` is the same sheet for a `<link>`.
+
+## The tag, `<vera-resizer>`
+
+The same as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-resizer>` is the bar between the two.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/resizer/kit';
+
+wire([styles]);
+```
+
+```html
+<div style="display: flex">
+  <aside id="files" style="inline-size: 240px">…</aside>
+  <vera-resizer role="separator" tabindex="0" aria-orientation="vertical" aria-valuenow="240" aria-controls="files" aria-label="Files width" collapsible></vera-resizer>
+  <main style="flex: 1">…</main>
+</div>
+```
+
+`collapsible`, `step-sizes`, `value-text` (with `-one`, `-few` and so on) and `collapsed-text` are the options of the marks with those names.
+
+What it does comes from `@vera-components/resizer/behavior`: this package without the look, and the tag's setup. That entry can change in a minor version while this
+package is below 1.0. The tag needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look with
+no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run.

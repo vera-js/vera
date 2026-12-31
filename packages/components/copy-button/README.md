@@ -29,3 +29,27 @@ document.body.innerHTML = `
 
 **The look as a file.** `@vera-components/copy-button/copy-button.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
+
+## The tag, `<vera-copy-button>`
+
+The same as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-copy-button>` goes around your `<button>`.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/copy-button/kit';
+
+wire([styles]);
+```
+
+```html
+<vera-copy-button text="npm i @verajs/core">
+  <button type="button">Copy the command</button>
+</vera-copy-button>
+```
+
+`text` is what it copies, or `from` the id of the element to copy; `copied-label` and `failed-label` are what is said.
+
+What it does comes from `@vera-components/copy-button/behavior`: this package without the look, and the tag's setup. That entry can change in a minor version while this
+package is below 1.0. The tag needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look with
+no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run.

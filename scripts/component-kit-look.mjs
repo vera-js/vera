@@ -90,6 +90,15 @@ export const LOOKS = {
     /** Where it stacks each part shows by a condition, not as its usual look: a hidden row stays the browser's, which no script means shown (`scripting: none`). */
     guarded: /^:host\(\[stacked\]\)/,
   },
+  'button-group': { at: { '': ':host' }, says: { 'data-vera-orientation': 'orientation', 'data-vera-toggles': 'toggles' }, setup: true },
+  'copy-button': { at: { '': ':host > button' }, says: { 'data-vera-copy': 'text', 'data-vera-copy-from': 'from', 'data-vera-copied-label': 'copied-label', 'data-vera-failed-label': 'failed-label' }, before: NO_BOX, after: HIDDEN, setup: true },
+  'error-summary': { at: { '': ':host' }, says: { '': 'for' }, before: ':host{display:block}', after: HIDDEN, setup: true },
+  'hover-card': { at: { '': ':host' }, says: { 'data-vera-placement': 'placement', 'data-vera-delay': 'delay' }, setup: true },
+  popover: { at: { '': ':host' }, says: { 'data-vera-placement': 'placement' }, setup: true },
+  tooltip: { at: { '': ':host' }, says: { 'data-vera-placement': 'placement', 'data-vera-delay': 'delay' }, setup: true },
+  /** Whether the image came is the script's to write, by the mark's own value. */
+  image: { at: { '': ':host' }, says: {}, setup: true, state: true },
+  resizer: { at: { '': ':host' }, says: { 'data-vera-collapsible': 'collapsible', 'data-vera-step-sizes': 'step-sizes', 'data-vera-value-text': 'value-text', 'data-vera-collapsed-text': 'collapsed-text' }, before: ':host{display:block}', after: HIDDEN, setup: true },
   'color-swatch': { at: { button: ':host > button', span: ':host > span', label: ':host > label', '': ':host > *' }, says: {}, before: NO_BOX, after: HIDDEN },
 };
 
@@ -113,11 +122,19 @@ const SAID = {
   'avatar-group': { in: 'Your <ul>, one face an item. Keep role="list" and a name on it.' },
   table: { in: 'One <table>, its parts by data-vera-part.', sort: '"manual": a press on a sort button fires beforetablesort and moves nothing. Your server or your framework sorts.' },
   textarea: { in: "Your <textarea>, which stays the form's own.", scale: 'Its size, around the size of the page.' },
+  'button-group': { in: 'Your buttons, or components with one each. Give the tag role="group" and a name.' },
+  'copy-button': { in: 'Your <button type="button">. Its aria-disabled="true" copies nothing.', text: 'The text to copy, where from is not there.' },
+  'error-summary': { in: 'A heading and an empty <ul> or <ol>. Serve the tag hidden, and name it by its heading.', for: "The form's id, where the tag stands outside the form." },
+  'hover-card': { in: "The card. Give the tag an id, which the link's data-vera-hover-card names, and popover=\"manual\"." },
+  popover: { in: 'Anything. Give the tag popover, an id, and a name.' },
+  tooltip: { in: 'Text alone. Give the tag popover="manual" and an id, which the control names by aria-describedby or aria-labelledby.' },
+  image: { in: 'Your <img>, and what shows where it fails, by data-vera-part="fallback".' },
+  resizer: { in: 'Nothing. Give the tag role="separator", tabindex="0", aria-orientation, aria-valuenow and a name.' },
   'color-swatch': { in: 'A <button>, a <label> around a radio or a checkbox, or a <span> that only shows a color. Name it in words.' },
 };
 
 /** The names before today's, which a new tag never had. */
-const OLD = /^\[data-(?:separator|orientation|status|align|shape|vera-badge-variant|zebra|density|borders|sticky|stacked|numeric|label)\b/;
+const OLD = /^\[data-(?:separator|orientation|status|align|shape|vera-badge-variant|zebra|density|borders|sticky|stacked|numeric|label|placement|toggles)\b/;
 
 /**
  * The forced colors' rules stand last in a sheet and win there by their order: what they answer weighs no more than they do.
@@ -224,7 +241,7 @@ const said = (part, mark, says, own) => {
     return `:${group[1]}(${all.join(', ')})`;
   }
   const [, name, test = ''] = attribute;
-  if (name === mark && test === '') return '';
+  if (name === mark && (test === '' || test === '=""')) return '';
   const word = says[name === mark ? '' : name];
   return word === undefined ? null : `[${word}${test}]`;
 };
@@ -246,6 +263,8 @@ const placed = (selector, name, look) => {
   const out = steps(trimmed(selector)).map((step, i) => {
     if (i % 2 === 1) return step === ' ' ? ' ' : ` ${step} `;
     const all = parts(step);
+    /** What holds where the look is off: a kit file has no such switch. */
+    if (all.some((one) => /^(?::is\()?\[data-vera-look="none"\]/.test(one))) return null;
     const other = Object.keys(also).find((one) => all.includes(`[${one}]`));
     if (other) return hosted(also[other], all.filter((one) => one !== `[${other}]`).join(''));
     if (!all.some((one) => one === `[${mark}]` || one.startsWith(`[${mark}=`) || one === `[${autosize}]`)) return step;
@@ -379,7 +398,7 @@ export const kitOf = async (name) => {
   if (hides.length > 0 && !written.includes(`\n${last}\n      display: none;\n    }`)) throw new Error(`${name}: no last rule for its parts' hiding`);
   const css = merged.replace(last, () => [...hides.map((one) => `    ${one}`), last].join(',\n'));
   if (/[\\`]|\$\{/.test(css)) throw new Error(`${name}: its sheet holds a backslash, a backtick or \${, which a css\`\` text can't carry`);
-  if (new RegExp(`data-vera-(?:${name}|look|accordion|autosize)\\b`).test(css)) throw new Error(`${name}: a mark was left in the tag's look: ${css.match(new RegExp(`.*data-vera-(?:${name}|look|accordion|autosize).*`))[0]}`);
+  if (!look.state && new RegExp(`data-vera-(?:${name}|look|accordion|autosize)\\b`).test(css)) throw new Error(`${name}: a mark was left in the tag's look: ${css.match(new RegExp(`.*data-vera-(?:${name}|look|accordion|autosize).*`))[0]}`);
   const tag = `vera-${name}`;
   const Class = classOf(tag);
   const attributes = [...new Set([...Object.values(look.says), ...(look.attributes ?? [])])];

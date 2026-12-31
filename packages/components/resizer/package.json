@@ -33,21 +33,46 @@
       "development": "./dist/development/vera-resizer.js",
       "default": "./dist/vera-resizer.min.js"
     },
-    "./resizer.css": "./dist/vera-resizer.css"
+    "./behavior": {
+      "types": "./dist/development/vera-resizer-behavior.d.ts",
+      "development": "./dist/development/vera-resizer-behavior.js",
+      "default": "./dist/vera-resizer-behavior.min.js"
+    },
+    "./resizer.css": "./dist/vera-resizer.css",
+    "./kit": "./kit/vera-resizer.js"
   },
   "sideEffects": [
     "./dist/development/vera-resizer.js",
     "./dist/vera-resizer.min.js",
-    "./dist/vera-resizer.css"
+    "./dist/vera-resizer.css",
+    "./dist/development/vera-resizer-behavior.js",
+    "./dist/vera-resizer-behavior.min.js",
+    "./kit/vera-resizer.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],
   "vera": {
     "kind": "attribute",
-    "surface": "components.json"
+    "surface": "components.json",
+    "installs": [
+      "./behavior"
+    ]
   },
   "scripts": {
     "build": "wireit"

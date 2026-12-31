@@ -3,7 +3,9 @@
   "package": "@vera-components/button-group",
   "entries": [
     ".",
-    "./button-group.css"
+    "./behavior",
+    "./button-group.css",
+    "./kit"
   ],
   "components": [
     {

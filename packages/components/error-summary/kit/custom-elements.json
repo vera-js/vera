@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-error-summary.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-error-summary",
+          "name": "VeraErrorSummary",
+          "description": "GOV.UK's error summary over your own form: when a submit is refused, your container lists a link to each invalid field with its message, and takes focus.",
+          "attributes": [
+            {
+              "name": "for",
+              "description": "The form's id, where the tag stands outside the form."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "A heading and an empty <ul> or <ol>. Serve the tag hidden, and name it by its heading."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "error",
+              "description": "A field's own message, <vera-field>'s or yours, which the field names by aria-describedby or aria-errormessage. Read while it shows, in place of the browser's sentence."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-danger"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

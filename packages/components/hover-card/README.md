@@ -34,3 +34,26 @@ is no room.
 
 **The look as a file.** `@vera-components/hover-card/hover-card.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
+
+## The tag, `<vera-hover-card>`
+
+The same as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-hover-card>` is the card, and the link has its id.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/hover-card/kit';
+
+wire([styles]);
+```
+
+```html
+<a href="/ada" data-vera-hover-card="ada">Ada Lovelace</a>
+<vera-hover-card id="ada" popover="manual" placement="block-start">Mathematician.</vera-hover-card>
+```
+
+`placement` is the side it opens on, `delay` its own wait in milliseconds.
+
+What it does comes from `@vera-components/hover-card/behavior`: this package without the look, and the tag's setup. That entry can change in a minor version while this
+package is below 1.0. The tag needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look with
+no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run.
