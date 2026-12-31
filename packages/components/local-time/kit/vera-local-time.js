@@ -2,7 +2,7 @@
  * @vera-components/local-time 0.1.2
  *
  * <vera-local-time>: The author's own <time>, written as a date and time in the reader's zone and the page's language.
- * How it looks is `static styles`, here. What it does is @vera-components/local-time/behavior.
+ * It has no look of its own; `static styles`, here, begins empty. What it does is @vera-components/local-time/behavior.
  */
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';

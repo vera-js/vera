@@ -69,7 +69,11 @@ for (const file of FILES)
  * the identity. (A PENDING value existed while packages migrated; it reached 0 when ssr moved onto codes, 2026-10-09,
  * and went — a new promise is entered with its code or its pin.)
  */
+/** The components whose `./kit` file has a look to lose, each with one sentence on it in its README. */
+const LOOKED_KITS = globSync('packages/components/*/kit/vera-*.js', { cwd: root }).filter((file) => !/static styles = css`\s*:host \{\s*\}\s*`/.test(read(file))).map((file) => file.split(/[\\/]/)[2]);
+
 const CLAIMS = new Map([
+  ...LOOKED_KITS.map((name) => [`packages/components/${name}/README.md#2441d2f897`, 'unwired-styles']), // A page that loads the file and does not wire `styles` shows the component without its look, …
   ['packages/components/sortable-list/README.md#bff45deec1', 'not a promise: which names the text below uses'], // What follows holds for both, and names the tag's attributes.
   ['packages/components/radio-group/README.md#466d3b2cb7', 'not a promise: what Chrome restyles, not a message'], // A `:has()` of your own on the body …
   ['packages/components/inline-edit/README.md#a1a09e93ef', 'pinned by tests/inline-edit-plain.test.mjs: a menu that names the field too, opened from its toolbar, keeps it open'], // A menu that one of these opens …

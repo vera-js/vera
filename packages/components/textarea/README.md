@@ -71,6 +71,8 @@ wire([styles]);
 published, not what npm installs. An empty list means that the tag needs no script at all, not even this file. It speaks for the tag
 alone: a script or a directive of your own that uses the element still needs the element's script.
 
+A page that loads the file and does not wire `styles` shows the component without its look, and only the development build says so.
+
 ```html
 <label for="notes">Notes</label>
 <vera-textarea scale="lg" autosize><textarea id="notes" name="notes" rows="4"></textarea></vera-textarea>

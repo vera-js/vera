@@ -4,7 +4,7 @@
  * a place: `[data-vera-badge]` is `:host`, `[data-vera-steps]` is `:host > ol`. So nothing is written on the element inside, and a served page has its look
  * with no script.
  *
- *   node scripts/component-kit-look.mjs            → packages/components/<name>/kit/vera-<name>.js, and custom-elements.json beside it
+ *   node scripts/component-kit-look.mjs            → packages/components/<name>/kit/vera-<name>.js, and its .d.ts and custom-elements.json beside it
  *   node scripts/component-kit-look.mjs --check    → fails, naming each file that is not what its sheet gives
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -13,6 +13,7 @@ import { buildSync } from 'esbuild';
 import { ROOT, packageDirs } from './packages.mjs';
 import { withDependencies } from './component-dependencies.mjs';
 import { lastValues, parse, split, usual } from './component-kit-css.mjs';
+import { typesOf } from './component-kit-types.mjs';
 
 const GONE = '[hidden]:not([hidden="until-found"])';
 const SHOWN = ':is(:not([hidden]),[hidden="until-found"])';
@@ -441,8 +442,9 @@ if (process.argv[1] && import.meta.filename === process.argv[1]) {
     return exports?.['./kit'] && vera?.kind === 'attribute';
   }).map((dir) => dir.slice('packages/components/'.length));
   if (asked.sort().join() !== Object.keys(LOOKS).sort().join()) throw new Error(`packages with a look alone and a ./kit entry: ${asked}; in LOOKS: ${Object.keys(LOOKS).sort()}`);
-  for (const name of Object.keys(LOOKS))
-    for (const [as, text] of [[`vera-${name}.js`, await withDependencies(await kitOf(name), join(ROOT, 'packages/components', name))], ['custom-elements.json', await manifestOf(name)]]) {
+  for (const name of Object.keys(LOOKS)) {
+    const kit = await withDependencies(await kitOf(name), join(ROOT, 'packages/components', name));
+    for (const [as, text] of [[`vera-${name}.js`, kit], [`vera-${name}.d.ts`, typesOf(kit, `@vera-components/${name}`, false)], ['custom-elements.json', await manifestOf(name)]]) {
       const file = join(ROOT, 'packages/components', name, 'kit', as);
       if (existsSync(file) && readFileSync(file, 'utf8') === text) continue;
       if (check) stale.push(`${name}/${as}`);
@@ -452,9 +454,10 @@ if (process.argv[1] && import.meta.filename === process.argv[1]) {
         console.log(`wrote ${name}/kit/${as}`);
       }
     }
+  }
   if (stale.length > 0) {
     console.error(`stale, run node scripts/component-kit-look.mjs: ${stale.join(', ')}`);
     process.exit(1);
   }
-  console.log(`${Object.keys(LOOKS).length} kit files and their manifests${check ? ' are what their sources give' : ''}`);
+  console.log(`${Object.keys(LOOKS).length} kit files, their types and their manifests${check ? ' are what their sources give' : ''}`);
 }

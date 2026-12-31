@@ -2,7 +2,7 @@
  * @vera-components/code-editor 0.1.5
  *
  * <vera-code-editor>: A code editor over your own textarea.
- * How it looks is `static styles`, here. What it does is @vera-components/code-editor/behavior.
+ * Its look comes with its behavior; `static styles`, here, begins empty. What it does is @vera-components/code-editor/behavior.
  */
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';

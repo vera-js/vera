@@ -2,7 +2,7 @@
  * @vera-components/format-number 0.1.2
  *
  * <vera-format-number>: The author's own <data value>, written as a currency, a unit, a percentage or a plain number in the page's language.
- * How it looks is `static styles`, here. What it does is @vera-components/format-number/behavior.
+ * It has no look of its own; `static styles`, here, begins empty. What it does is @vera-components/format-number/behavior.
  */
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';

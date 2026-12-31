@@ -2,7 +2,7 @@
  * @vera-components/icon 0.1.4
  *
  * <vera-icon>: An icon from your own <svg> or a sprite reference.
- * How it looks is `static styles`, here. What it does is @vera-components/icon/behavior.
+ * It has no look of its own; `static styles`, here, begins empty. What it does is @vera-components/icon/behavior.
  */
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';

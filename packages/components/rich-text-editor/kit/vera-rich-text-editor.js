@@ -2,7 +2,7 @@
  * @vera-components/rich-text-editor 0.2.4
  *
  * <vera-rich-text-editor>: a rich text editor over the textarea you write.
- * How it looks is `static styles`, here. What it does is @vera-components/rich-text-editor/behavior.
+ * Its look comes with its behavior; `static styles`, here, begins empty. What it does is @vera-components/rich-text-editor/behavior.
  */
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';

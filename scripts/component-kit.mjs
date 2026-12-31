@@ -2,15 +2,16 @@
  * **A component as one file a person edits** (`@vera-components/<name>/kit`): its tag, its look as readable `static styles`, and what it does from the
  * package's `./behavior`, which is the tag's own code. Written from the sheet the tag adopts, so the two have one source.
  *
- *   node scripts/component-kit.mjs            → kit/vera-<name>.js of every package that has the entry and a tag of its own (a look alone: component-kit-look.mjs)
+ *   node scripts/component-kit.mjs            → kit/vera-<name>.js, and its .d.ts, of every package that has the entry and a tag of its own (a look alone: component-kit-look.mjs)
  *   node scripts/component-kit.mjs --check    → fails, naming each file that is not what its source gives
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, posix } from 'node:path';
+import { basename, dirname, join, posix } from 'node:path';
 import { buildSync } from 'esbuild';
 import { ROOT, packageDirs } from './packages.mjs';
 import { withDependencies } from './component-dependencies.mjs';
 import { lastValues, parse, write } from './component-kit-css.mjs';
+import { typesOf } from './component-kit-types.mjs';
 
 /** A line of the top comment that a page builder reads as a field of its own: no description of ours may make one. */
 export const FIELD = /^ \*\s*(?:label|icon|group|categories|tags|order|blocks):/m;
@@ -37,6 +38,8 @@ const textOf = async (dir, source, name) => {
 /** Where `data-vera-<name>` stands on a node in the tag and not on the tag, or on both (`BOTH`): there the mark is written as it is. Read from their demos in a browser. */
 const INSIDE = new Set(['avatar', 'button', 'checkbox', 'command-palette', 'data-grid', 'inline-edit', 'input', 'kbd', 'menu', 'notification-center', 'otp-input', 'progress', 'range', 'spinner', 'switch']);
 const BOTH = new Map([['vera-menu', 'data-vera-menu'], ['vera-alert', 'data-vera-alert-word?']]);
+/** Those whose sheet is empty for another reason than that nothing of theirs has a look: the live editor brings it. */
+const LOOKED_BY_BEHAVIOR = new Set(['vera-code-editor', 'vera-markdown-editor', 'vera-rich-text-editor']);
 /** What else a component writes on its tag to say which look it has. */
 const MORE = new Map([['vera-range', ['data-vera-range-pair?']], ['vera-input', ['data-vera-input-stepper?']], ['vera-toolbar', ['data-vera-toolbar-row?']]]);
 /** The marks that stand on the tag itself, each written as `:host`. */
@@ -100,11 +103,13 @@ export const kitOf = async (dir, said = undefined) => {
   /** Every one of these draws in the page. Said in the file, for whoever reads it there, and whatever an app's own default is. */
   if (/^\s*shadow:/m.test(source)) throw new Error(`${dir}: its options name a root of its own, which its kit file has to say`);
   const nests = manifestOf(dir).vera?.kit ?? [];
+  const isEmpty = css.trim() === ':host {\n    }';
+  const look = !isEmpty ? 'How it looks is `static styles`, here.' : LOOKED_BY_BEHAVIOR.has(tag) ? 'Its look comes with its behavior; `static styles`, here, begins empty.' : 'It has no look of its own; `static styles`, here, begins empty.';
   return `/**
  * ${name} ${version}
  *
  * <${tag}>: ${description.split(/(?<=[.:])\s/)[0].replace(/[:.]$/, '')}.
- * How it looks is \`static styles\`, here. What it does is ${name}/behavior.
+ * ${look} What it does is ${name}/behavior.
  */
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
@@ -129,17 +134,19 @@ if (process.argv[1] && import.meta.filename === process.argv[1]) {
     const file = join(ROOT, dir, manifestOf(dir).exports['./kit']);
     const text = await withDependencies(await kitOf(dir, check ? undefined : console.log), dirname(file));
     if (FIELD.test(text)) throw new Error(`${dir}: a line of its top comment reads as a field: ${FIELD.exec(text)[0]}`);
-    if (existsSync(file) && readFileSync(file, 'utf8') === text) continue;
-    if (check) stale.push(dir);
-    else {
-      mkdirSync(dirname(file), { recursive: true });
-      writeFileSync(file, text);
-      console.log(`wrote ${manifestOf(dir).name}/kit`);
+    for (const [as, said] of [[file, text], [file.replace(/\.js$/, '.d.ts'), typesOf(text, manifestOf(dir).name, true)]]) {
+      if (existsSync(as) && readFileSync(as, 'utf8') === said) continue;
+      if (check) stale.push(basename(as));
+      else {
+        mkdirSync(dirname(as), { recursive: true });
+        writeFileSync(as, said);
+        console.log(`wrote ${basename(as)}`);
+      }
     }
   }
   if (stale.length > 0) {
     console.error(`stale, run node scripts/component-kit.mjs: ${stale.join(', ')}`);
     process.exit(1);
   }
-  console.log(`${dirs.length} kit files${check ? ' are what their sources give' : ''}`);
+  console.log(`${dirs.length} kit files and their types${check ? ' are what their sources give' : ''}`);
 }
