@@ -1,5 +1,5 @@
 /**
- * @vera-components/kbd 0.2.1
+ * @vera-components/kbd 0.2.2
  *
  * <vera-kbd>: Shows a keyboard shortcut in the reader's platform's spelling.
  * How it looks is `static styles`, here. What it does is @vera-components/kbd/behavior.

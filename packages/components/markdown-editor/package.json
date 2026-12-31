@@ -1,6 +1,6 @@
 {
   "name": "@vera-components/markdown-editor",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "publishConfig": {
     "access": "public"
   },
@@ -151,7 +151,7 @@
     "@codemirror/view": "^6.44.5",
     "@lezer/common": "^1.5.7",
     "@verajs/core": "^0.5.3",
-    "@verajs/styles": "^0.2.3"
+    "@verajs/styles": "^0.2.4"
   },
   "peerDependenciesMeta": {
     "@codemirror/search": {

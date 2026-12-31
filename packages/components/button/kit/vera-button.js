@@ -1,5 +1,5 @@
 /**
- * @vera-components/button 0.2.4
+ * @vera-components/button 0.2.5
  *
  * <vera-button>: Styles and enhances the author's own <button> or <a>.
  * How it looks is `static styles`, here. What it does is @vera-components/button/behavior.

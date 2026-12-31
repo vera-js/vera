@@ -1,5 +1,5 @@
 /**
- * @vera-components/sortable-list 0.2.4
+ * @vera-components/sortable-list 0.2.5
  *
  * <vera-sortable-list>: A list the user puts in order, over your own <ul> or <ol>, wired in place.
  * How it looks is `static styles`, here. What it does is @vera-components/sortable-list/behavior.

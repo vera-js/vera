@@ -1,5 +1,5 @@
 /**
- * @vera-components/signature-pad 0.2.2
+ * @vera-components/signature-pad 0.2.3
  *
  * <vera-signature-pad>: Your own field for a typed name, with a pad to draw a signature beside it.
  * How it looks is `static styles`, here. What it does is @vera-components/signature-pad/behavior.

@@ -1,5 +1,5 @@
 /**
- * @vera-components/empty-state 0.2.0
+ * @vera-components/empty-state 0.2.1
  *
  * <vera-empty-state>: What a view says when it has nothing yet, on the markup you write.
  * How it looks is `static styles`, here. What stands in it is the page's own, and it works with no script.

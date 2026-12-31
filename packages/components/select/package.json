@@ -1,6 +1,6 @@
 {
   "name": "@vera-components/select",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "publishConfig": {
     "access": "public"
   },
@@ -50,7 +50,7 @@
   "peerDependencies": {
     "@verajs/core": "^0.5.3",
     "@verajs/renderer": "^0.3.6",
-    "@verajs/styles": "^0.2.3"
+    "@verajs/styles": "^0.2.4"
   },
   "peerDependenciesMeta": {
     "@verajs/styles": {

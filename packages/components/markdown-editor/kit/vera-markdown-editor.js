@@ -1,5 +1,5 @@
 /**
- * @vera-components/markdown-editor 0.2.5
+ * @vera-components/markdown-editor 0.2.6
  *
  * <vera-markdown-editor>: a Markdown editor over the textarea you write.
  * How it looks is `static styles`, here. What it does is @vera-components/markdown-editor/behavior.

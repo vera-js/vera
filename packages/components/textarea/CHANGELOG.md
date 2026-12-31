@@ -1,5 +1,11 @@
 # @vera-components/textarea
 
+## 0.2.1
+
+### Patch Changes
+
+- c0d2a4c: New: `./kit`, the same look as a component, such as `<vera-badge>` or `<vera-steps>`: one readable file with its CSS in `static styles`. It needs `@verajs/core` and `@verajs/styles`, which are optional peers: the import and the stylesheet of before need neither.
+
 ## 0.2.0
 
 ### Minor Changes

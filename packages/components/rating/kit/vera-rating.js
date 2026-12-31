@@ -1,5 +1,5 @@
 /**
- * @vera-components/rating 0.2.2
+ * @vera-components/rating 0.2.3
  *
  * <vera-rating>: Shows a rating as stars beside the author's own words.
  * How it looks is `static styles`, here. What it does is @vera-components/rating/behavior.

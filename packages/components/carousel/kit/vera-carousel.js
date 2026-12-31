@@ -1,5 +1,5 @@
 /**
- * @vera-components/carousel 0.2.1
+ * @vera-components/carousel 0.2.2
  *
  * <vera-carousel>: Your own list of slides on native scroll snap, with your previous and next buttons.
  * How it looks is `static styles`, here. What it does is @vera-components/carousel/behavior.

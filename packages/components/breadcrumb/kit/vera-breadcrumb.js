@@ -1,5 +1,5 @@
 /**
- * @vera-components/breadcrumb 0.2.1
+ * @vera-components/breadcrumb 0.2.2
  *
  * <vera-breadcrumb>: A look for your own <nav> of links that says where a page is in the site.
  * How it looks is `static styles`, here. What stands in it is the page's own, and it works with no script.

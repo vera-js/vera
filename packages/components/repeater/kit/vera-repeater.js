@@ -1,5 +1,5 @@
 /**
- * @vera-components/repeater 0.2.2
+ * @vera-components/repeater 0.2.3
  *
  * <vera-repeater>: Rows of a form that the user adds, removes, undoes and reorders.
  * How it looks is `static styles`, here. What it does is @vera-components/repeater/behavior.

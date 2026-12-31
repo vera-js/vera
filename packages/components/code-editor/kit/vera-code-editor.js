@@ -1,5 +1,5 @@
 /**
- * @vera-components/code-editor 0.1.4
+ * @vera-components/code-editor 0.1.5
  *
  * <vera-code-editor>: A code editor over your own textarea.
  * How it looks is `static styles`, here. What it does is @vera-components/code-editor/behavior.

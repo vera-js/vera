@@ -1,5 +1,5 @@
 /**
- * @vera-components/gradient-editor 0.2.3
+ * @vera-components/gradient-editor 0.2.4
  *
  * <vera-gradient-editor>: A CSS gradient, typed or edited.
  * How it looks is `static styles`, here. What it does is @vera-components/gradient-editor/behavior.

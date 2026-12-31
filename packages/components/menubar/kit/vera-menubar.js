@@ -1,5 +1,5 @@
 /**
- * @vera-components/menubar 0.2.2
+ * @vera-components/menubar 0.2.3
  *
  * <vera-menubar>: A row of menus for an application, over the menus you have.
  * How it looks is `static styles`, here. What it does is @vera-components/menubar/behavior.

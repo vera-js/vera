@@ -1,5 +1,5 @@
 /**
- * @vera-components/tabs 0.2.4
+ * @vera-components/tabs 0.2.5
  *
  * <vera-tabs>: Tabs over the author's own buttons and panels.
  * How it looks is `static styles`, here. What it does is @vera-components/tabs/behavior.

@@ -1,5 +1,13 @@
 # @vera-components/markdown-editor
 
+## 0.2.6
+
+### Patch Changes
+
+- 100f478: New: `./kit`, the component as one readable file to import or to copy and edit, with its CSS in `static styles`, and `./behavior`, what it does with no look and no tag registered. The kit file needs `@verajs/styles`, an optional peer; the entries of before need nothing new.
+- 559e274: Fixed, with `symbols="never"`: the end of a code block typed by hand came twice, since the editor writes it too since 0.2.5, and the one left over made code of all that stood below it. A typed end takes the place of the one that is there. Update if you use 0.2.5.
+- 6a6edbe: The tag stays. Development no longer says that it goes away, and neither does the README. The form without it, `./plain`, stays too.
+
 ## 0.2.5
 
 ### Patch Changes

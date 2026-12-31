@@ -1,5 +1,5 @@
 /**
- * @vera-components/lightbox 0.2.4
+ * @vera-components/lightbox 0.2.5
  *
  * <vera-lightbox>: Your own links to pictures, opened in a full-screen modal dialog.
  * How it looks is `static styles`, here. What it does is @vera-components/lightbox/behavior.

@@ -1,5 +1,5 @@
 /**
- * @vera-components/icon 0.1.3
+ * @vera-components/icon 0.1.4
  *
  * <vera-icon>: An icon from your own <svg> or a sprite reference.
  * How it looks is `static styles`, here. What it does is @vera-components/icon/behavior.

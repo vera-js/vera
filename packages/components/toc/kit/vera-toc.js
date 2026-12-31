@@ -1,5 +1,5 @@
 /**
- * @vera-components/toc 0.2.1
+ * @vera-components/toc 0.2.2
  *
  * <vera-toc>: Links to the headings of a page, yours, with the one being read marked as current.
  * How it looks is `static styles`, here. What it does is @vera-components/toc/behavior.

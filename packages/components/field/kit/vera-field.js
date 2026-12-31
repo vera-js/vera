@@ -1,5 +1,5 @@
 /**
- * @vera-components/field 0.2.1
+ * @vera-components/field 0.2.2
  *
  * <vera-field>: A form control of your own wired to its label, hint, character count and error messages, all your own markup, by the platform's validity.
  * How it looks is `static styles`, here. What it does is @vera-components/field/behavior.

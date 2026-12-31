@@ -1,5 +1,5 @@
 /**
- * @vera-components/tree 0.2.3
+ * @vera-components/tree 0.2.4
  *
  * <vera-tree>: A tree view over your own nested lists, wired in place.
  * How it looks is `static styles`, here. What it does is @vera-components/tree/behavior.

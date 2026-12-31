@@ -1,5 +1,5 @@
 /**
- * @vera-components/scheduler 0.2.4
+ * @vera-components/scheduler 0.2.5
  *
  * <vera-scheduler>: A calendar of events over days the page writes, each with its list.
  * How it looks is `static styles`, here. What it does is @vera-components/scheduler/behavior.

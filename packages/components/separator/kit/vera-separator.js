@@ -1,5 +1,5 @@
 /**
- * @vera-components/separator 0.2.0
+ * @vera-components/separator 0.2.1
  *
  * <vera-separator>: A line between things on the markup you write.
  * How it looks is `static styles`, here. What stands in it is the page's own, and it works with no script.

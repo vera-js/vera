@@ -1,5 +1,5 @@
 /**
- * @vera-components/checkbox 0.2.2
+ * @vera-components/checkbox 0.2.3
  *
  * <vera-checkbox>: A checkbox around the author's own <input type="checkbox">.
  * How it looks is `static styles`, here. What it does is @vera-components/checkbox/behavior.

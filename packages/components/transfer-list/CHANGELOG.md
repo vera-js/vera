@@ -1,5 +1,11 @@
 # @vera-components/transfer-list
 
+## 0.2.2
+
+### Patch Changes
+
+- 100f478: New: `./kit`, the component as one readable file to import or to copy and edit, with its CSS in `static styles`, and `./behavior`, what it does with no look and no tag registered. The kit file needs `@verajs/styles`, an optional peer; the entries of before need nothing new.
+
 ## 0.2.1
 
 ### Patch Changes

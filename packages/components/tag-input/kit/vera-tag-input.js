@@ -1,5 +1,5 @@
 /**
- * @vera-components/tag-input 0.2.2
+ * @vera-components/tag-input 0.2.3
  *
  * <vera-tag-input>: Your own checkboxes and text input, wired in place as a tag field.
  * How it looks is `static styles`, here. What it does is @vera-components/tag-input/behavior.

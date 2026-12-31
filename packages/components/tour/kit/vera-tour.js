@@ -1,5 +1,5 @@
 /**
- * @vera-components/tour 0.2.1
+ * @vera-components/tour 0.2.2
  *
  * <vera-tour>: Step by step notes about the parts of a page.
  * How it looks is `static styles`, here. What it does is @vera-components/tour/behavior.

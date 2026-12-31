@@ -1,6 +1,6 @@
 {
   "name": "@vera-components/button",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "publishConfig": {
     "access": "public"
   },
@@ -80,7 +80,7 @@
   },
   "peerDependencies": {
     "@verajs/core": "^0.5.3",
-    "@verajs/styles": "^0.2.3"
+    "@verajs/styles": "^0.2.4"
   },
   "peerDependenciesMeta": {
     "@verajs/styles": {

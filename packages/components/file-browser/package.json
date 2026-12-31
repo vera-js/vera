@@ -1,6 +1,6 @@
 {
   "name": "@vera-components/file-browser",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publishConfig": {
     "access": "public"
   },
@@ -63,7 +63,7 @@
     "@vera-components/listbox": "^0.2.0",
     "@vera-components/menu": "^0.2.0",
     "@vera-components/tree": "^0.2.0",
-    "@verajs/styles": "^0.2.3"
+    "@verajs/styles": "^0.2.4"
   },
   "peerDependenciesMeta": {
     "@verajs/styles": {

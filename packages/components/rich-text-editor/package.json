@@ -1,6 +1,6 @@
 {
   "name": "@vera-components/rich-text-editor",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "publishConfig": {
     "access": "public"
   },
@@ -100,7 +100,7 @@
     "prosemirror-state": "^1.4.4",
     "prosemirror-transform": "^1.12.8",
     "prosemirror-view": "^1.44.3",
-    "@verajs/styles": "^0.2.3"
+    "@verajs/styles": "^0.2.4"
   },
   "peerDependenciesMeta": {
     "prosemirror-inputrules": {

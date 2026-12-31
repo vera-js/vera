@@ -1,5 +1,5 @@
 /**
- * @vera-components/command-palette 0.2.2
+ * @vera-components/command-palette 0.2.3
  *
  * <vera-command-palette>: Finding and running a command over your own links and buttons, in your own <dialog> or popover.
  * How it looks is `static styles`, here. What it does is @vera-components/command-palette/behavior.

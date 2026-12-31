@@ -1,5 +1,5 @@
 /**
- * @vera-components/calendar 0.2.4
+ * @vera-components/calendar 0.2.5
  *
  * <vera-calendar>: A month grid for picking a date.
  * How it looks is `static styles`, here. What it does is @vera-components/calendar/behavior.
