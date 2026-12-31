@@ -76,8 +76,8 @@ hook packages of their own instead: a page moving from one swaps those two lines
     "@verajs/styles":            "https://cdn.jsdelivr.net/npm/@verajs/styles@0.2.4/dist/vera-styles.min.js",
     "@verajs/hooks/light-dismiss": "https://cdn.jsdelivr.net/npm/@verajs/hooks@0.2.6/dist/vera-hooks-light-dismiss.min.js",
     "@verajs/hooks/selectable":  "https://cdn.jsdelivr.net/npm/@verajs/hooks@0.2.6/dist/vera-hooks-selectable.min.js",
-    "@vera-components/select":   "https://cdn.jsdelivr.net/npm/@vera-components/select@0.2.7/dist/vera-select.min.js",
-    "@vera-components/select/window": "https://cdn.jsdelivr.net/npm/@vera-components/select@0.2.7/dist/vera-select-window.min.js"
+    "@vera-components/select":   "https://cdn.jsdelivr.net/npm/@vera-components/select@0.2.8/dist/vera-select.min.js",
+    "@vera-components/select/window": "https://cdn.jsdelivr.net/npm/@vera-components/select@0.2.8/dist/vera-select-window.min.js"
 } }
 </script>
 

@@ -1,5 +1,5 @@
 /**
- * @vera-components/range 0.2.2
+ * @vera-components/range 0.2.3
  *
  * <vera-range>: The author's own <input type="range">, read in place.
  * How it looks is `static styles`, here. What it does is @vera-components/range/behavior.

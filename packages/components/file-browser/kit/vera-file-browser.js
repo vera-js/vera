@@ -1,5 +1,5 @@
 /**
- * @vera-components/file-browser 0.2.2
+ * @vera-components/file-browser 0.2.3
  *
  * <vera-file-browser>: A file browser over a source the page gives.
  * How it looks is `static styles`, here. What it does is @vera-components/file-browser/behavior.

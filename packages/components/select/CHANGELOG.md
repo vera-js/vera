@@ -1,5 +1,13 @@
 # @vera-components/select
 
+## 0.2.8
+
+### Patch Changes
+
+- 2648cee: The `./kit` file says what a page loads for its tag, as `static dependencies`: a list of packages, empty where the tag needs no script at all. A tool that publishes a page reads it from the class.
+- 2648cee: The `./kit` file has types: a named import of its class compiles under `strict`, with the tag's properties and events. Where a component has no look of its own, or has it from its behavior, the file says so.
+- 0218e89: In the `./kit` file, the check of a chosen option says its value once where it said two, of which the first was never read.
+
 ## 0.2.7
 
 ### Patch Changes

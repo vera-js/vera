@@ -1,5 +1,5 @@
 /**
- * @vera-components/avatar-group 0.2.2
+ * @vera-components/avatar-group 0.2.3
  *
  * <vera-avatar-group>: People's faces, overlapped, on the list you write.
  * How it looks is `static styles`, here. What stands in it is the page's own, and it works with no script.

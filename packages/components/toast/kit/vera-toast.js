@@ -1,5 +1,5 @@
 /**
- * @vera-components/toast 0.2.4
+ * @vera-components/toast 0.2.5
  *
  * <vera-toast>: The region for a page's short messages.
  * How it looks is `static styles`, here. What it does is @vera-components/toast/behavior.

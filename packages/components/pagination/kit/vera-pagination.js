@@ -1,5 +1,5 @@
 /**
- * @vera-components/pagination 0.2.0
+ * @vera-components/pagination 0.2.1
  *
  * <vera-pagination>: A look for your own <nav> of page links, and the one function that says which pages a row shows.
  * How it looks is `static styles`, here. What stands in it is the page's own, and it works with no script.

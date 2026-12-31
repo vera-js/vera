@@ -1,5 +1,5 @@
 /**
- * @vera-components/popover 0.2.2
+ * @vera-components/popover 0.2.3
  *
  * <vera-popover>: A place and a look for the popover you write.
  * How it looks is `static styles`, here. What it does is @vera-components/popover/behavior, and what stands in it is the page's own.

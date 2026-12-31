@@ -1,5 +1,5 @@
 /**
- * @vera-components/nav 0.2.2
+ * @vera-components/nav 0.2.3
  *
  * <vera-nav>: A look for your own navigation list, its groups native details.
  * How it looks is `static styles`, here. What stands in it is the page's own, and it works with no script.

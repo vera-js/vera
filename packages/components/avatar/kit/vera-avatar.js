@@ -1,5 +1,5 @@
 /**
- * @vera-components/avatar 0.2.2
+ * @vera-components/avatar 0.2.3
  *
  * <vera-avatar>: Wraps the author's own <img> and shows initials when the image is missing or fails to load, with a color from the name.
  * How it looks is `static styles`, here. What it does is @vera-components/avatar/behavior.

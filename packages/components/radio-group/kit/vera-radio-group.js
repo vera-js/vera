@@ -1,5 +1,5 @@
 /**
- * @vera-components/radio-group 0.2.4
+ * @vera-components/radio-group 0.2.5
  *
  * <vera-radio-group>: Your own fieldset of radios, wired in place.
  * How it looks is `static styles`, here. What it does is @vera-components/radio-group/behavior.

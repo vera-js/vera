@@ -1,5 +1,5 @@
 /**
- * @vera-components/split-view 0.2.5
+ * @vera-components/split-view 0.2.6
  *
  * <vera-split-view>: Panes of the author's own side by side or stacked, with a bar between each two (the APG window splitter) that resizes them by a drag or by keys, within each pane's own CSS bounds; a pane may collapse.
  * How it looks is `static styles`, here. What it does is @vera-components/split-view/behavior.

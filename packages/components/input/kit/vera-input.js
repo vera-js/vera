@@ -1,5 +1,5 @@
 /**
- * @vera-components/input 0.2.5
+ * @vera-components/input 0.2.6
  *
  * <vera-input>: A text input in the user's own <input>.
  * How it looks is `static styles`, here. What it does is @vera-components/input/behavior.

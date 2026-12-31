@@ -1,5 +1,5 @@
 /**
- * @vera-components/meter 0.2.1
+ * @vera-components/meter 0.2.2
  *
  * <vera-meter>: A look on the native meter you write.
  * How it looks is `static styles`, here. What stands in it is the page's own, and it works with no script.

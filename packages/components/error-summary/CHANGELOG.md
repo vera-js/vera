@@ -1,5 +1,13 @@
 # @vera-components/error-summary
 
+## 0.2.1
+
+### Patch Changes
+
+- 2648cee: The `./kit` file says what a page loads for its tag, as `static dependencies`: a list of packages, empty where the tag needs no script at all. A tool that publishes a page reads it from the class.
+- 2648cee: The `./kit` file has types: a named import of its class compiles under `strict`, with the tag's properties and events. Where a component has no look of its own, or has it from its behavior, the file says so.
+- 7d9cbaf: New: `./kit`, the same as a component, such as `<vera-popover>` or `<vera-copy-button>`: one readable file with its CSS in `static styles`; and `./behavior`, what this package does with no look. They need `@verajs/core` and `@verajs/styles`, which are optional peers: the import and the stylesheet of before need neither.
+
 ## 0.2.0
 
 ### Minor Changes

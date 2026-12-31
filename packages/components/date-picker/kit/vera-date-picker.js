@@ -1,5 +1,5 @@
 /**
- * @vera-components/date-picker 0.2.4
+ * @vera-components/date-picker 0.2.5
  *
  * <vera-date-picker>: A calendar for your own <input type="date">.
  * How it looks is `static styles`, here. What it does is @vera-components/date-picker/behavior.

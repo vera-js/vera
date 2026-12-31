@@ -1,5 +1,5 @@
 /**
- * @vera-components/transfer-list 0.2.2
+ * @vera-components/transfer-list 0.2.3
  *
  * <vera-transfer-list>: An ordered choice, over your own list of checkboxes and your own second list.
  * How it looks is `static styles`, here. What it does is @vera-components/transfer-list/behavior.

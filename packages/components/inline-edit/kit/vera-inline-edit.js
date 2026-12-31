@@ -1,5 +1,5 @@
 /**
- * @vera-components/inline-edit 0.2.2
+ * @vera-components/inline-edit 0.2.3
  *
  * <vera-inline-edit>: A text field of your own drawn as text until it is hovered or focused.
  * How it looks is `static styles`, here. What it does is @vera-components/inline-edit/behavior.

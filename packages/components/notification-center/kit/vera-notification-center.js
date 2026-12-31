@@ -1,5 +1,5 @@
 /**
- * @vera-components/notification-center 0.2.4
+ * @vera-components/notification-center 0.2.5
  *
  * <vera-notification-center>: The parts of a notification inbox that HTML leaves out, over your own button, popover and list.
  * How it looks is `static styles`, here. What it does is @vera-components/notification-center/behavior.

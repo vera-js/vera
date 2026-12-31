@@ -1,5 +1,5 @@
 /**
- * @vera-components/chip-group 0.2.3
+ * @vera-components/chip-group 0.2.4
  *
  * <vera-chip-group>: Your own chips made one tab stop.
  * How it looks is `static styles`, here. What it does is @vera-components/chip-group/behavior.

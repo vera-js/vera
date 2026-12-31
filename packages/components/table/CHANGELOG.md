@@ -1,5 +1,13 @@
 # @vera-components/table
 
+## 0.1.5
+
+### Patch Changes
+
+- 2648cee: The `./kit` file says what a page loads for its tag, as `static dependencies`: a list of packages, empty where the tag needs no script at all. A tool that publishes a page reads it from the class.
+- 2648cee: The `./kit` file has types: a named import of its class compiles under `strict`, with the tag's properties and events. Where a component has no look of its own, or has it from its behavior, the file says so.
+- ac5f8c9: New: `./kit`, `<vera-table>` around your table as one readable file with its CSS in `static styles`, and `./behavior`, what the table does with no look. The kit file needs `@verajs/core` and `@verajs/styles`, optional peers; the entries of before need nothing new.
+
 ## 0.1.4
 
 ### Patch Changes

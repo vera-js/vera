@@ -1,5 +1,5 @@
 /**
- * @vera-components/copy-button 0.2.1
+ * @vera-components/copy-button 0.2.2
  *
  * <vera-copy-button>: A button that copies a text or an element's text, says so once, and works where the clipboard is refused.
  * How it looks is `static styles`, here. What it does is @vera-components/copy-button/behavior, and what stands in it is the page's own.

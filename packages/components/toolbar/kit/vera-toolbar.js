@@ -1,5 +1,5 @@
 /**
- * @vera-components/toolbar 0.2.4
+ * @vera-components/toolbar 0.2.5
  *
  * <vera-toolbar>: A toolbar over your own controls, wired in place.
  * How it looks is `static styles`, here. What it does is @vera-components/toolbar/behavior.

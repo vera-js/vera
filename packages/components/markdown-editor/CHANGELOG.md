@@ -1,5 +1,13 @@
 # @vera-components/markdown-editor
 
+## 0.2.7
+
+### Patch Changes
+
+- 2648cee: The `./kit` file says what a page loads for its tag, as `static dependencies`: a list of packages, empty where the tag needs no script at all. A tool that publishes a page reads it from the class.
+- 2648cee: The `./kit` file has types: a named import of its class compiles under `strict`, with the tag's properties and events. Where a component has no look of its own, or has it from its behavior, the file says so.
+- ffc79df: With `symbols="never"`, a letter typed behind the end of a code block begins a paragraph under the block. It became part of that line, so the block had no end and all that stood below it was code.
+
 ## 0.2.6
 
 ### Patch Changes

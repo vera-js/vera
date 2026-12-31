@@ -1,5 +1,5 @@
 /**
- * @vera-components/button-group 0.2.1
+ * @vera-components/button-group 0.2.2
  *
  * <vera-button-group>: Buttons that belong together.
  * How it looks is `static styles`, here. What it does is @vera-components/button-group/behavior, and what stands in it is the page's own.

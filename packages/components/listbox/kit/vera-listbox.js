@@ -1,5 +1,5 @@
 /**
- * @vera-components/listbox 0.2.4
+ * @vera-components/listbox 0.2.5
  *
  * <vera-listbox>: A listbox over your own list of checkboxes or radios, wired in place.
  * How it looks is `static styles`, here. What it does is @vera-components/listbox/behavior.

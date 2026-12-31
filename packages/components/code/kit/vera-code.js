@@ -1,5 +1,5 @@
 /**
- * @vera-components/code 0.2.1
+ * @vera-components/code 0.2.2
  *
  * <vera-code>: Code in the markup you write.
  * How it looks is `static styles`, here. What stands in it is the page's own, and it works with no script.

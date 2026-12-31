@@ -1,5 +1,5 @@
 /**
- * @vera-components/dialog 0.2.4
+ * @vera-components/dialog 0.2.5
  *
  * <vera-dialog>: A modal dialog over the author's own <dialog>.
  * How it looks is `static styles`, here. What it does is @vera-components/dialog/behavior.

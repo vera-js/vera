@@ -1,5 +1,5 @@
 /**
- * @vera-components/mention-input 0.2.4
+ * @vera-components/mention-input 0.2.5
  *
  * <vera-mention-input>: Names and tags while typing.
  * How it looks is `static styles`, here. What it does is @vera-components/mention-input/behavior.
