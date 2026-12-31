@@ -1,7 +1,7 @@
 /** **The rules of a collapsed panel**, which the bar's behavior needs with its look and without it. */
 
 /** Out of the layer in a document, by its `!important` (`adoptOwnSheet`). */
-export const IMPORTANT =
+export const COLLAPSED =
   /** A split view's panes carry the mark too, and are laid out by it. */
   '[data-vera-collapsed][hidden]:not([data-vera-pane]){flex:0 0 0!important;min-width:0!important;min-height:0!important;width:0!important;height:0!important;padding:0!important;border:0!important;margin:0!important;overflow:hidden!important}' +
   /**

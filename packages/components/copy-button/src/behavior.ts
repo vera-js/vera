@@ -6,7 +6,7 @@ import { effect, isServer } from '@verajs/core';
 import { markTag } from '@verajs/components-utils';
 import { adopt as serve } from './index.js';
 
-export type { CopyingDetail, CopyDoneDetail, CopyFailDetail } from './index.js';
+export type { CopyDoneDetail, CopyFailDetail, CopyingDetail } from './types.js';
 /** Listens in `root` (a document or a shadow root), once. */
 export const adopt = serve;
 

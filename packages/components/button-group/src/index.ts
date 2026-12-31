@@ -7,9 +7,9 @@
 import { adoptOwnSheet, either } from '@verajs/components-utils';
 import { sayRenamed } from '@verajs/shared-utils';
 import { LOOK, SHEET } from './sheet.js';
+import type { ButtonGroupToggleDetail } from './types.js';
 
-/** The detail of `beforebuttongrouptoggle` (cancelable) and `buttongrouptoggle`, fired on the button and bubbling. */
-export type ButtonGroupToggleDetail = { on: boolean };
+export type { ButtonGroupToggleDetail } from './types.js';
 
 /** On a root: it is listened to. On a click: it is handled, so a root and its document never flip a button twice. */
 const LISTENING = '_$veraButtonGroupListening$';

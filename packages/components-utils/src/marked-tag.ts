@@ -3,21 +3,7 @@
  * the page's in it, with what the tag's attributes say by the marks' names, and the root it is in is served. No look: the kit file has it.
  */
 import { borrow } from './borrow.js';
-
-export type MarkedTag = {
-  /** The package's `adopt`, told of the tag too. */
-  serve: (root: Document | ShadowRoot, host: HTMLElement) => void;
-  /** `data-vera-popover` */
-  mark: string;
-  /** The tag's attributes, each with the mark's name for it. */
-  says?: Record<string, string>;
-  /** The attribute whose value is the mark's own. */
-  value?: string;
-  /** The child that has the mark, by its local name; without it the tag has it. */
-  inside?: string;
-  /** Told of the marked element each time the marks are written: a root that is already served is not looked over again. */
-  marked?: (node: HTMLElement) => void;
-};
+import type { MarkedTag } from './types.js';
 
 /** Marks, serves, and keeps to what the tag says; returns the end of it, which leaves the page's elements as they were. */
 export const markTag = (host: HTMLElement, { serve, mark, says = {}, value, inside, marked }: MarkedTag): (() => void) | undefined => {

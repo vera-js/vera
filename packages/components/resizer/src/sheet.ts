@@ -26,4 +26,4 @@ export const LOOK =
   `${bar(TALL)}{cursor:row-resize}` +
   `${look('[aria-disabled="true"]')}{cursor:default}`;
 
-export { IMPORTANT } from './collapsed.js';
+export { COLLAPSED as IMPORTANT } from './collapsed.js';

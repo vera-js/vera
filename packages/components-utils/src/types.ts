@@ -258,3 +258,19 @@ export type Suggestion = {
   /** What is shown for it: the author's own row, or ours, made when it is first drawn. */
   node: HTMLElement | null;
 };
+
+/** What `markTag` needs from its caller. */
+export type MarkedTag = {
+  /** The package's `adopt`, told of the tag too. */
+  serve: (root: Document | ShadowRoot, host: HTMLElement) => void;
+  /** `data-vera-popover` */
+  mark: string;
+  /** The tag's attributes, each with the mark's name for it. */
+  says?: Record<string, string>;
+  /** The attribute whose value is the mark's own. */
+  value?: string;
+  /** The child that has the mark, by its local name; without it the tag has it. */
+  inside?: string;
+  /** Told of the marked element each time the marks are written: a root that is already served is not looked over again. */
+  marked?: (node: HTMLElement) => void;
+};
