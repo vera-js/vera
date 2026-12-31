@@ -50,7 +50,7 @@
   ],
   "peerDependencies": {
     "@verajs/core": "^0.5.3",
-    "@verajs/styles": "^0.2.3"
+    "@verajs/styles": "^0.2.4"
   },
   "peerDependenciesMeta": {
     "@verajs/core": {
