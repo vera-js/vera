@@ -15,16 +15,18 @@ export type MarkedTag = {
   value?: string;
   /** The child that has the mark, by its local name; without it the tag has it. */
   inside?: string;
+  /** Told of the marked element each time the marks are written: a root that is already served is not looked over again. */
+  marked?: (node: HTMLElement) => void;
 };
 
 /** Marks, serves, and keeps to what the tag says; returns the end of it, which leaves the page's elements as they were. */
-export const markTag = (host: HTMLElement, { serve, mark, says = {}, value, inside }: MarkedTag): (() => void) | undefined => {
+export const markTag = (host: HTMLElement, { serve, mark, says = {}, value, inside, marked }: MarkedTag): (() => void) | undefined => {
   const win = host.ownerDocument.defaultView;
   const root = host.getRootNode() as Document | ShadowRoot;
   if (win === null || (root.nodeType !== 9 && root.nodeType !== 11)) return undefined;
   const own = borrow();
   const write = (): void => {
-    const node = inside === undefined ? host : [...host.children].find((child) => child.localName === inside);
+    const node = inside === undefined ? host : [...host.children].find((child) => child.localName === inside) as HTMLElement | undefined;
     /** One that was taken out, or that another took the place of, is the page's again. */
     own.giveBack((each) => each !== node);
     if (node === undefined) return;
@@ -36,6 +38,7 @@ export const markTag = (host: HTMLElement, { serve, mark, says = {}, value, insi
       if (said === null) own.undo(node, to);
       else own.write(node, to, said);
     }
+    marked?.(node);
   };
   write();
   serve(root, host);
