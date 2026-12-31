@@ -138,7 +138,6 @@ export class VeraTable extends define({ ...options, shadow: false, register: fal
     :host > table > thead > tr > th [data-vera-part="sort"]::after {
       flex: none;
       content: "";
-      inline-size: .9em;
       block-size: .9em;
       background: currentColor;
       clip-path: polygon(50% 0,100% 42%,50% 42%,50% 58%,100% 58%,50% 100%,0 58%,50% 58%,50% 42%,0 42%);

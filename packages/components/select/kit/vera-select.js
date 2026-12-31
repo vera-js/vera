@@ -279,7 +279,7 @@ export class VeraSelect extends Behavior {
       cursor: default;
     }
     :where([part='option'])::before {
-      content:"";box-sizing:border-box;inline-size:.4em;block-size:.75em;border:solid var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)));border-width:0 .14em .14em 0;rotate:45deg;
+      content:"";box-sizing:border-box;block-size:.75em;border:solid var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)));rotate:45deg;
       border-width: 0 2px 2px 0;
       flex: none;
       align-self: center;

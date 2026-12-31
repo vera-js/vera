@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { buildSync } from 'esbuild';
 import { ROOT, packageDirs } from './packages.mjs';
-import { parse, split, usual } from './component-kit-css.mjs';
+import { lastValues, parse, split, usual } from './component-kit-css.mjs';
 
 const GONE = '[hidden]:not([hidden="until-found"])';
 const SHOWN = ':is(:not([hidden]),[hidden="until-found"])';
@@ -421,7 +421,7 @@ const options = { tag: '${tag}', attributes: [${attributes.map((one) => `'${one}
 
 export class ${Class} extends define({ ...options, shadow: false, register: false }, ${look.setup ? 'setup' : '() => undefined'}) {
   static styles = css\`
-${css}
+${lastValues(css)}
   \`;
 }
 

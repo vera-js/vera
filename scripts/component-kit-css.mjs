@@ -251,6 +251,20 @@ const share = (a, b) => {
   return sets(x, y) || sets(y, x);
 };
 
+/** A value every engine served knows: numbers in the oldest units, and a few words. */
+const KNOWN = /^(?:[+-]?(?:\d+|\d*\.\d+)(?:em|rem|px|%)?|auto|none|normal|solid|transparent|currentcolor)$/i;
+/**
+ * A rule that says a property twice says the first for an engine that doesn't know the second. Where every one knows the second, the first is never
+ * read, and a person who edits it sees nothing change: it goes. `text` is whole rules, with no brace inside a string.
+ */
+export const lastValues = (text) =>
+  text.replace(/\{([^{}]*)\}/g, (_, inner) => {
+    const all = split(inner, ';');
+    const named = all.map((each) => (each.includes(':') ? nameOf(each.trim()) : null));
+    const isKnown = (each) => each.slice(each.indexOf(':') + 1).trim().split(/\s+/).every((word) => KNOWN.test(word));
+    return `{${all.filter((each, i) => named[i] === null || /!important/.test(each) || !all.some((later, j) => j > i && named[j] === named[i] && isKnown(later))).join(';')}}`;
+  });
+
 /**
  * Joins the rules of one list that say the same selectors: the later one's declarations go up to the first, or the
  * first's down to the later. Neither may pass a rule of the same weight that can match the same node and says one of the

@@ -1,7 +1,7 @@
 /** The sheet of a `./kit` file: rules that say the same selectors become one, and only where nothing on the page changes by it. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, write } from '../scripts/component-kit-css.mjs';
+import { lastValues, parse, write } from '../scripts/component-kit-css.mjs';
 
 const lines = (sheet, apart) => write(parse(sheet), [], undefined, '', apart).split('\n');
 const heads = (sheet, apart) => lines(sheet, apart).filter((line) => line.endsWith('{')).map((line) => line.slice(0, -2));
@@ -46,4 +46,14 @@ test('kit css: a property that sets another is in the way of it, each way round'
   const count = (one, other) => heads(`:host > [x]{${one}:1}:host > [y]{${other}:2}:host > [x]{${one}:3}`).length;
   for (const [a, b] of SAME) assert.deepEqual([count(a, b), count(b, a)], [3, 3], `${a} and ${b}`);
   for (const [a, b] of OTHER) assert.deepEqual([count(a, b), count(b, a)], [2, 2], `${a} and ${b}`);
+});
+
+test('kit css: of two values the last alone stays where every engine knows it, and both where one may not', () => {
+  assert.equal(lastValues('a {\n  inline-size: .9em;\n  color: red;\n  inline-size: .45em;\n}'), 'a {\n  color: red;\n  inline-size: .45em;\n}');
+  assert.equal(lastValues('@media print {\n  a {\n    border-width: 0 2px 2px 0;\n    border-width: 0;\n  }\n}'), '@media print {\n  a {\n    border-width: 0;\n  }\n}');
+  for (const [first, second] of [['100vh', '100dvb'], ['.875em', 'round(.875em, 1px)'], ['-moz-available', 'stretch'], ['2em !important', '1em'], ['1px', 'var(--x)']]) {
+    const rule = `a {\n  height: ${first};\n  height: ${second};\n}`;
+    assert.equal(lastValues(rule), rule, `${first}, then ${second}`);
+  }
+  assert.equal(lastValues('a { content: "+"; content: "+" / ""; margin: 1px; margin-top: 2px }'), 'a { content: "+"; content: "+" / ""; margin: 1px; margin-top: 2px }');
 });

@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { buildSync } from 'esbuild';
 import { ROOT, packageDirs } from './packages.mjs';
-import { parse, write } from './component-kit-css.mjs';
+import { lastValues, parse, write } from './component-kit-css.mjs';
 
 /** A line of the top comment that a page builder reads as a field of its own: no description of ours may make one. */
 export const FIELD = /^ \*\s*(?:label|icon|group|categories|tags|order|blocks):/m;
@@ -66,7 +66,7 @@ import { VeraSelect as Behavior } from '${name}/behavior';
 
 export class VeraSelect extends Behavior {
   static styles = css\`
-${text.replace(/^\n|\s+$/g, '').replace(/^(?=.)/gm, '  ')}
+${lastValues(text).replace(/^\n|\s+$/g, '').replace(/^(?=.)/gm, '  ')}
   \`;
 }
 
@@ -111,7 +111,7 @@ ${nests.map((each) => `import '${each}/kit';\n`).join('')}import { ${options}, $
 
 export class ${Class} extends define({ ...${options}, shadow: false, register: false }, ${setup}) {
   static styles = css\`
-${css}
+${lastValues(css)}
   \`;
 }
 
