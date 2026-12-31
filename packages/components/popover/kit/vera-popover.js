@@ -91,9 +91,6 @@ export class VeraPopover extends define({ ...options, shadow: false, register: f
       max-block-size: calc(100vb - 8px);
       overflow: auto;
     }
-    :host([popover]) {
-      max-inline-size: calc(100vi - 8px);
-    }
   `;
 }
 

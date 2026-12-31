@@ -207,6 +207,11 @@ const trimmed = (text) => {
     for (let at = 0; (at = s.indexOf(name, at)) >= 0; ) {
       const end = closing(s, at + name.length - 1);
       const all = split(s.slice(at + name.length, end), ',').map((one) => one.trim());
+      /** Only where the look is off: left as it stands, for `placed` to leave the rule out. */
+      if (name === ':is(' && all.every((one) => one.startsWith('[data-vera-look="none"]'))) {
+        at = end + 1;
+        continue;
+      }
       const left = all.filter((one) => !one.includes('data-vera-look') && !OLD.test(one)).map(trimmed);
       const alone = name === ':is(' && left.length === 1 && all.length > 1 && steps(left[0]).length === 1;
       s = s.slice(0, at) + (left.length === 0 ? '' : alone ? left[0] : `${name}${left.join(',')})`) + s.slice(end + 1);
