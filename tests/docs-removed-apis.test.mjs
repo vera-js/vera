@@ -72,6 +72,10 @@ const REMOVED = {
   /** Checkbox's second tag became its own package before checkbox's first publish (2026-12-12): its define and its class moved with it. */
   defineSwitchAs: "defineAs from '@vera-components/switch/element'",
   switchElement: "element from '@vera-components/switch'",
+  /** The names that said picture (2026-12-31). `./pictures` goes on for one version, and is taught no more. */
+  'data-vera-part="picture"': 'data-vera-part="image"',
+  'data-vera-href="picture"': 'data-vera-href="image"',
+  '@vera-components/markdown-editor/pictures': '@vera-components/markdown-editor/images',
   PresetTable: "presets from '@verajs/motion/presets' (a table of motion texts, not objects)",
   /** Renamed before directives' first publish (2026-12-05), to the ruled names: the kernel is `/core`, the engine `/reactivity`. */
   '@verajs/directives/kernel': '@verajs/directives/core (the kernel)',
