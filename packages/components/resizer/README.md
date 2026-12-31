@@ -66,7 +66,7 @@ property and nothing else, so a rule in a media query that has to win over a dra
 at the end it is put back and nothing is told. Inside a `transform: scale()` the drag and the size are not of one measure.
 
 **Words.** A screen reader hears "240 pixels" and "Collapsed". `data-vera-value-text="{count} px"` and `data-vera-collapsed-text` on the bar are your own;
-`data-value-text-one`, `-few`, `-other` and so on are the plural forms of the language around it.
+`data-vera-value-text-one`, `-few`, `-other` and so on are the plural forms of the language around it.
 
 **Off:** `aria-disabled="true"` on the bar.
 
