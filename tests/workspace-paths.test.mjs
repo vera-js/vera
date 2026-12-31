@@ -78,7 +78,8 @@ test('components and hooks are mapped by patterns, and every one of them resolve
   let entries = 0;
   for (const [name, dir] of ours)
     for (const key of Object.keys(JSON.parse(readFileSync(`${dir}/package.json`, 'utf8')).exports)) {
-      if (key.endsWith('.css') || key.endsWith('.json')) continue;
+      /** `./kit` ships as it is written, with no source of its own (`scripts/component-kit.mjs --check` holds it to the sheet). */
+      if (key.endsWith('.css') || key.endsWith('.json') || key === './kit') continue;
       entries++;
       const specifier = name + key.slice(1);
       const file = ts.resolveModuleName(specifier, `${process.cwd()}/packages/x.ts`, { paths, pathsBasePath: process.cwd(), module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext }, ts.sys, undefined, undefined, ts.ModuleKind.ESNext).resolvedModule?.resolvedFileName;

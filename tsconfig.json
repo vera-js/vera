@@ -41,6 +41,11 @@
       "@vera-components/*/element": [
         "./packages/components/*/src/index.ts"
       ],
+      "@vera-components/*/behavior": [
+        "./packages/components/*/src/behavior.ts",
+        "./packages/components/*/src/element.ts",
+        "./packages/components/*/src/elements.ts"
+      ],
       "@vera-components/*/plain": [
         "./packages/components/*/src/plain.ts"
       ],

@@ -315,7 +315,7 @@
   {
     "name": "@vera-components/markdown-editor",
     "shared": false,
-    "last": "0.2.4",
+    "last": "0.2.5",
     "entries": [
       {
         "code": "markdown-editor-tag-goes",
