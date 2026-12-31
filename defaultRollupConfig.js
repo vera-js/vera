@@ -145,18 +145,30 @@ export const defaultRollupConfig = (fileName, dependencies, manglePropsRegex, op
     },
   });
 
-  /** After TypeScript, which reads its sources from the disk: exactly one call, so a component that adopts its sheet another way stops the build. */
-  const withoutSheet = () => ({
-    name: 'without-sheet',
-    transform(code, id) {
-      if (resolve(id) !== resolve(options.input)) return null;
-      const calls = code.match(HOST_SHEET) ?? [];
-      const wanted = options.kit === 'no sheet' ? 0 : 1;
-      if (calls.length !== wanted) this.error(`${options.input}: ${calls.length} calls adopt the host's sheet, where ./behavior takes out ${wanted}`);
-      /** One that asks a root whether its sheet is there (input) is told that it is: the kit file's own stands in each root it is in. */
-      return { code: code.replace(HOST_SHEET, 'void 0').replace(/\bSHEET in \w+\.getRootNode\(\)/g, 'true'), map: null };
-    },
-  });
+  /**
+   * After TypeScript, which reads its sources from the disk: exactly one call, so a component that adopts its sheet another way stops the build. It stands
+   * in the setup, `element.ts`, also where the entry is a `behavior.ts` over it; that file has to have been read, or nothing was taken out.
+   */
+  const withoutSheet = () => {
+    const input = resolve(options.input);
+    const setup = options.kit === 'no sheet' ? input : input.replace(/behavior\.ts$/, 'element.ts');
+    let read = false;
+    return {
+      name: 'without-sheet',
+      transform(code, id) {
+        if (resolve(id) !== setup) return null;
+        read = true;
+        const calls = code.match(HOST_SHEET) ?? [];
+        const wanted = options.kit === 'no sheet' ? 0 : 1;
+        if (calls.length !== wanted) this.error(`${options.input}: ${calls.length} calls adopt the host's sheet, where ./behavior takes out ${wanted}`);
+        /** One that asks a root whether its sheet is there (input) is told that it is: the kit file's own stands in each root it is in. */
+        return { code: code.replace(HOST_SHEET, 'void 0').replace(/\bSHEET in \w+\.getRootNode\(\)/g, 'true'), map: null };
+      },
+      buildEnd(error) {
+        if (!error && !read) this.error(`${options.input}: ${setup} is not in it, so no sheet was taken out`);
+      },
+    };
+  };
 
   const removeEslintComments = () => {
     return {

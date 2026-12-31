@@ -60,6 +60,16 @@ export const register = (tag: string, Class: CustomElementConstructor) => {
   return customElements.get(tag) as unknown as { new (): InputElement; prototype: InputElement };
 };
 
+/**
+ * The same for a class that `register` never had, from an element of it: on the class that `define` built, the one straight on `HTMLElement`, so a
+ * page's class over it keeps its own `value` and has this one as `super.value`.
+ */
+export const giveValue = (host: InputHost): void => {
+  let built = Object.getPrototypeOf(host) as object;
+  for (let next: object; (next = Object.getPrototypeOf(built) as object) !== HTMLElement.prototype; ) built = next;
+  if (!Object.hasOwn(built, 'value')) Object.defineProperty(built, 'value', VALUE);
+};
+
 /** `el.value = …` on an element made before its tag was defined is a property of its own, which hides the accessor: handed over, once. */
 export const handOver = (host: InputHost): void => {
   const own = host as { value?: unknown };

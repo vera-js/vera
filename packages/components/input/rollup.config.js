@@ -13,7 +13,7 @@ export default [
   defaultRollupConfig(pkg.filename, external, mangle, { input: 'src/register.ts', alwaysExternal: external }),
   defaultRollupConfig(`${pkg.filename}-element`, external, mangle, { input: 'src/index.ts', alwaysExternal: external }),
   /** `./behavior`: the options and the setup without the sheet, which the kit file has (`scripts/component-kit.mjs`). */
-  defaultRollupConfig(`${pkg.filename}-behavior`, external, mangle, { input: 'src/element.ts', alwaysExternal: external, kit: true }),
+  defaultRollupConfig(`${pkg.filename}-behavior`, external, mangle, { input: 'src/behavior.ts', alwaysExternal: external, kit: true }),
   /** `./plain`: an `<input>` of the page, with no element and no core. */
   defaultRollupConfig(`${pkg.filename}-plain`, external, mangle, { input: 'src/plain.ts', alwaysExternal: external }),
   /** `./plain-stepper`: the page's own stepper beside its number input. */
