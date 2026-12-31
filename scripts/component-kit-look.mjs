@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { buildSync } from 'esbuild';
 import { ROOT, packageDirs } from './packages.mjs';
-import { parse, split } from './component-kit-css.mjs';
+import { parse, split, usual } from './component-kit-css.mjs';
 
 const GONE = '[hidden]:not([hidden="until-found"])';
 const SHOWN = ':is(:not([hidden]),[hidden="until-found"])';
@@ -264,7 +264,11 @@ const declaration = (text) => {
   return `${text.slice(0, at).trim()}: ${split(text.slice(at + 1), ',').map((one) => one.trim()).join(', ')}`;
 };
 
-const rulesOf = (rules, name, look, pad) =>
+/** Words that open a line of settings for a tool that reads the first comment of a file. */
+const SETTING = /^\s*\*?\s*(?:label|icon|group|categories|tags|order|blocks):/im;
+
+/** A part's usual look is one plain rule, and `hides` gets the selector that hides it, for one last rule (`usual`): a person who changes the look finds it whole. */
+const rulesOf = (rules, name, look, pad, hides) =>
   rules
     .flatMap(({ head, body }) => {
       const nested = body.length > 0 && typeof body[0] === 'object';
@@ -275,9 +279,15 @@ const rulesOf = (rules, name, look, pad) =>
         /** What the accordion alone would say again. */
         const told = all.filter((one) => !(one.startsWith(':host([accordion]) > ') && all.includes(one.replace('([accordion])', ''))));
         if (told.length === 0) return [];
-        title = told.flatMap((one) => split(one, ',')).map((one) => weightless(one.trim())).join(`,\n${pad}`);
+        const plain = told.flatMap((one) => split(one, ',')).map((one) => {
+          const [shown, hide] = usual(one.trim().replace(', [hidden="until-found"])', ',[hidden="until-found"])')) ?? [one];
+          if (shown.includes(':not([hidden]),') || shown.includes(':not([hidden]), ')) throw new Error(`${name}: a part that shows stands inside a selector: ${one}`);
+          if (hide !== undefined && body.some((each) => each.startsWith('display:'))) hides.push(hide);
+          return weightless(shown.trim());
+        });
+        title = plain.join(`,\n${pad}`);
       }
-      const inside = nested ? rulesOf(body, name, look, `${pad}  `) : body.map((one) => `${pad}  ${declaration(one)};`).join('\n');
+      const inside = nested ? rulesOf(body, name, look, `${pad}  `, hides) : body.map((one) => `${pad}  ${declaration(one)};`).join('\n');
       return inside === '' ? [] : [`${pad}${title} {\n${inside}\n${pad}}`];
     })
     .join('\n');
@@ -330,13 +340,18 @@ const classOf = (tag) => tag.replace(/(?:^|-)([a-z])/g, (_, letter) => letter.to
 export const kitOf = async (name) => {
   const look = LOOKS[name];
   const { description, name: pack, version } = JSON.parse(readFileSync(join(ROOT, 'packages/components', name, 'package.json'), 'utf8'));
-  const css = rulesOf(parse(`${look.before ?? ''}${await sheetOf(name)}${look.after ?? ''}`), name, look, '    ');
+  const hides = [];
+  const written = rulesOf(parse(`${look.before ?? ''}${await sheetOf(name)}${look.after ?? ''}`), name, look, '    ', hides);
+  /** The tag's own hiding is the last rule, and the parts' stand in it. */
+  const last = `    :host(${GONE}) {`;
+  if (hides.length > 0 && !written.includes(`\n${last}\n      display: none;\n    }`)) throw new Error(`${name}: no last rule for its parts' hiding`);
+  const css = written.replace(last, () => [...hides.map((one) => `    ${one}`), last].join(',\n'));
   if (/[\\`]|\$\{/.test(css)) throw new Error(`${name}: its sheet holds a backslash, a backtick or \${, which a css\`\` text can't carry`);
   if (new RegExp(`data-vera-(?:${name}|look|accordion|autosize)\\b`).test(css)) throw new Error(`${name}: a mark was left in the tag's look: ${css.match(new RegExp(`.*data-vera-(?:${name}|look|accordion|autosize).*`))[0]}`);
   const tag = `vera-${name}`;
   const Class = classOf(tag);
   const attributes = [...new Set([...Object.values(look.says), ...(look.attributes ?? [])])];
-  return `/**
+  const text = `/**
  * ${pack} ${version}
  *
  * <${tag}>: ${description.split(/(?<=[.:])\s/)[0].replace(/[:.]$/, '')}.
@@ -346,7 +361,7 @@ export const kitOf = async (name) => {
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 
-const options = { tag: '${tag}', attributes: [${attributes.map((one) => `'${one}'`).join(', ')}], foreignNodes: 'preserve', ownsChildren: true, register: false };
+const options = { tag: '${tag}', attributes: [${attributes.map((one) => `'${one}'`).join(', ')}], foreignNodes: 'preserve', ownsChildren: true, shadow: false, register: false };
 
 export class ${Class} extends define(options, () => undefined) {
   static styles = css\`
@@ -356,6 +371,8 @@ ${css}
 
 if (!customElements.get('${tag}')) customElements.define('${tag}', ${Class});
 `;
+  if (SETTING.test(text.slice(0, text.indexOf('*/')))) throw new Error(`${name}: a line of its first comment begins as a setting does: ${SETTING.exec(text)[0]}`);
+  return text;
 };
 
 if (process.argv[1] && import.meta.filename === process.argv[1]) {

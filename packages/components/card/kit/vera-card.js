@@ -8,7 +8,7 @@
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 
-const options = { tag: 'vera-card', attributes: ['variant'], foreignNodes: 'preserve', ownsChildren: true, register: false };
+const options = { tag: 'vera-card', attributes: ['variant'], foreignNodes: 'preserve', ownsChildren: true, shadow: false, register: false };
 
 export class VeraCard extends define(options, () => undefined) {
   static styles = css`
@@ -27,7 +27,7 @@ export class VeraCard extends define(options, () => undefined) {
     :host([variant="raised"]) {
       box-shadow: var(--vera-shadow,0 1px 2px light-dark(rgb(0 0 0/.05),rgb(0 0 0/.4)),0 8px 24px -8px light-dark(rgb(0 0 0/.14),rgb(0 0 0/.6)));
     }
-    :host > [data-vera-part="header"]:is(:not([hidden]), [hidden="until-found"]) {
+    :host > [data-vera-part="header"] {
       display: flex;
       flex-direction: column;
       gap: .25em;
@@ -43,14 +43,14 @@ export class VeraCard extends define(options, () => undefined) {
       color: var(--vera-fg-muted,light-dark(#5f5f6b,#a1a1aa));
       font-size: .875em;
     }
-    :host > [data-vera-part="footer"]:is(:not([hidden]), [hidden="until-found"]) {
+    :host > [data-vera-part="footer"] {
       display: flex;
       flex-wrap: wrap;
       gap: .75em;
       align-items: center;
       margin-block-start: auto;
     }
-    :host > [data-vera-part="media"]:is(:not([hidden]), [hidden="until-found"]) {
+    :host > [data-vera-part="media"] {
       display: block;
       margin-inline: calc(-1 * var(--vera-card-padding,1.5em));
       max-inline-size: none;
@@ -85,6 +85,9 @@ export class VeraCard extends define(options, () => undefined) {
       position: relative;
       z-index: 1;
     }
+    :host > [data-vera-part="header"][hidden]:not([hidden="until-found"]),
+    :host > [data-vera-part="footer"][hidden]:not([hidden="until-found"]),
+    :host > [data-vera-part="media"][hidden]:not([hidden="until-found"]),
     :host([hidden]:not([hidden="until-found"])) {
       display: none;
     }

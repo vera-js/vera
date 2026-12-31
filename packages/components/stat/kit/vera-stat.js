@@ -8,20 +8,20 @@
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 
-const options = { tag: 'vera-stat', attributes: ['sense'], foreignNodes: 'preserve', ownsChildren: true, register: false };
+const options = { tag: 'vera-stat', attributes: ['sense'], foreignNodes: 'preserve', ownsChildren: true, shadow: false, register: false };
 
 export class VeraStat extends define(options, () => undefined) {
   static styles = css`
     :host {
       display: contents;
     }
-    :host > dl:is(:not([hidden]), [hidden="until-found"]) {
+    :host > dl {
       display: grid;
       grid-template-columns: repeat(auto-fit,minmax(min(10em,100%),1fr));
       gap: 1.5em;
       margin: 0;
     }
-    :host > dl > div:is(:not([hidden]), [hidden="until-found"]) {
+    :host > dl > div {
       display: flex;
       flex-direction: column;
       gap: .25em;
@@ -38,7 +38,7 @@ export class VeraStat extends define(options, () => undefined) {
       line-height: 1.2;
       font-variant-numeric: tabular-nums;
     }
-    :host > dl > div > dd[data-vera-part="change"]:is(:not([hidden]), [hidden="until-found"]) {
+    :host > dl > div > dd[data-vera-part="change"] {
       --_vera-stat-tone: var(--vera-fg-muted,light-dark(#5f5f6b,#a1a1aa));
       display: inline-flex;
       align-items: center;
@@ -83,6 +83,9 @@ export class VeraStat extends define(options, () => undefined) {
         background: CanvasText;
       }
     }
+    :host > dl[hidden]:not([hidden="until-found"]),
+    :host > dl > div[hidden]:not([hidden="until-found"]),
+    :host > dl > div > dd[data-vera-part="change"][hidden]:not([hidden="until-found"]),
     :host([hidden]:not([hidden="until-found"])) {
       display: none;
     }

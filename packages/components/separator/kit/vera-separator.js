@@ -8,7 +8,7 @@
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 
-const options = { tag: 'vera-separator', attributes: ['orientation'], foreignNodes: 'preserve', ownsChildren: true, register: false };
+const options = { tag: 'vera-separator', attributes: ['orientation'], foreignNodes: 'preserve', ownsChildren: true, shadow: false, register: false };
 
 export class VeraSeparator extends define(options, () => undefined) {
   static styles = css`

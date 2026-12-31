@@ -8,7 +8,7 @@
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 
-const options = { tag: 'vera-steps', attributes: ['orientation'], foreignNodes: 'preserve', ownsChildren: true, register: false };
+const options = { tag: 'vera-steps', attributes: ['orientation'], foreignNodes: 'preserve', ownsChildren: true, shadow: false, register: false };
 
 export class VeraSteps extends define(options, () => undefined) {
   static styles = css`
@@ -75,7 +75,7 @@ export class VeraSteps extends define(options, () => undefined) {
       color: var(--vera-fg,light-dark(#0f0f14,#f2f2f5));
       font-weight: 600;
     }
-    :host > ol > li > [data-vera-part="note"]:is(:not([hidden]), [hidden="until-found"]) {
+    :host > ol > li > [data-vera-part="note"] {
       display: block;
       font-size: .8125em;
       font-weight: 400;
@@ -181,6 +181,7 @@ export class VeraSteps extends define(options, () => undefined) {
     :host > ol > li[hidden]:not([hidden="until-found"]) {
       display: none;
     }
+    :host > ol > li > [data-vera-part="note"][hidden]:not([hidden="until-found"]),
     :host([hidden]:not([hidden="until-found"])) {
       display: none;
     }

@@ -8,7 +8,7 @@
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 
-const options = { tag: 'vera-empty-state', attributes: [], foreignNodes: 'preserve', ownsChildren: true, register: false };
+const options = { tag: 'vera-empty-state', attributes: [], foreignNodes: 'preserve', ownsChildren: true, shadow: false, register: false };
 
 export class VeraEmptyState extends define(options, () => undefined) {
   static styles = css`
@@ -25,7 +25,7 @@ export class VeraEmptyState extends define(options, () => undefined) {
     [data-vera-card] > :host {
       padding: 0;
     }
-    :host > [data-vera-part="icon"]:not(img):is(:not([hidden]), [hidden="until-found"]) {
+    :host > [data-vera-part="icon"]:not(img) {
       display: grid;
       place-items: center;
       inline-size: 2.5em;
@@ -55,13 +55,15 @@ export class VeraEmptyState extends define(options, () => undefined) {
       font-size: .875em;
       text-wrap: balance;
     }
-    :host > [data-vera-part="actions"]:is(:not([hidden]), [hidden="until-found"]) {
+    :host > [data-vera-part="actions"] {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       gap: .75em;
       margin-block-start: .75em;
     }
+    :host > [data-vera-part="icon"]:not(img)[hidden]:not([hidden="until-found"]),
+    :host > [data-vera-part="actions"][hidden]:not([hidden="until-found"]),
     :host([hidden]:not([hidden="until-found"])) {
       display: none;
     }

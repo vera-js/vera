@@ -8,7 +8,7 @@
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 
-const options = { tag: 'vera-disclosure', attributes: ['variant', 'accordion'], foreignNodes: 'preserve', ownsChildren: true, register: false };
+const options = { tag: 'vera-disclosure', attributes: ['variant', 'accordion'], foreignNodes: 'preserve', ownsChildren: true, shadow: false, register: false };
 
 export class VeraDisclosure extends define(options, () => undefined) {
   static styles = css`
@@ -18,7 +18,7 @@ export class VeraDisclosure extends define(options, () => undefined) {
     :host([accordion]) {
       display: block;
     }
-    :host > details > summary:is(:not([hidden]), [hidden="until-found"]) {
+    :host > details > summary {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -100,6 +100,7 @@ export class VeraDisclosure extends define(options, () => undefined) {
         outline-color: Highlight;
       }
     }
+    :host > details > summary[hidden]:not([hidden="until-found"]),
     :host([hidden]:not([hidden="until-found"])) {
       display: none;
     }

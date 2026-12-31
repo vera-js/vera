@@ -8,7 +8,7 @@
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 
-const options = { tag: 'vera-code', attributes: [], foreignNodes: 'preserve', ownsChildren: true, register: false };
+const options = { tag: 'vera-code', attributes: [], foreignNodes: 'preserve', ownsChildren: true, shadow: false, register: false };
 
 export class VeraCode extends define(options, () => undefined) {
   static styles = css`
