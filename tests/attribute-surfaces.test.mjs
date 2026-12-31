@@ -65,8 +65,8 @@ const reads = (text) => {
 /** Everything a package's source has that a surface must say. */
 const sourceOf = async (name) => {
   const dir = `packages/components/${name}`;
-  /** `./kit` is a file written from the sheet, held to it by `scripts/component-kit-look.mjs --check`: no source of its own to read. */
-  const entries = Object.keys(manifestOf(dir).exports).filter((entry) => !entry.endsWith('.css') && entry !== './kit');
+  /** `./kit` is a file written from the sheet, held to it by `scripts/component-kit-look.mjs --check`: no source of its own to read; `./behavior` is what `.` exports, and the setup of that file's tag. */
+  const entries = Object.keys(manifestOf(dir).exports).filter((entry) => !entry.endsWith('.css') && entry !== './kit' && entry !== './behavior');
   const files = entries.map((entry) => `${dir}/src/${entry === '.' ? 'index' : entry.slice(2)}.ts`);
   const { outputFiles, metafile } = bundle(files);
   const code = outputFiles.map(({ text }) => text).join('\n');

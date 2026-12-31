@@ -5,7 +5,9 @@
     ".",
     "./resize",
     "./move",
-    "./table.css"
+    "./behavior",
+    "./table.css",
+    "./kit"
   ],
   "components": [
     {

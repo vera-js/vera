@@ -45,7 +45,13 @@
       "development": "./dist/development/vera-table-move.js",
       "default": "./dist/vera-table-move.min.js"
     },
-    "./table.css": "./dist/vera-table.css"
+    "./behavior": {
+      "types": "./dist/development/vera-table-behavior.d.ts",
+      "development": "./dist/development/vera-table-behavior.js",
+      "default": "./dist/vera-table-behavior.min.js"
+    },
+    "./table.css": "./dist/vera-table.css",
+    "./kit": "./kit/vera-table.js"
   },
   "sideEffects": [
     "./dist/development/vera-table.js",
@@ -54,13 +60,29 @@
     "./dist/development/vera-table-resize.js",
     "./dist/vera-table-resize.min.js",
     "./dist/development/vera-table-move.js",
-    "./dist/vera-table-move.min.js"
+    "./dist/vera-table-move.min.js",
+    "./dist/development/vera-table-behavior.js",
+    "./dist/vera-table-behavior.min.js",
+    "./kit/vera-table.js"
   ],
   "dependencies": {
     "@verajs/hooks": "^0.2.5"
   },
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],
@@ -69,7 +91,8 @@
     "surface": "components.json",
     "installs": [
       "./resize",
-      "./move"
+      "./move",
+      "./behavior"
     ]
   },
   "scripts": {

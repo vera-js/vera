@@ -319,3 +319,38 @@ own `click`, so a listener of yours can check the run and call `syncSelection(ta
 
 Virtual rows, editing in cells, filtering as one types, arrow keys between cells: those belong to a data grid,
 whose `role="grid"` changes how a screen reader works in it. This stays a table.
+
+## The tag, `<vera-table>`
+
+The same as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-table>` goes around your `<table>`, in place of the wrapper
+that scrolls.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/table/kit';
+
+wire([styles]);
+```
+
+```html
+<vera-table zebra sticky="header">
+  <table>
+    <caption>Orders</caption>
+    <thead>
+      <tr><th scope="col"><button type="button" data-vera-part="sort">Customer</button></th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Ada</td></tr>
+      <tr><td>Grace</td></tr>
+    </tbody>
+  </table>
+</vera-table>
+```
+
+`zebra`, `density`, `borders`, `sticky`, `stacked` and `sort` stand on the tag and say what `data-vera-zebra` and the others say on a marked table. What a cell or a
+part says of itself stays on it. A table that comes late, or takes another's place, is served by itself; after your own code adds rows, call `syncStacked(table)`
+or `syncSelection(table)` as for a marked one. `./resize` and `./move` are imported beside it and work as they do there.
+
+It needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. What the tag does is `@vera-components/table/behavior`: all that `.` exports,
+and the tag's `setup`, with no look. What it exports can change in a minor version while this package is below 1.0.

@@ -75,6 +75,20 @@ export const LOOKS = {
     each: (selector) => (selector.includes('nth-child') ? selector.replace(':host([shape="rounded"])', ':host(:where([shape="rounded"]))').replace(':dir(rtl)', ':where(:dir(rtl))') : selector),
   },
   textarea: { at: { textarea: ':host > textarea' }, says: { '': 'scale', 'data-vera-autosize': 'autosize' }, before: NO_BOX, after: HIDDEN },
+  /** The tag is the wrapper that scrolls. What it says of its table stands on the tag, but for what the table's script reads, which its setup writes there too. */
+  table: {
+    at: { '': ':host > table' },
+    says: { 'data-vera-zebra': 'zebra', 'data-vera-density': 'density', 'data-vera-borders': 'borders', 'data-vera-sticky': 'sticky', 'data-vera-stacked': 'stacked' },
+    before: ':host{display:block}',
+    after: HIDDEN,
+    also: { 'data-vera-table-scroll': ':host' },
+    attributes: ['sort'],
+    setup: true,
+    /** A cell's column name by the attribute before this one, which a new tag never had. */
+    each: (selector) => (selector.includes('[data-label]') ? null : selector.replace(/:host\(:has\(>.*$/, ':host([stacked])')),
+    /** Where it stacks each part shows by a condition, not as its usual look: a hidden row stays the browser's, which no script means shown (`scripting: none`). */
+    guarded: /^:host\(\[stacked\]\)/,
+  },
   'color-swatch': { at: { button: ':host > button', span: ':host > span', label: ':host > label', '': ':host > *' }, says: {}, before: NO_BOX, after: HIDDEN },
 };
 
@@ -95,12 +109,13 @@ const SAID = {
   stat: { in: 'Your <dl>, each figure a <div> in it with its <dt> and its <dd>.' },
   meter: { in: 'Your <meter>, with its value and bounds on it.' },
   'avatar-group': { in: 'Your <ul>, one face an item. Keep role="list" and a name on it.' },
+  table: { in: 'One <table>, its parts by data-vera-part.', sort: '"manual": a press on a sort button fires beforetablesort and moves nothing. Your server or your framework sorts.' },
   textarea: { in: "Your <textarea>, which stays the form's own.", scale: 'Its size, around the size of the page.' },
   'color-swatch': { in: 'A <button>, a <label> around a radio or a checkbox, or a <span> that only shows a color. Name it in words.' },
 };
 
 /** The names before today's, which a new tag never had. */
-const OLD = /^\[data-(?:separator|orientation|status|align|shape|vera-badge-variant)\b/;
+const OLD = /^\[data-(?:separator|orientation|status|align|shape|vera-badge-variant|zebra|density|borders|sticky|stacked|numeric|label)\b/;
 
 /**
  * The forced colors' rules stand last in a sheet and win there by their order: what they answer weighs no more than they do.
@@ -111,6 +126,14 @@ LOOKS.nav.each = light(/./, ':host([orientation="horizontal"])');
 LOOKS.steps.each = light(/::after$/, ':host([orientation="vertical"])', '[data-vera-status="complete"]');
 LOOKS.timeline.each = light(/::after$/, '[data-vera-status="complete"]');
 LOOKS.stat.each = light(/::before$/, ':is([data-vera-trend="up"], [data-vera-trend="down"], [data-vera-trend="flat"])');
+
+/** On paper nothing sticks and no sign is drawn, and in forced colors each row has its line: those rules stand last and weigh what a plain one does. */
+const { each: named } = LOOKS.table;
+const last = light(/./, ':host([sticky~="header"])', ':host([sticky~="column"])', ':host([borders="none"])', '[aria-expanded="true"]');
+LOOKS.table.each = (selector) => {
+  const text = named(selector);
+  return text === null ? null : last(text);
+};
 
 /** Where the bracket opened at `open` closes. */
 const closing = (text, open) => {
@@ -189,7 +212,7 @@ const opened = (selector, marks) => {
 
 /** `[data-vera-orientation="vertical"]` as the tag's own `[orientation="vertical"]`; null for what is no word of the tag's. In a group on the tag itself (`own`) such a one stays as it is. */
 const said = (part, mark, says, own) => {
-  const attribute = /^\[([\w-]+)(=.*)?\]$/.exec(part);
+  const attribute = /^\[([\w-]+)([~|^$*]?=.*)?\]$/.exec(part);
   if (!attribute) {
     const group = /^:(not|is)\((.*)\)$/s.exec(part);
     if (!group) return null;
@@ -271,6 +294,10 @@ const SETTING = /^\s*\*?\s*(?:label|icon|group|categories|tags|order|blocks):/im
 const rulesOf = (rules, name, look, pad, hides) =>
   rules
     .flatMap(({ head, body }) => {
+      /** The switch that drops the look from an ancestor: a kit file has none, its look is edited. */
+      if (head === ':where([data-vera-look="none"])' || head.startsWith('@container style(--_vera-look:')) return [];
+      /** @verajs/styles puts a tag's look in that layer itself. */
+      if (head === '@layer vera') return [rulesOf(body, name, look, pad, hides)];
       const nested = body.length > 0 && typeof body[0] === 'object';
       let title = head.replace(/^(@(?:media|supports|container)\b[^(]*\([\w-]+):(?=\S)/, '$1: ');
       if (!head.startsWith('@') && !/^(?:from|to|[\d.]+%)$/.test(head)) {
@@ -280,6 +307,7 @@ const rulesOf = (rules, name, look, pad, hides) =>
         const told = all.filter((one) => !(one.startsWith(':host([accordion]) > ') && all.includes(one.replace('([accordion])', ''))));
         if (told.length === 0) return [];
         const plain = told.flatMap((one) => split(one, ',')).map((one) => {
+          if (look.guarded?.test(one)) return weightless(one.trim());
           const [shown, hide] = usual(one.trim().replace(', [hidden="until-found"])', ',[hidden="until-found"])')) ?? [one];
           if (shown.includes(':not([hidden]),') || shown.includes(':not([hidden]), ')) throw new Error(`${name}: a part that shows stands inside a selector: ${one}`);
           if (hide !== undefined && body.some((each) => each.startsWith('display:'))) hides.push(hide);
@@ -342,10 +370,12 @@ export const kitOf = async (name) => {
   const { description, name: pack, version } = JSON.parse(readFileSync(join(ROOT, 'packages/components', name, 'package.json'), 'utf8'));
   const hides = [];
   const written = rulesOf(parse(`${look.before ?? ''}${await sheetOf(name)}${look.after ?? ''}`), name, look, '    ', hides);
+  /** What the tag adds to a rule of its own stands in that rule. */
+  const merged = written.replace(/^( {4}:host \{\n[^}]*\n) {4}\}\n {4}:host \{\n/m, '$1');
   /** The tag's own hiding is the last rule, and the parts' stand in it. */
   const last = `    :host(${GONE}) {`;
   if (hides.length > 0 && !written.includes(`\n${last}\n      display: none;\n    }`)) throw new Error(`${name}: no last rule for its parts' hiding`);
-  const css = written.replace(last, () => [...hides.map((one) => `    ${one}`), last].join(',\n'));
+  const css = merged.replace(last, () => [...hides.map((one) => `    ${one}`), last].join(',\n'));
   if (/[\\`]|\$\{/.test(css)) throw new Error(`${name}: its sheet holds a backslash, a backtick or \${, which a css\`\` text can't carry`);
   if (new RegExp(`data-vera-(?:${name}|look|accordion|autosize)\\b`).test(css)) throw new Error(`${name}: a mark was left in the tag's look: ${css.match(new RegExp(`.*data-vera-(?:${name}|look|accordion|autosize).*`))[0]}`);
   const tag = `vera-${name}`;
@@ -355,15 +385,15 @@ export const kitOf = async (name) => {
  * ${pack} ${version}
  *
  * <${tag}>: ${description.split(/(?<=[.:])\s/)[0].replace(/[:.]$/, '')}.
- * How it looks is \`static styles\`, here. What stands in it is the page's own, and it works with no script.
- * The same look as a mark on an element of the page's: the package's own import, or its stylesheet.
+ * How it looks is \`static styles\`, here. ${look.setup ? `What it does is ${pack}/behavior, and what stands in it is the page's own.` : "What stands in it is the page's own, and it works with no script."}
+ * The same ${look.setup ? '' : 'look '}as a mark on an element of the page's: the package's own import${look.setup ? '' : ', or its stylesheet'}.
  */
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
-
+${look.setup ? `import { setup } from '${pack}/behavior';\n` : ''}
 const options = { tag: '${tag}', attributes: [${attributes.map((one) => `'${one}'`).join(', ')}], foreignNodes: 'preserve', ownsChildren: true };
 
-export class ${Class} extends define({ ...options, shadow: false, register: false }, () => undefined) {
+export class ${Class} extends define({ ...options, shadow: false, register: false }, ${look.setup ? 'setup' : '() => undefined'}) {
   static styles = css\`
 ${css}
   \`;

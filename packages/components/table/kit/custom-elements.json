@@ -1,0 +1,115 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-table.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-table",
+          "name": "VeraTable",
+          "description": "A look for your own <table>, sorting by a press on a header's button, row selection by your own checkboxes, rows that open to show their details, and, by entries of their own, columns resized by a handle and columns moved.",
+          "attributes": [
+            {
+              "name": "zebra",
+              "description": "Present: a stripe on every other row that shows."
+            },
+            {
+              "name": "density",
+              "description": "Less or more room in each cell.",
+              "type": {
+                "text": "\"compact\" | \"comfortable\""
+              }
+            },
+            {
+              "name": "borders",
+              "description": "Every line, or none; a line under each row without it.",
+              "type": {
+                "text": "\"all\" | \"none\""
+              }
+            },
+            {
+              "name": "sticky",
+              "description": "The <thead>, the first cell of each row, or both, separated by a space, stay in view.",
+              "type": {
+                "text": "\"header\" | \"column\""
+              }
+            },
+            {
+              "name": "stacked",
+              "description": "Present: in a wrapper narrower than 30em each row is a block, one cell a line under its column's name."
+            },
+            {
+              "name": "sort",
+              "description": "\"manual\": a press on a sort button fires beforetablesort and moves nothing. Your server or your framework sorts."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "One <table>, its parts by data-vera-part."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "sort",
+              "description": "A <button> or a link in a <th> of the <thead>: a press sorts by its column."
+            },
+            {
+              "name": "all-check",
+              "description": "The header's checkbox: checked when every row is, mixed when some are, and pressing it checks or clears the rows that show."
+            },
+            {
+              "name": "row-check",
+              "description": "A row's own checkbox, with a name of its own."
+            },
+            {
+              "name": "expand",
+              "description": "A button in a row that shows and hides the row's details. Its plus or minus is drawn."
+            },
+            {
+              "name": "detail",
+              "description": "A <tr> right after its row, holding its details. It stays with its row when the table is sorted."
+            },
+            {
+              "name": "empty",
+              "description": "A <tr> that says there is nothing to show. It is not sorted."
+            },
+            {
+              "name": "resize",
+              "description": "With ./resize: the handle in a header, a role=\"separator\" with tabindex=\"0\", aria-orientation=\"vertical\" and a name."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-hover"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

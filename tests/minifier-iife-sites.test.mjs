@@ -217,6 +217,7 @@ const PINS = {
   /** New (2026-12-23): one-caller helpers of a press, a key or a focus on a handle; none runs in a move of a drag. */
   'packages/components/table/dist/vera-table-resize.min.js': 8, // 6 → 8 (2026-12-26), read in the bundle, not raced: the words of a width by the two names of their option, once a step of a resize; the stacked option in the sheet, once as the module loads; 5 → 6 (2026-12-23): focus of a scrolling table's name, once per table
   /** New (2026-12-23): one-caller helpers of a press, a key, a drag's start or its end; the two a drag's move calls are kept calls by annotation. */
+  'packages/components/table/dist/vera-table-behavior.min.js': 8, // new (2026-12-30), counted: vera-table's six and the tag's setup, once a tag
   'packages/components/table/dist/vera-table-move.min.js': 8, // 7 → 8 (2026-12-26), read in the bundle, not raced: the words of a moved column by the two names of their option, once a move; 8 → 7 (2026-12-23): a helper left, or got a second caller
   'packages/components/tag-input/dist/vera-tag-input-element.min.js': 6, // 4 → 6 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per field
   'packages/components/tag-input/dist/vera-tag-input.min.js': 6, // 4 → 6 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per field

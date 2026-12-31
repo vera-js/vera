@@ -202,6 +202,7 @@ export const ENTRY = {
   'vera-components/table': ['components/table', 'vera-table'],
   'vera-components/table/resize': ['components/table', 'vera-table-resize'],
   'vera-components/table/move': ['components/table', 'vera-table-move'],
+  'vera-components/table/behavior': ['components/table', 'vera-table-behavior'],
   'vera-components/sortable-list': ['components/sortable-list', 'vera-sortable-list'],
   'vera-components/sortable-list/behavior': ['components/sortable-list', 'vera-sortable-list-behavior'],
   'vera-components/sortable-list/element': ['components/sortable-list', 'vera-sortable-list-element'],

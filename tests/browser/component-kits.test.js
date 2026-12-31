@@ -9,9 +9,11 @@
  * drawn before the tag, in the kit's frame alone.
  */
 import { expect } from '@esm-bundle/chai';
+import { emulateMedia } from '@web/test-runner-commands';
 import { ON } from './engine.js';
 
-const all = (await (await fetch('/demo-markups')).json()).filter(({ kit }) => kit !== undefined);
+const demos = await (await fetch('/demo-markups')).json();
+const all = demos.filter(({ kit }) => kit !== undefined);
 const kitOf = new Map(all.map(({ name, kit }) => [name, kit]));
 const WIRED = ["wire([renderer, lists, slots, styles]);", "import { wire } from '/packages/core/dist/development/vera.js';", "import { renderer } from '/packages/renderer/dist/development/vera-renderer.js';", "import { lists } from '/packages/renderer/dist/development/vera-renderer-keyed.js';", "import { slots } from '/packages/renderer/dist/development/vera-renderer-slots.js';", "import { styles } from '/packages/styles/dist/development/vera-styles.js';"].reverse().join('\n');
 const frames = (win, count = 2) => new Promise((done) => (function next(left) { if (left === 0) done(); else win.requestAnimationFrame(() => next(left - 1)); })(count));
@@ -137,4 +139,135 @@ describe('each kit file beside its tag', () => {
         kit.frame.remove();
       }
     });
+});
+
+/**
+ * `<vera-table>` stands in place of the wrapper that scrolls, and what a page writes on the table for its look is the tag's own: so its states are the
+ * marked table's, written over.
+ */
+describe('<vera-table> beside the marked table', () => {
+  const OWN = ['zebra', 'density', 'borders', 'sticky', 'stacked', 'sort'];
+  /** `[marked, tag]`: a table with no wrapper has one in both. */
+  const pair = (markup) => {
+    const one = document.createElement('div');
+    one.innerHTML = markup;
+    for (const table of one.querySelectorAll('[data-vera-table]')) {
+      if (table.parentElement.hasAttribute('data-vera-table-scroll')) continue;
+      const box = document.createElement('div');
+      box.setAttribute('data-vera-table-scroll', '');
+      table.replaceWith(box);
+      box.append(table);
+    }
+    const other = one.cloneNode(true);
+    for (const box of other.querySelectorAll('[data-vera-table-scroll]')) {
+      const tag = document.createElement('vera-table');
+      const table = box.querySelector('table');
+      if (box.hasAttribute('style')) tag.setAttribute('style', box.getAttribute('style'));
+      table.removeAttribute('data-vera-table');
+      for (const name of OWN)
+        if (table.hasAttribute(`data-vera-${name}`)) {
+          tag.setAttribute(name, table.getAttribute(`data-vera-${name}`));
+          table.removeAttribute(`data-vera-${name}`);
+        }
+      tag.append(...box.childNodes);
+      box.replaceWith(tag);
+    }
+    return [one.innerHTML, other.innerHTML];
+  };
+  /** A `<div>` sets its text's direction apart, which says nothing around a table: a box of its own does the same. */
+  const lines = async (page) => (await readIn(page)).filter(([what]) => !/^\/div\/(?:div|vera-table) unicode-bidi$/.test(what)).map(([what, value]) => [what.replaceAll('vera-table', 'div'), value]);
+  const same = async (tag, kit, what) => {
+    let differ;
+    for (let tries = 0; tries < 10; tries++) {
+      differ = apart(await lines(tag), await lines(kit));
+      if (differ.length === 0) return;
+      await new Promise((next) => setTimeout(next, 30 * tries));
+    }
+    expect(differ, `${ON}: ${what}`).to.deep.equal([]);
+  };
+  const { states } = demos.find(({ name }) => name === 'table');
+  /** What no demo has beside each other: no lines in forced colors, a stuck column of one with every line, a row that is hidden where it stacks. */
+  const MORE = [
+    '<div data-vera-table-scroll><table data-vera-table data-vera-borders="none" data-vera-zebra data-vera-density="compact"><tbody><tr><td>a</td><td data-vera-numeric>1</td></tr><tr><td>b</td><td data-vera-numeric>2</td></tr></tbody></table></div>',
+    '<div data-vera-table-scroll><table data-vera-table data-vera-borders="all" data-vera-sticky="column"><thead><tr><th>A</th><th aria-sort="descending"><button type="button" data-vera-part="sort">B</button></th></tr></thead><tbody><tr><td>a</td><td><button type="button" data-vera-part="sort" hidden>b</button></td></tr></tbody></table></div>',
+    '<div data-vera-table-scroll style="inline-size:18em"><table data-vera-table data-vera-stacked><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td><button type="button" data-vera-part="expand" aria-expanded="false" aria-label="More"></button></td><td>b</td></tr><tr data-vera-part="detail" hidden><td colspan="2">c</td></tr><tr hidden><td>d</td><td>e</td></tr></tbody></table></div>',
+  ];
+
+  it('its states at rest, pressed, on paper and in forced colors are as marked, and both plants are seen', async function () {
+    this.timeout(60000);
+    const [tag, kit] = await Promise.all([pageOf(['packages/components/table/dist/development/vera-table.js']), pageOf(['packages/components/table/kit/vera-table.js'])]);
+    try {
+      const { syncStacked } = await tag.win.eval("import('/packages/components/table/dist/development/vera-table.js')");
+      const shown = [...states.filter((markup) => !markup.includes('data-vera-look="none"')), ...MORE];
+      expect(shown.length, 'states').to.be.at.least(8);
+      for (const [i, markup] of shown.entries()) {
+        pair(markup).forEach((html, at) => void ([tag, kit][at].stage.innerHTML = html));
+        /** A marked one that comes late is stacked where its page asks; the tag asks for its own. */
+        for (const table of tag.stage.querySelectorAll('table')) syncStacked(table);
+        await same(tag, kit, `state ${i + 1}`);
+        for (const media of [{ media: 'print' }, { media: 'screen' }, { forcedColors: 'active' }, { forcedColors: 'none' }]) {
+          /** WebKit has no forced colors to ask for. */
+          if (ON.includes('WebKit') && media.forcedColors) continue;
+          /** Stacked on paper, the shipped sheet's first header cell is static again, an empty line above the rows; the tag's stays out of the way. */
+          if (media.media === 'print' && markup.includes('data-vera-stacked')) continue;
+          await emulateMedia(media);
+          await same(tag, kit, `state ${i + 1}, ${JSON.stringify(media)}`);
+        }
+        for (let at = 0; at < controls(tag.stage).length; at++) {
+          for (const { win, stage } of [tag, kit]) {
+            win.focus();
+            press(controls(stage)[at]);
+          }
+          await same(tag, kit, `state ${i + 1}, control ${at + 1} pressed`);
+        }
+      }
+      for (const rule of ['vera-table *{letter-spacing:3px!important}', 'vera-table::before{content:""!important}']) {
+        const plant = kit.frame.contentDocument.head.appendChild(kit.frame.contentDocument.createElement('style'));
+        plant.textContent = rule;
+        expect(apart(await lines(tag), await lines(kit)), `PLANT: ${rule}`).to.not.deep.equal([]);
+        plant.remove();
+      }
+    } finally {
+      await emulateMedia({ media: 'screen' });
+      tag.frame.remove();
+      kit.frame.remove();
+    }
+  });
+
+  it('sorts, selects and opens rows, takes a table that comes late, and gives back what it wrote', async () => {
+    const { frame, stage } = await pageOf(['packages/components/table/kit/vera-table.js']);
+    try {
+      const TABLE = '<table><thead><tr><th><button type="button" data-vera-part="sort">A</button></th><th><input type="checkbox" data-vera-part="all-check" aria-label="All"></th></tr></thead><tbody><tr><td>b</td><td><input type="checkbox" data-vera-part="row-check" aria-label="b" checked></td></tr><tr><td>a</td><td><input type="checkbox" data-vera-part="row-check" aria-label="a"></td></tr></tbody></table>';
+      const heard = [];
+      for (const type of ['beforetablesort', 'tablesort', 'tableselect']) stage.addEventListener(type, () => heard.push(type));
+      stage.innerHTML = `<vera-table>${TABLE}</vera-table>`;
+      const tag = stage.firstElementChild;
+      const table = tag.querySelector('table');
+      const first = () => tag.querySelector('td').textContent;
+      await frames(frame.contentWindow);
+      expect(tag.querySelector('[data-vera-part="all-check"]').indeterminate, 'one of two is checked').to.equal(true);
+      tag.querySelector('button').click();
+      expect([first(), heard.splice(0)]).to.deep.equal(['a', ['beforetablesort', 'tablesort']]);
+      tag.querySelector('[data-vera-part="all-check"]').click();
+      expect([[...tag.querySelectorAll('[data-vera-part="row-check"]')].map((box) => box.checked), heard.splice(0)]).to.deep.equal([[true, true], ['tableselect']]);
+      tag.setAttribute('sort', 'manual');
+      await frames(frame.contentWindow);
+      tag.querySelector('button').click();
+      expect([first(), heard.splice(0)], 'the page sorts').to.deep.equal(['a', ['beforetablesort']]);
+      table.remove();
+      await frames(frame.contentWindow);
+      expect([...table.attributes].map(({ name }) => name), 'taken out').to.deep.equal([]);
+      tag.innerHTML = TABLE;
+      await frames(frame.contentWindow);
+      tag.removeAttribute('sort');
+      await frames(frame.contentWindow);
+      tag.querySelector('button').click();
+      expect(first(), 'one that came late').to.equal('a');
+      tag.remove();
+      await frames(frame.contentWindow);
+      expect([tag.hasAttribute('data-vera-table-scroll'), tag.querySelector('table').hasAttribute('data-vera-table')], 'out of the page').to.deep.equal([false, false]);
+    } finally {
+      frame.remove();
+    }
+  });
 });
