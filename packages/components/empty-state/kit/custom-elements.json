@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-empty-state.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-empty-state",
+          "name": "VeraEmptyState",
+          "description": "What a view says when it has nothing yet, on the markup you write: an icon, your heading, a line of text and what to do.",
+          "attributes": [],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "An icon, a heading (h2, h3 or h4), a <p> and a row of actions, each its direct child."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "icon",
+              "description": "A symbol or an inline SVG in a tinted tile, or an <img> shown bare. Its direct child, with aria-hidden=\"true\" or an empty alt."
+            },
+            {
+              "name": "actions",
+              "description": "A row of what to do next. Its direct child."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-radius"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

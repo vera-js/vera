@@ -3,7 +3,8 @@
   "package": "@vera-components/textarea",
   "entries": [
     ".",
-    "./textarea.css"
+    "./textarea.css",
+    "./kit"
   ],
   "components": [
     {

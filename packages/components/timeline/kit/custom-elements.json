@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-timeline.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-timeline",
+          "name": "VeraTimeline",
+          "description": "A look for your own ordered list of events, down a line.",
+          "attributes": [
+            {
+              "name": "align",
+              "description": "Every other event on the other side of the line, where the list is at least 40em wide.",
+              "type": {
+                "text": "\"alternate\""
+              }
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Your <ol>. Keep role=\"list\" and a name on it."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-border-control"
+            },
+            {
+              "name": "--vera-danger"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

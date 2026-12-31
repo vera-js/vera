@@ -3,7 +3,8 @@
   "package": "@vera-components/empty-state",
   "entries": [
     ".",
-    "./empty-state.css"
+    "./empty-state.css",
+    "./kit"
   ],
   "components": [
     {

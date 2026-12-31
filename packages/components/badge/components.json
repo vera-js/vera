@@ -3,7 +3,8 @@
   "package": "@vera-components/badge",
   "entries": [
     ".",
-    "./badge.css"
+    "./badge.css",
+    "./kit"
   ],
   "components": [
     {

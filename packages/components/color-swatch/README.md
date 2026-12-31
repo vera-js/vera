@@ -43,3 +43,25 @@ so it shows on any color. Leave 8px or more between swatches for it.
 
 **The look as a file.** `@vera-components/color-swatch/color-swatch.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
+
+## The tag, `<vera-color-swatch>`
+
+The same look as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-color-swatch>` goes around your `<button>`, `<label>` or `<span>`.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/color-swatch/kit';
+
+wire([styles]);
+```
+
+```html
+<vera-color-swatch style="--vera-color-swatch-color: coral"><button type="button" aria-label="Coral" aria-pressed="true"></button></vera-color-swatch>
+<vera-color-swatch style="--vera-color-swatch-color: teal"><label><input type="radio" name="paint" value="teal"> Teal</label></vera-color-swatch>
+```
+
+It has no attributes: the color is `--vera-color-swatch-color`, on the tag or around it.
+
+It needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look
+with no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run.

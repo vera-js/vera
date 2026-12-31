@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-badge.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-badge",
+          "name": "VeraBadge",
+          "description": "A small label on the markup you write: a tone, soft, filled or outlined, sized to the text around it. It is text, with no role.",
+          "attributes": [
+            {
+              "name": "variant",
+              "description": "The tone. Without one, or with any other, it is neutral.",
+              "type": {
+                "text": "\"accent\" | \"success\" | \"warning\" | \"danger\""
+              }
+            },
+            {
+              "name": "appearance",
+              "description": "Filled with the tone, or an edge alone. Without it the badge is a soft tint.",
+              "type": {
+                "text": "\"filled\" | \"outlined\""
+              }
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "The words of the badge."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-badge-color"
+            },
+            {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-accent-fg"
+            },
+            {
+              "name": "--vera-danger"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-success"
+            },
+            {
+              "name": "--vera-warning"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

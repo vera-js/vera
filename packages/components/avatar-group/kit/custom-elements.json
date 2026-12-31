@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-avatar-group.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-avatar-group",
+          "name": "VeraAvatarGroup",
+          "description": "People's faces, overlapped, on the list you write: one face per item, each later one cut out of the one before it, so it is right on any background.",
+          "attributes": [
+            {
+              "name": "shape",
+              "description": "A straight cut, for faces that are not circles.",
+              "type": {
+                "text": "\"rounded\""
+              }
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Your <ul>, one face an item. Keep role=\"list\" and a name on it."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-avatar-size"
+            },
+            {
+              "name": "--vera-border-control"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-hover"
+            },
+            {
+              "name": "--vera-radius"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

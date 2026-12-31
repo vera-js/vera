@@ -3,7 +3,8 @@
   "package": "@vera-components/breadcrumb",
   "entries": [
     ".",
-    "./breadcrumb.css"
+    "./breadcrumb.css",
+    "./kit"
   ],
   "components": [
     {

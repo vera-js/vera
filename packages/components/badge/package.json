@@ -34,15 +34,30 @@
       "development": "./dist/development/vera-badge.js",
       "default": "./dist/vera-badge.min.js"
     },
-    "./badge.css": "./dist/vera-badge.css"
+    "./badge.css": "./dist/vera-badge.css",
+    "./kit": "./kit/vera-badge.js"
   },
   "sideEffects": [
     "./dist/development/vera-badge.js",
     "./dist/vera-badge.min.js",
-    "./dist/vera-badge.css"
+    "./dist/vera-badge.css",
+    "./kit/vera-badge.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],

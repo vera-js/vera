@@ -54,3 +54,25 @@ const root = document.body.appendChild(document.createElement('div')).attachShad
 adopt(root);
 root.innerHTML = '<textarea aria-label="Notes" data-vera-textarea data-vera-autosize></textarea>';
 ```
+
+## The tag, `<vera-textarea>`
+
+The same look as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-textarea>` goes around your `<textarea>`.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/textarea/kit';
+
+wire([styles]);
+```
+
+```html
+<label for="notes">Notes</label>
+<vera-textarea scale="lg" autosize><textarea id="notes" name="notes" rows="4"></textarea></vera-textarea>
+```
+
+`scale` is `sm` or `lg`, and `autosize` lets it grow with its text. The `<textarea>` stays your form's own.
+
+It needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look
+with no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run.

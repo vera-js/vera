@@ -33,15 +33,30 @@
       "development": "./dist/development/vera-separator.js",
       "default": "./dist/vera-separator.min.js"
     },
-    "./separator.css": "./dist/vera-separator.css"
+    "./separator.css": "./dist/vera-separator.css",
+    "./kit": "./kit/vera-separator.js"
   },
   "sideEffects": [
     "./dist/development/vera-separator.js",
     "./dist/vera-separator.min.js",
-    "./dist/vera-separator.css"
+    "./dist/vera-separator.css",
+    "./kit/vera-separator.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],

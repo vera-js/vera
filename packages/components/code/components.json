@@ -3,7 +3,8 @@
   "package": "@vera-components/code",
   "entries": [
     ".",
-    "./code.css"
+    "./code.css",
+    "./kit"
   ],
   "components": [
     {

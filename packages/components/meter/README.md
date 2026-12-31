@@ -24,3 +24,24 @@ Importing it adopts the look once into the document; `adopt(root)` adopts it int
 
 **The look as a file.** `@vera-components/meter/meter.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
+
+## The tag, `<vera-meter>`
+
+The same look as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-meter>` goes around your `<meter>`.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/meter/kit';
+
+wire([styles]);
+```
+
+```html
+<label>Battery <vera-meter><meter min="0" max="100" low="20" high="60" optimum="100" value="45">45%</meter></vera-meter></label>
+```
+
+It has no attributes: the value and its bounds stay on the `<meter>`.
+
+It needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look
+with no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run.

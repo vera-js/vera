@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-stat.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-stat",
+          "name": "VeraStat",
+          "description": "Figures on the <dl> you write: a muted label over a large value, and a change that says up, down or flat by shape as well as color.",
+          "attributes": [
+            {
+              "name": "sense",
+              "description": "Up is bad here (a cost, an error rate): the two colors change places.",
+              "type": {
+                "text": "\"inverse\""
+              }
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Your <dl>, each figure a <div> in it with its <dt> and its <dd>."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "change",
+              "description": "Another <dd> of the figure: how the value moved, in words of your own."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-danger"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-success"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

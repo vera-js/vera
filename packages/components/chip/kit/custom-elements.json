@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-chip.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-chip",
+          "name": "VeraChip",
+          "description": "A chip on the markup you write: a tag with your own button that removes it, or a <label> around a checkbox or a radio, as a filter.",
+          "attributes": [],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Words and a <button> that removes it, a link, or a <label> around a checkbox or a radio."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "start",
+              "description": "A glyph or an avatar at the chip's start, its direct child."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-border-control"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-hover"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -3,7 +3,8 @@
   "package": "@vera-components/card",
   "entries": [
     ".",
-    "./card.css"
+    "./card.css",
+    "./kit"
   ],
   "components": [
     {

@@ -33,15 +33,30 @@
       "development": "./dist/development/vera-stat.js",
       "default": "./dist/vera-stat.min.js"
     },
-    "./stat.css": "./dist/vera-stat.css"
+    "./stat.css": "./dist/vera-stat.css",
+    "./kit": "./kit/vera-stat.js"
   },
   "sideEffects": [
     "./dist/development/vera-stat.js",
     "./dist/vera-stat.min.js",
-    "./dist/vera-stat.css"
+    "./dist/vera-stat.css",
+    "./kit/vera-stat.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],

@@ -3,7 +3,8 @@
   "package": "@vera-components/chip",
   "entries": [
     ".",
-    "./chip.css"
+    "./chip.css",
+    "./kit"
   ],
   "components": [
     {

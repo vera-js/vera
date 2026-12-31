@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-textarea.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-textarea",
+          "name": "VeraTextarea",
+          "description": "A look for the <textarea> you write, and a height that grows with its text by CSS alone. It stays the form's own.",
+          "attributes": [
+            {
+              "name": "scale",
+              "description": "Its size, around the size of the page.",
+              "type": {
+                "text": "\"sm\" | \"lg\""
+              }
+            },
+            {
+              "name": "autosize",
+              "description": "Present: it grows with its text, from its rows up. A max-block-size of yours is the cap. It holds with the look off."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Your <textarea>, which stays the form's own."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-border-control"
+            },
+            {
+              "name": "--vera-danger"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

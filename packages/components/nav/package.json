@@ -33,15 +33,30 @@
       "development": "./dist/development/vera-nav.js",
       "default": "./dist/vera-nav.min.js"
     },
-    "./nav.css": "./dist/vera-nav.css"
+    "./nav.css": "./dist/vera-nav.css",
+    "./kit": "./kit/vera-nav.js"
   },
   "sideEffects": [
     "./dist/development/vera-nav.js",
     "./dist/vera-nav.min.js",
-    "./dist/vera-nav.css"
+    "./dist/vera-nav.css",
+    "./kit/vera-nav.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],

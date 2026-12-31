@@ -32,15 +32,30 @@
       "development": "./dist/development/vera-avatar-group.js",
       "default": "./dist/vera-avatar-group.min.js"
     },
-    "./avatar-group.css": "./dist/vera-avatar-group.css"
+    "./avatar-group.css": "./dist/vera-avatar-group.css",
+    "./kit": "./kit/vera-avatar-group.js"
   },
   "sideEffects": [
     "./dist/development/vera-avatar-group.js",
     "./dist/vera-avatar-group.min.js",
-    "./dist/vera-avatar-group.css"
+    "./dist/vera-avatar-group.css",
+    "./kit/vera-avatar-group.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],

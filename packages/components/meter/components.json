@@ -3,7 +3,8 @@
   "package": "@vera-components/meter",
   "entries": [
     ".",
-    "./meter.css"
+    "./meter.css",
+    "./kit"
   ],
   "components": [
     {

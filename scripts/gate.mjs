@@ -73,6 +73,8 @@ const steps = [
   ['component manifests', 'node', ['scripts/generate-cem.mjs', '--check']],
   /** Each component as one readable file, made from its sheet and its options; it names the package's version. */
   ['kit files', 'node', ['scripts/component-kit.mjs', '--check']],
+  /** The kit files of the components that are a look alone, made from their sheets. */
+  ['kit files (looks)', 'node', ['scripts/component-kit-look.mjs', '--check']],
   ['search words', 'node', ['scripts/sync-search-words.mjs', '--check']],
   ['node (development)', 'npm', ['test']],
   ['node (production)', 'npm', ['run', 'test:prod']],

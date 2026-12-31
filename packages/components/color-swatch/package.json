@@ -32,15 +32,30 @@
       "development": "./dist/development/vera-color-swatch.js",
       "default": "./dist/vera-color-swatch.min.js"
     },
-    "./color-swatch.css": "./dist/vera-color-swatch.css"
+    "./color-swatch.css": "./dist/vera-color-swatch.css",
+    "./kit": "./kit/vera-color-swatch.js"
   },
   "sideEffects": [
     "./dist/development/vera-color-swatch.js",
     "./dist/vera-color-swatch.min.js",
-    "./dist/vera-color-swatch.css"
+    "./dist/vera-color-swatch.css",
+    "./kit/vera-color-swatch.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],

@@ -33,15 +33,30 @@
       "development": "./dist/development/vera-card.js",
       "default": "./dist/vera-card.min.js"
     },
-    "./card.css": "./dist/vera-card.css"
+    "./card.css": "./dist/vera-card.css",
+    "./kit": "./kit/vera-card.js"
   },
   "sideEffects": [
     "./dist/development/vera-card.js",
     "./dist/vera-card.min.js",
-    "./dist/vera-card.css"
+    "./dist/vera-card.css",
+    "./kit/vera-card.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],

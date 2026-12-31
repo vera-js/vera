@@ -3,7 +3,8 @@
   "package": "@vera-components/stat",
   "entries": [
     ".",
-    "./stat.css"
+    "./stat.css",
+    "./kit"
   ],
   "components": [
     {

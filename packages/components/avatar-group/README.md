@@ -34,3 +34,29 @@ leave `scale` off the avatars. Leave the status dot off too: the next face is ov
 
 **The look as a file.** `@vera-components/avatar-group/avatar-group.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
+
+## The tag, `<vera-avatar-group>`
+
+The same look as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-avatar-group>` goes around your `<ul>`.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/avatar-group/kit';
+
+wire([styles]);
+```
+
+```html
+<vera-avatar-group shape="rounded">
+  <ul role="list" aria-label="People on this page">
+    <li><img src="ana.jpg" alt="Ana" width="40" height="40"></li>
+    <li><button type="button" aria-label="4 more people">+4</button></li>
+  </ul>
+</vera-avatar-group>
+```
+
+`shape="rounded"` cuts straight, for faces that are not circles.
+
+It needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look
+with no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run.

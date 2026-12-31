@@ -30,3 +30,28 @@ Importing it adopts the look once into the document; `adopt(root)` adopts it int
 
 **The look as a file.** `@vera-components/empty-state/empty-state.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
+
+## The tag, `<vera-empty-state>`
+
+The same look as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-empty-state>` is the box itself.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/empty-state/kit';
+
+wire([styles]);
+```
+
+```html
+<vera-empty-state>
+  <h2>No messages yet</h2>
+  <p>When someone writes to you, it shows up here.</p>
+  <div data-vera-part="actions"><button type="button">Write one</button></div>
+</vera-empty-state>
+```
+
+It has no attributes. In a `<vera-card>` it adds no padding, as in a marked card.
+
+It needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look
+with no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run. Where its text runs the other way than the words around it, give it a `dir`: a tag does not set its text apart from the line as a `<div>` does.

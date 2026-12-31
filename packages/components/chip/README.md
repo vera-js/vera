@@ -56,3 +56,25 @@ drops it. A `:has()` of your own on the body, as `body:has(dialog:modal) .x`, ma
 
 **The look as a file.** `@vera-components/chip/chip.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
+
+## The tag, `<vera-chip>`
+
+The same look as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-chip>` is the chip itself; in a filter chip your `<label>` stands in it.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/chip/kit';
+
+wire([styles]);
+```
+
+```html
+<vera-chip>Design <button type="button" aria-label="Remove Design"></button></vera-chip>
+<vera-chip><label><input type="checkbox" name="size" value="s"> Small</label></vera-chip>
+```
+
+It has no attributes. `<vera-chip-group>` and `[data-vera-chip-group]` take these chips as they take marked ones.
+
+It needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look
+with no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run. Where its text runs the other way than the words around it, give it a `dir`: a tag does not set its text apart from the line as a `<div>` does.

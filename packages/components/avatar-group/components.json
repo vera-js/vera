@@ -3,7 +3,8 @@
   "package": "@vera-components/avatar-group",
   "entries": [
     ".",
-    "./avatar-group.css"
+    "./avatar-group.css",
+    "./kit"
   ],
   "components": [
     {

@@ -3,7 +3,8 @@
   "package": "@vera-components/timeline",
   "entries": [
     ".",
-    "./timeline.css"
+    "./timeline.css",
+    "./kit"
   ],
   "components": [
     {

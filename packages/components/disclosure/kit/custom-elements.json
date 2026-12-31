@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-disclosure.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-disclosure",
+          "name": "VeraDisclosure",
+          "description": "A look for your own <details>: one disclosure, or an accordion of them. The browser opens and closes it; there is no script after the sheet.",
+          "attributes": [
+            {
+              "name": "variant",
+              "description": "\"box\" draws an edge around it.",
+              "type": {
+                "text": "\"box\""
+              }
+            },
+            {
+              "name": "accordion",
+              "description": "For several <details>: one edge around them all. Give them one name to keep one open at a time."
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "One <details>, or several with accordion."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-hover"
+            },
+            {
+              "name": "--vera-radius"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

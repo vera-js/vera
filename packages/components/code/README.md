@@ -31,3 +31,25 @@ Importing it adopts the look once into the document; `adopt(root)` adopts it int
 
 **The look as a file.** `@vera-components/code/code.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
+
+## The tag, `<vera-code>`
+
+The same look as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-code>` goes around your code, or around a page of prose with code in it.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/code/kit';
+
+wire([styles]);
+```
+
+```html
+<p>Call <vera-code><code>wire([renderer])</code></vera-code> once.</p>
+<vera-code><pre><code>npm install</code></pre></vera-code>
+```
+
+It has no attributes, and no box of its own. Words that stand in it without a `<code>`, `<samp>` or `<pre>` get no look.
+
+It needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look
+with no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run.

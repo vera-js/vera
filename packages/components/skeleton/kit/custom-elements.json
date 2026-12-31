@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-skeleton.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-skeleton",
+          "name": "VeraSkeleton",
+          "description": "A placeholder the shape of what is loading, on the markup you write: a block, a line of text or a circle, pulsing only where motion is allowed.",
+          "attributes": [
+            {
+              "name": "shape",
+              "description": "A line of text, or a circle. Without it, a block as wide as its box.",
+              "type": {
+                "text": "\"text\" | \"circle\""
+              }
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Nothing, or content whose size it takes and which it hides."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-skeleton-size"
+            },
+            {
+              "name": "--vera-skeleton-width"
+            },
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-radius"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -3,7 +3,8 @@
   "package": "@vera-components/steps",
   "entries": [
     ".",
-    "./steps.css"
+    "./steps.css",
+    "./kit"
   ],
   "components": [
     {

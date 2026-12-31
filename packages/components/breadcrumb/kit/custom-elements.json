@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-breadcrumb.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-breadcrumb",
+          "name": "VeraBreadcrumb",
+          "description": "A look for your own <nav> and ordered list of links: where a page is in a site. The separators are drawn and never read.",
+          "attributes": [
+            {
+              "name": "divider",
+              "description": "A slash between the links. Without it, a chevron that turns with the writing direction.",
+              "type": {
+                "text": "\"slash\""
+              }
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Your <nav> with its list of links. Give it a name."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-radius"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

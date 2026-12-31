@@ -136,6 +136,7 @@ jobs:
       # component API change without its manifest diff refuses here rather than reaching a user.
       - run: node scripts/generate-cem.mjs --check
       - run: node scripts/component-kit.mjs --check
+      - run: node scripts/component-kit-look.mjs --check
       - run: node scripts/sync-search-words.mjs --check
       # @verajs/motion USED TO carry its own gate here — audit rules, generated-reference drift, a
       # consumer compiled against built declarations, the built-artifact wiring check, doc examples

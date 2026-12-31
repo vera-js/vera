@@ -33,15 +33,30 @@
       "development": "./dist/development/vera-textarea.js",
       "default": "./dist/vera-textarea.min.js"
     },
-    "./textarea.css": "./dist/vera-textarea.css"
+    "./textarea.css": "./dist/vera-textarea.css",
+    "./kit": "./kit/vera-textarea.js"
   },
   "sideEffects": [
     "./dist/development/vera-textarea.js",
     "./dist/vera-textarea.min.js",
-    "./dist/vera-textarea.css"
+    "./dist/vera-textarea.css",
+    "./kit/vera-textarea.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],

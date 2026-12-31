@@ -3,7 +3,8 @@
   "package": "@vera-components/separator",
   "entries": [
     ".",
-    "./separator.css"
+    "./separator.css",
+    "./kit"
   ],
   "components": [
     {

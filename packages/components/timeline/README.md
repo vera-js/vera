@@ -38,3 +38,29 @@ served page the look at its first paint, before any script. It is the look alone
 
 **Not served:** a timeline laid across the page (PrimeReact's horizontal layout), and a sign of its own for an event still
 to come (Ant's pending). An event still to come is an event whose words say so.
+
+## The tag, `<vera-timeline>`
+
+The same look as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-timeline>` goes around your `<ol>`.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/timeline/kit';
+
+wire([styles]);
+```
+
+```html
+<vera-timeline align="alternate">
+  <ol role="list" aria-label="Order 1042">
+    <li data-vera-status="complete"><p>Ordered (done)</p></li>
+    <li aria-current="true"><p>With the courier</p></li>
+  </ol>
+</vera-timeline>
+```
+
+`align="alternate"` puts every other event on the other side. What an event says of itself stays on the event.
+
+It needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look
+with no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run.

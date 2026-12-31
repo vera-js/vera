@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-nav.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-nav",
+          "name": "VeraNav",
+          "description": "A look for your own navigation list, its groups native <details>. The links work, a group opens and the keyboard moves as the browser does it.",
+          "attributes": [
+            {
+              "name": "orientation",
+              "description": "A top bar of links.",
+              "type": {
+                "text": "\"horizontal\""
+              }
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Your <nav> with its list of links, a <details> in an item for a group. Give it a name when the page has more than one."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-hover"
+            },
+            {
+              "name": "--vera-radius"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

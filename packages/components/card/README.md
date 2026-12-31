@@ -33,3 +33,30 @@ Importing it adopts the look once into the document; `adopt(root)` adopts it int
 
 **The look as a file.** `@vera-components/card/card.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
+
+## The tag, `<vera-card>`
+
+The same look as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-card>` is the card itself.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/card/kit';
+
+wire([styles]);
+```
+
+```html
+<article>
+  <vera-card variant="raised">
+    <h3 data-vera-part="title"><a data-vera-part="link" href="/harbor">The harbor</a></h3>
+    <p>Taken over one week in October.</p>
+    <footer data-vera-part="footer"><button type="button">Save</button></footer>
+  </vera-card>
+</article>
+```
+
+`variant="raised"` adds the shadow. The parts keep their names. The tag has no role: where the card is an article or a section, put it in one.
+
+It needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look
+with no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run. Where its text runs the other way than the words around it, give it a `dir`: a tag does not set its text apart from the line as a `<div>` does.

@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-meter.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-meter",
+          "name": "VeraMeter",
+          "description": "A look for the native <meter> you write: a pill track, and a fill in the tone its value earns. value, min, max, low, high and optimum are the platform's.",
+          "attributes": [],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Your <meter>, with its value and bounds on it."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-meter-width"
+            },
+            {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-border-control"
+            },
+            {
+              "name": "--vera-danger"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-success"
+            },
+            {
+              "name": "--vera-warning"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

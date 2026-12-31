@@ -34,15 +34,30 @@
       "development": "./dist/development/vera-disclosure.js",
       "default": "./dist/vera-disclosure.min.js"
     },
-    "./disclosure.css": "./dist/vera-disclosure.css"
+    "./disclosure.css": "./dist/vera-disclosure.css",
+    "./kit": "./kit/vera-disclosure.js"
   },
   "sideEffects": [
     "./dist/development/vera-disclosure.js",
     "./dist/vera-disclosure.min.js",
-    "./dist/vera-disclosure.css"
+    "./dist/vera-disclosure.css",
+    "./kit/vera-disclosure.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],

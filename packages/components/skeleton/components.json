@@ -3,7 +3,8 @@
   "package": "@vera-components/skeleton",
   "entries": [
     ".",
-    "./skeleton.css"
+    "./skeleton.css",
+    "./kit"
   ],
   "components": [
     {

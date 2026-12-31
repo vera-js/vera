@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-card.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-card",
+          "name": "VeraCard",
+          "description": "A surface with an edge on the markup you write, its header, media and footer by data-vera-part, and, if you like, the whole card as one link.",
+          "attributes": [
+            {
+              "name": "variant",
+              "description": "\"raised\" adds a shadow.",
+              "type": {
+                "text": "\"raised\""
+              }
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "What the card holds, its parts by data-vera-part."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "header",
+              "description": "The title and the description, stacked. The card's child."
+            },
+            {
+              "name": "title",
+              "description": "The card's heading, at the level your page needs."
+            },
+            {
+              "name": "description",
+              "description": "Muted text under the title."
+            },
+            {
+              "name": "media",
+              "description": "An image or a video that runs to the card's edges. The card's child; as its first or last it takes the corners too."
+            },
+            {
+              "name": "footer",
+              "description": "A row of actions at the card's end. Its child."
+            },
+            {
+              "name": "link",
+              "description": "The title's link, whose hit area is the whole card. Other links and buttons in the card stay above it."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-card-padding"
+            },
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-shadow"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

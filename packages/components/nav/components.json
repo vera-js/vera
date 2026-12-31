@@ -3,7 +3,8 @@
   "package": "@vera-components/nav",
   "entries": [
     ".",
-    "./nav.css"
+    "./nav.css",
+    "./kit"
   ],
   "components": [
     {

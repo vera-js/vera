@@ -26,3 +26,26 @@ Importing it adopts the look once into the document; `adopt(root)` adopts it int
 
 **The look as a file.** `@vera-components/separator/separator.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
+
+## The tag, `<vera-separator>`
+
+The same look as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-separator>` is the line itself.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/separator/kit';
+
+wire([styles]);
+```
+
+```html
+<vera-separator role="separator"></vera-separator>
+<p>Docs <vera-separator orientation="vertical" role="none"></vera-separator> Blog</p>
+<vera-separator role="separator">or</vera-separator>
+```
+
+`orientation="vertical"` is a rule up the line. With nothing in it, not even a space, it is a plain line. The role is yours to write, as on a marked element: a tag has none.
+
+It needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look
+with no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run. Where its text runs the other way than the words around it, give it a `dir`: a tag does not set its text apart from the line as a `<div>` does.

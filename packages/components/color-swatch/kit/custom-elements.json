@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-color-swatch.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-color-swatch",
+          "name": "VeraColorSwatch",
+          "description": "A look for your own button, radio or checkbox that stands for a color, painted over a checkerboard so a transparent one shows how much.",
+          "attributes": [],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "A <button>, a <label> around a radio or a checkbox, or a <span> that only shows a color. Name it in words."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-color-swatch-color"
+            },
+            {
+              "name": "--vera-color-swatch-size"
+            },
+            {
+              "name": "--vera-bg"
+            },
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-border-control"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

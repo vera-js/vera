@@ -33,15 +33,30 @@
       "development": "./dist/development/vera-empty-state.js",
       "default": "./dist/vera-empty-state.min.js"
     },
-    "./empty-state.css": "./dist/vera-empty-state.css"
+    "./empty-state.css": "./dist/vera-empty-state.css",
+    "./kit": "./kit/vera-empty-state.js"
   },
   "sideEffects": [
     "./dist/development/vera-empty-state.js",
     "./dist/vera-empty-state.min.js",
-    "./dist/vera-empty-state.css"
+    "./dist/vera-empty-state.css",
+    "./kit/vera-empty-state.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],

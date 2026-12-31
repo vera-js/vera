@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-separator.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-separator",
+          "name": "VeraSeparator",
+          "description": "A line between things on the markup you write: an <hr> across, a rule up a line, or a line with words in it.",
+          "attributes": [
+            {
+              "name": "orientation",
+              "description": "\"vertical\" is a rule up the line it stands in.",
+              "type": {
+                "text": "\"vertical\""
+              }
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Nothing, for a plain line, or the words the line runs either side of. The role is yours to write."
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": [
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-fg-muted"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

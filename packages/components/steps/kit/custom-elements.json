@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "vera-steps.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "customElement": true,
+          "tagName": "vera-steps",
+          "name": "VeraSteps",
+          "description": "A look for your own ordered list: where someone is in a sequence.",
+          "attributes": [
+            {
+              "name": "orientation",
+              "description": "One step under the other.",
+              "type": {
+                "text": "\"vertical\""
+              }
+            }
+          ],
+          "members": [],
+          "events": [],
+          "slots": [
+            {
+              "name": "",
+              "description": "Your <ol>. Keep role=\"list\" and a name on it."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "note",
+              "description": "A few words under a step's name, its item's child; in the danger color on a step with an error."
+            },
+            {
+              "name": "said",
+              "description": "In an item: a word for a screen reader alone, as \"done\" on a complete step. Not shown, with the look off too."
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-accent-fg"
+            },
+            {
+              "name": "--vera-border-control"
+            },
+            {
+              "name": "--vera-danger"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

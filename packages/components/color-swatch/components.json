@@ -3,7 +3,8 @@
   "package": "@vera-components/color-swatch",
   "entries": [
     ".",
-    "./color-swatch.css"
+    "./color-swatch.css",
+    "./kit"
   ],
   "components": [
     {

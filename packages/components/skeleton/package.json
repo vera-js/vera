@@ -32,15 +32,30 @@
       "development": "./dist/development/vera-skeleton.js",
       "default": "./dist/vera-skeleton.min.js"
     },
-    "./skeleton.css": "./dist/vera-skeleton.css"
+    "./skeleton.css": "./dist/vera-skeleton.css",
+    "./kit": "./kit/vera-skeleton.js"
   },
   "sideEffects": [
     "./dist/development/vera-skeleton.js",
     "./dist/vera-skeleton.min.js",
-    "./dist/vera-skeleton.css"
+    "./dist/vera-skeleton.css",
+    "./kit/vera-skeleton.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],

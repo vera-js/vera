@@ -32,3 +32,28 @@ direction; `data-vera-divider="slash"` on the `<nav>` is a slash.
 
 **The look as a file.** `@vera-components/breadcrumb/breadcrumb.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
+
+## The tag, `<vera-breadcrumb>`
+
+The same look as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-breadcrumb>` goes around your `<nav>`.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/breadcrumb/kit';
+
+wire([styles]);
+```
+
+```html
+<vera-breadcrumb divider="slash">
+  <nav aria-label="Breadcrumb">
+    <ol><li><a href="/">Home</a></li><li><a href="/shop" aria-current="page">Shop</a></li></ol>
+  </nav>
+</vera-breadcrumb>
+```
+
+`divider="slash"` puts slashes between the links.
+
+It needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look
+with no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run.

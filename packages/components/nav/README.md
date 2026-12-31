@@ -37,3 +37,28 @@ opens inside the bar and pushes it apart.
 
 **The look as a file.** `@vera-components/nav/nav.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
+
+## The tag, `<vera-nav>`
+
+The same look as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-nav>` goes around your `<nav>`.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/nav/kit';
+
+wire([styles]);
+```
+
+```html
+<vera-nav orientation="horizontal">
+  <nav aria-label="Site">
+    <ul><li><a href="/docs" aria-current="page">Docs</a></li><li><a href="/blog">Blog</a></li></ul>
+  </nav>
+</vera-nav>
+```
+
+`orientation="horizontal"` is a bar.
+
+It needs `@verajs/core` and `@verajs/styles`; without the tag this package needs neither. A page that `@verajs/ssr` serves has the look
+with no script; in Safari before 17.4 and Firefox before 128, which have no `@scope`, it has it once the script has run.

@@ -3,7 +3,8 @@
   "package": "@vera-components/disclosure",
   "entries": [
     ".",
-    "./disclosure.css"
+    "./disclosure.css",
+    "./kit"
   ],
   "components": [
     {
