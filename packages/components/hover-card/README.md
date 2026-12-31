@@ -40,12 +40,20 @@ served page the look at its first paint, before any script. It is the look alone
 The same as a component in one file you can read and edit, with its CSS in `static styles`. `<vera-hover-card>` is the card, and the link has its id.
 
 ```js
+// wiring.js
 import { wire } from '@verajs/core';
 import { styles } from '@verajs/styles';
-import '@vera-components/hover-card/kit';
 
 wire([styles]);
 ```
+
+```js
+import './wiring.js';
+import '@vera-components/hover-card/kit';
+```
+
+The `wire` line is in a file of its own, imported first: imports run before the lines under them, and a `<vera-hover-card>` that is in the
+page's HTML already would be there without its look.
 
 **What the page loads for it** is in the file, as `static dependencies`: the packages that have to be on the page for the tag once it is
 published, not what npm installs. An empty list means that the tag needs no script at all, not even this file. It speaks for the tag
