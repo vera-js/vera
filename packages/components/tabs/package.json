@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-tabs-element.js",
       "default": "./dist/vera-tabs-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-tabs-behavior.d.ts",
+      "development": "./dist/development/vera-tabs-behavior.js",
+      "default": "./dist/vera-tabs-behavior.min.js"
+    },
+    "./kit": "./kit/vera-tabs.js",
     "./structure": {
       "types": "./dist/development/vera-tabs-structure.d.ts",
       "development": "./dist/development/vera-tabs-structure.js",
@@ -51,7 +57,8 @@
     "./dist/vera-tabs.min.js",
     "./dist/development/vera-tabs-structure.js",
     "./dist/vera-tabs-structure.min.js",
-    "./dist/vera-tabs.css"
+    "./dist/vera-tabs.css",
+    "./kit/vera-tabs.js"
   ],
   "vera": {
     "registers": [
@@ -59,13 +66,20 @@
     ]
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@verajs/hooks": "^0.2.4"
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

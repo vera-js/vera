@@ -38,6 +38,12 @@
       "development": "./dist/development/vera-icon-element.js",
       "default": "./dist/vera-icon-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-icon-behavior.d.ts",
+      "development": "./dist/development/vera-icon-behavior.js",
+      "default": "./dist/vera-icon-behavior.min.js"
+    },
+    "./kit": "./kit/vera-icon.js",
     "./plain": {
       "types": "./dist/development/vera-icon-plain.d.ts",
       "development": "./dist/development/vera-icon-plain.js",
@@ -50,7 +56,8 @@
     "./dist/vera-icon.min.js",
     "./dist/development/vera-icon-plain.js",
     "./dist/vera-icon-plain.min.js",
-    "./dist/vera-icon.css"
+    "./dist/vera-icon.css",
+    "./kit/vera-icon.js"
   ],
   "vera": {
     "installs": [
@@ -59,10 +66,17 @@
   },
   "peerDependencies": {
     "@verajs/core": "^0.5.3",
-    "@verajs/renderer": "^0.3.6"
+    "@verajs/renderer": "^0.3.6",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

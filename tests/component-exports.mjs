@@ -11,7 +11,9 @@ const entries = packageDirs()
   .flatMap(({ name, exports }) => Object.keys(exports).map((subpath) => name + subpath.slice(1)));
 
 /** Each as a specifier an app writes: `@vera-components/select/fonts`. `tests/dist.mjs` knows it without the `@`. */
-export const COMPONENT_MODULES = entries.filter((specifier) => !specifier.endsWith('.css'));
+export const COMPONENT_MODULES = entries.filter((specifier) => !specifier.endsWith('.css') && !specifier.endsWith('/kit'));
+/** The component as one readable file, made from its sheet and its `./behavior`: a source to copy and edit, in no `dist`. */
+export const COMPONENT_KITS = entries.filter((specifier) => specifier.endsWith('/kit'));
 export const COMPONENT_SHEETS = entries.filter((specifier) => specifier.endsWith('.css'));
 
 /** Entries a component, or one of its own plugins, imports for itself: a page maps them and calls nothing in them. */

@@ -139,3 +139,19 @@ document.body.innerHTML = `
   </vera-date-picker>`;
 document.querySelector('input').addEventListener('change', (event) => console.log(event.target.value));
 ```
+
+## As one file you can edit
+
+`@vera-components/date-picker/kit` is `<vera-date-picker>` as one readable file, `kit/vera-date-picker.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/date-picker/behavior`. Import it as it is, or copy it into your project and change it there. It imports the same file of what it uses: `@vera-components/calendar/kit`.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/date-picker/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/date-picker` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

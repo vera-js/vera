@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-notification-center-element.js",
       "default": "./dist/vera-notification-center-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-notification-center-behavior.d.ts",
+      "development": "./dist/development/vera-notification-center-behavior.js",
+      "default": "./dist/vera-notification-center-behavior.min.js"
+    },
+    "./kit": "./kit/vera-notification-center.js",
     "./structure": {
       "types": "./dist/development/vera-notification-center-structure.d.ts",
       "development": "./dist/development/vera-notification-center-structure.js",
@@ -51,7 +57,8 @@
     "./dist/vera-notification-center.min.js",
     "./dist/development/vera-notification-center-structure.js",
     "./dist/vera-notification-center-structure.min.js",
-    "./dist/vera-notification-center.css"
+    "./dist/vera-notification-center.css",
+    "./kit/vera-notification-center.js"
   ],
   "vera": {
     "registers": [
@@ -59,13 +66,20 @@
     ]
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@verajs/hooks": "^0.2.5"
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

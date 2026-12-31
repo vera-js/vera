@@ -40,6 +40,12 @@
       "development": "./dist/development/vera-alert-element.js",
       "default": "./dist/vera-alert-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-alert-behavior.d.ts",
+      "development": "./dist/development/vera-alert-behavior.js",
+      "default": "./dist/vera-alert-behavior.min.js"
+    },
+    "./kit": "./kit/vera-alert.js",
     "./plain": {
       "types": "./dist/development/vera-alert-plain.d.ts",
       "development": "./dist/development/vera-alert-plain.js",
@@ -52,7 +58,8 @@
     "./dist/vera-alert.min.js",
     "./dist/development/vera-alert-plain.js",
     "./dist/vera-alert-plain.min.js",
-    "./dist/vera-alert.css"
+    "./dist/vera-alert.css",
+    "./kit/vera-alert.js"
   ],
   "vera": {
     "installs": [
@@ -63,10 +70,17 @@
     "@verajs/hooks": "^0.2.4"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

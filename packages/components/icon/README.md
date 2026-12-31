@@ -82,3 +82,20 @@ A child `<svg>` shows before upgrade. A `src` icon shows once the element upgrad
 server-rendered with `@verajs/ssr`.
 
 **On a page that wires light-DOM slots** (`@verajs/renderer/slots`, for another component), `<vera-icon>` keeps its children where you wrote them: they are its own, not content for a `<slot>`.
+
+## As one file you can edit
+
+`@vera-components/icon/kit` is `<vera-icon>` as one readable file, `kit/vera-icon.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/icon/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { styles } from '@verajs/styles';
+import '@vera-components/icon/kit';
+
+wire([renderer, styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/icon` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

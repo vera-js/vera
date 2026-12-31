@@ -40,6 +40,12 @@
       "development": "./dist/development/vera-tag-input-element.js",
       "default": "./dist/vera-tag-input-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-tag-input-behavior.d.ts",
+      "development": "./dist/development/vera-tag-input-behavior.js",
+      "default": "./dist/vera-tag-input-behavior.min.js"
+    },
+    "./kit": "./kit/vera-tag-input.js",
     "./structure": {
       "types": "./dist/development/vera-tag-input-structure.d.ts",
       "development": "./dist/development/vera-tag-input-structure.js",
@@ -59,7 +65,8 @@
     "./dist/vera-tag-input-structure.min.js",
     "./dist/vera-tag-input.css",
     "./dist/development/vera-tag-input-plain.js",
-    "./dist/vera-tag-input-plain.min.js"
+    "./dist/vera-tag-input-plain.min.js",
+    "./kit/vera-tag-input.js"
   ],
   "vera": {
     "registers": [
@@ -73,10 +80,17 @@
     "@verajs/hooks": "^0.2.4"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

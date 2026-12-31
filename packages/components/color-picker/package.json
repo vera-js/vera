@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-color-picker-element.js",
       "default": "./dist/vera-color-picker-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-color-picker-behavior.d.ts",
+      "development": "./dist/development/vera-color-picker-behavior.js",
+      "default": "./dist/vera-color-picker-behavior.min.js"
+    },
+    "./kit": "./kit/vera-color-picker.js",
     "./oklch": {
       "types": "./dist/development/vera-color-picker-oklch.d.ts",
       "development": "./dist/development/vera-color-picker-oklch.js",
@@ -72,7 +78,8 @@
     "./dist/development/vera-color-picker-plain.js",
     "./dist/vera-color-picker-plain.min.js",
     "./dist/development/vera-color-picker-plain-oklch.js",
-    "./dist/vera-color-picker-plain-oklch.min.js"
+    "./dist/vera-color-picker-plain-oklch.min.js",
+    "./kit/vera-color-picker.js"
   ],
   "vera": {
     "registers": [
@@ -85,10 +92,17 @@
     ]
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

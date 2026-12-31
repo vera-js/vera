@@ -102,3 +102,19 @@ element (`cloneNode(true)`) brings the hidden words along.
 
 **Not here:** snooze and archive (your own buttons in a row), filters (tabs around the lists), settings, fetching, web push, a count in the page's
 title. **Not tested:** any screen reader, Safari itself, a phone. The rows for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.
+
+## As one file you can edit
+
+`@vera-components/notification-center/kit` is `<vera-notification-center>` as one readable file, `kit/vera-notification-center.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/notification-center/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/notification-center/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/notification-center` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

@@ -240,3 +240,20 @@ exists for the page that must control registration itself.
 restyles every component on the page. Dark mode follows the page: with `color-scheme: light dark` on `:root` the
 defaults switch with the system, and with no `color-scheme` they are the light ones. The look's floor is the engines
 with CSS `light-dark()` (Chromium 123, Firefox 120, Safari 17.5); the behavior works below it.
+
+## As one file you can edit
+
+`@vera-components/select/kit` is `<vera-select>` as one readable file, `kit/vera-select.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/select/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { styles } from '@verajs/styles';
+import '@vera-components/select/kit';
+
+wire([renderer, styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/select` or the kit file.
+`./behavior` (`VeraSelect`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

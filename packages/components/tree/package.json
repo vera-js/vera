@@ -40,6 +40,12 @@
       "development": "./dist/development/vera-tree-element.js",
       "default": "./dist/vera-tree-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-tree-behavior.d.ts",
+      "development": "./dist/development/vera-tree-behavior.js",
+      "default": "./dist/vera-tree-behavior.min.js"
+    },
+    "./kit": "./kit/vera-tree.js",
     "./form": {
       "types": "./dist/development/vera-tree-form.d.ts",
       "development": "./dist/development/vera-tree-form.js",
@@ -66,7 +72,8 @@
     "./dist/vera-tree-plain.min.js",
     "./dist/development/vera-tree-plain-form.js",
     "./dist/vera-tree-plain-form.min.js",
-    "./dist/vera-tree.css"
+    "./dist/vera-tree.css",
+    "./kit/vera-tree.js"
   ],
   "vera": {
     "registers": [
@@ -81,10 +88,17 @@
     "@verajs/hooks": "^0.2.4"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

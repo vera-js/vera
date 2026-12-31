@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-time-picker-element.js",
       "default": "./dist/vera-time-picker-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-time-picker-behavior.d.ts",
+      "development": "./dist/development/vera-time-picker-behavior.js",
+      "default": "./dist/vera-time-picker-behavior.min.js"
+    },
+    "./kit": "./kit/vera-time-picker.js",
     "./structure": {
       "types": "./dist/development/vera-time-picker-structure.d.ts",
       "development": "./dist/development/vera-time-picker-structure.js",
@@ -58,7 +64,8 @@
     "./dist/vera-time-picker-structure.min.js",
     "./dist/vera-time-picker.css",
     "./dist/development/vera-time-picker-plain.js",
-    "./dist/vera-time-picker-plain.min.js"
+    "./dist/vera-time-picker-plain.min.js",
+    "./kit/vera-time-picker.js"
   ],
   "vera": {
     "registers": [
@@ -69,13 +76,20 @@
     ]
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@verajs/hooks": "^0.2.5"
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

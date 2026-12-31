@@ -40,6 +40,12 @@
       "development": "./dist/development/vera-otp-input-element.js",
       "default": "./dist/vera-otp-input-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-otp-input-behavior.d.ts",
+      "development": "./dist/development/vera-otp-input-behavior.js",
+      "default": "./dist/vera-otp-input-behavior.min.js"
+    },
+    "./kit": "./kit/vera-otp-input.js",
     "./structure": {
       "types": "./dist/development/vera-otp-input-structure.d.ts",
       "development": "./dist/development/vera-otp-input-structure.js",
@@ -59,7 +65,8 @@
     "./dist/vera-otp-input-structure.min.js",
     "./dist/vera-otp-input.css",
     "./dist/development/vera-otp-input-plain.js",
-    "./dist/vera-otp-input-plain.min.js"
+    "./dist/vera-otp-input-plain.min.js",
+    "./kit/vera-otp-input.js"
   ],
   "vera": {
     "registers": [
@@ -70,10 +77,17 @@
     ]
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

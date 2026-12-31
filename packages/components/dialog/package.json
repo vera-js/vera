@@ -43,6 +43,12 @@
       "development": "./dist/development/vera-dialog-element.js",
       "default": "./dist/vera-dialog-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-dialog-behavior.d.ts",
+      "development": "./dist/development/vera-dialog-behavior.js",
+      "default": "./dist/vera-dialog-behavior.min.js"
+    },
+    "./kit": "./kit/vera-dialog.js",
     "./ask": {
       "types": "./dist/development/vera-dialog-ask.d.ts",
       "development": "./dist/development/vera-dialog-ask.js",
@@ -81,7 +87,8 @@
     "./dist/vera-dialog-plain-ask.min.js",
     "./dist/development/vera-dialog-structure.js",
     "./dist/vera-dialog-structure.min.js",
-    "./dist/vera-dialog.css"
+    "./dist/vera-dialog.css",
+    "./kit/vera-dialog.js"
   ],
   "vera": {
     "registers": [
@@ -94,10 +101,17 @@
     ]
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

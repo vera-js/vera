@@ -1,0 +1,19 @@
+/**
+ * @vera-components/icon 0.1.3
+ *
+ * <vera-icon>: An icon from your own <svg> or a sprite reference.
+ * How it looks is `static styles`, here. What it does is @vera-components/icon/behavior.
+ */
+import { define } from '@verajs/core';
+import { css } from '@verajs/styles';
+import { options, setup } from '@vera-components/icon/behavior';
+
+export class VeraIcon extends define({ ...options, register: false }, setup) {
+  static styles = css`
+    :host {
+
+    }
+  `;
+}
+
+if (!customElements.get('vera-icon')) customElements.define('vera-icon', VeraIcon);

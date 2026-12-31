@@ -40,6 +40,12 @@
       "development": "./dist/development/vera-file-input-element.js",
       "default": "./dist/vera-file-input-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-file-input-behavior.d.ts",
+      "development": "./dist/development/vera-file-input-behavior.js",
+      "default": "./dist/vera-file-input-behavior.min.js"
+    },
+    "./kit": "./kit/vera-file-input.js",
     "./structure": {
       "types": "./dist/development/vera-file-input-structure.d.ts",
       "development": "./dist/development/vera-file-input-structure.js",
@@ -59,7 +65,8 @@
     "./dist/vera-file-input-structure.min.js",
     "./dist/vera-file-input.css",
     "./dist/development/vera-file-input-plain.js",
-    "./dist/vera-file-input-plain.min.js"
+    "./dist/vera-file-input-plain.min.js",
+    "./kit/vera-file-input.js"
   ],
   "vera": {
     "registers": [
@@ -73,10 +80,17 @@
     "@verajs/hooks": "^0.2.4"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

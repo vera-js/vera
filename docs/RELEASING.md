@@ -31,6 +31,7 @@ ones.
 ```sh
 npx changeset version            # bump versions, write CHANGELOGs, consume changesets
 npm install --package-lock-only  # the lockfile's workspace entries follow the new versions (node_modules untouched)
+node scripts/component-kit.mjs && node scripts/component-kit-look.mjs   # each ./kit file names its package's version
 git diff                         # review — this is the release gate
 git add -- .changeset packages package-lock.json bench/size-snapshot.json llms.txt docs README.md   # only what the release changed
 git commit -m "release: 0.x.y"

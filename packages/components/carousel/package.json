@@ -40,6 +40,12 @@
       "development": "./dist/development/vera-carousel-element.js",
       "default": "./dist/vera-carousel-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-carousel-behavior.d.ts",
+      "development": "./dist/development/vera-carousel-behavior.js",
+      "default": "./dist/vera-carousel-behavior.min.js"
+    },
+    "./kit": "./kit/vera-carousel.js",
     "./structure": {
       "types": "./dist/development/vera-carousel-structure.d.ts",
       "development": "./dist/development/vera-carousel-structure.js",
@@ -52,7 +58,8 @@
     "./dist/vera-carousel.min.js",
     "./dist/development/vera-carousel-structure.js",
     "./dist/vera-carousel-structure.min.js",
-    "./dist/vera-carousel.css"
+    "./dist/vera-carousel.css",
+    "./kit/vera-carousel.js"
   ],
   "vera": {
     "registers": [
@@ -63,10 +70,17 @@
     "@verajs/hooks": "^0.2.2"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

@@ -165,3 +165,19 @@ markup, the slider is the engine's own too, so its width changes when the elemen
 
 `@vera-components/range/element` registers nothing at import: `defineAs(tag)` registers the element under a tag of
 your own and returns its class.
+
+## As one file you can edit
+
+`@vera-components/range/kit` is `<vera-range>` as one readable file, `kit/vera-range.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/range/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/range/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/range` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

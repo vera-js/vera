@@ -61,3 +61,19 @@ What follows is of the tag. What it says of the severity, of speaking, of dismis
   `vera-alert[variant="brand"]{--vera-alert-accent:rebeccapurple}`. Give it a `variant-label` too: a variant of yours has no
   word of its own, and color is never the only sign.
 - **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops the look.
+
+## As one file you can edit
+
+`@vera-components/alert/kit` is `<vera-alert>` as one readable file, `kit/vera-alert.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/alert/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/alert/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/alert` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

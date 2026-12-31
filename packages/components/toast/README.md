@@ -65,3 +65,19 @@ A message from the server needs no script call; it shows when the element connec
 - **Round as a pill:** not `999px`, which grows with the toast, so a long one loses its first and last words outside its corners. A radius that stops at two lines:
   `[data-vera-toast] > * { border-radius: calc(1lh + .625em) }`.
 - **With no look of ours.** `import '@vera-components/toast/structure'` in place of `@vera-components/toast` registers the same element with the stack and its place, the timer, the queue, the keys and what is said, and none of the look: a toast is your own box, with no ground, no edge and no motion. Give it your own CSS, directives and motion, or link ours: `@vera-components/toast/toast.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** a ground and an edge for the toast, since it lies over the page. A size to press: with a reset and no padding of yours a button is as small as its text, and WCAG asks for 24 × 24 CSS px, or room around it. An edge under forced colors, which draw a border and not a background: `border: 1px solid transparent` is enough. A `display` of your own on a toast does not bring back one that waits or is closed.
+
+## As one file you can edit
+
+`@vera-components/toast/kit` is `<vera-toast>` as one readable file, `kit/vera-toast.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/toast/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/toast/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/toast` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

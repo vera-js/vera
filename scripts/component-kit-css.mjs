@@ -1,0 +1,248 @@
+/**
+ * **A component's sheet as a person reads and edits it** (`scripts/component-kit.mjs`): the guard of the look off, the component's own mark as `:host`, one
+ * declaration a line, and `:where()` off wherever the same rule still wins. A shipped sheet has no weight, so its rules win by their order; written plainly
+ * they have some, and a rule that would then win or lose against another it shares a property with keeps its `:where()`.
+ */
+const GUARD = '[data-vera-look="none"]';
+
+/** Calls `see(character, index)` for each character that stands outside quotes, with the depth of brackets there. */
+const scan = (text, see) => {
+  let depth = 0;
+  let quote = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote !== '') {
+      if (c === '\\') i++;
+      else if (c === quote) quote = '';
+    } else if (c === '"' || c === "'") quote = c;
+    else {
+      if (c === ')' || c === ']') depth--;
+      if (see(c, i, depth) === true) return;
+      if (c === '(' || c === '[') depth++;
+    }
+  }
+  if (depth !== 0 || quote !== '') throw new Error(`unbalanced: ${text.slice(0, 120)}`);
+};
+/** `text` cut at each `at` outside brackets and quotes. */
+export const split = (text, at) => {
+  const cuts = [];
+  scan(text, (c, i, depth) => void (c === at && depth === 0 && cuts.push(i)));
+  return [...cuts, text.length].map((end, i) => text.slice(i === 0 ? 0 : cuts[i - 1] + 1, end));
+};
+/** Where the bracket at `open` ends. */
+const closeOf = (text, open) => {
+  let end = -1;
+  scan(text.slice(open), (c, i, depth) => c === ')' && depth === 0 && i > 0 && ((end = open + i), true));
+  if (end < 0) throw new Error(`unclosed: ${text}`);
+  return end;
+};
+
+const GROUP = /^@(media|supports|container|layer|keyframes|starting-style)\b/;
+/** The text as rules, `{ head, body }`: a body is declarations (texts), or rules, or null for a statement. */
+export const parse = (text) => {
+  const rules = [];
+  for (let i = 0; i < text.length; ) {
+    const rest = text.slice(i);
+    let at = -1;
+    scan(rest.slice(0, rest.search(/[{;]/) < 0 ? 0 : rest.length), (c, index, depth) => depth === 0 && (c === '{' || c === ';') && ((at = index), true));
+    if (at < 0) {
+      if (rest.trim() !== '') throw new Error(`no body: ${rest.slice(0, 80)}`);
+      break;
+    }
+    const head = rest.slice(0, at).trim();
+    if (rest[at] === ';') {
+      rules.push({ head, body: null });
+      i += at + 1;
+      continue;
+    }
+    let braces = 0;
+    let end = -1;
+    scan(rest.slice(at), (c, index) => (c === '{' ? void braces++ : c === '}' && --braces === 0 && ((end = at + index), true)));
+    if (end < 0) throw new Error(`unclosed: ${head}`);
+    const inner = rest.slice(at + 1, end);
+    rules.push({ head, body: GROUP.test(head) ? parse(inner) : split(inner, ';').map((each) => each.trim()).filter(Boolean) });
+    i += end + 1;
+  }
+  return rules;
+};
+
+/** A selector with the look's guard out of every `:not()`, and what else stood in it kept. */
+const unguarded = (selector) => {
+  let s = selector;
+  for (let at = 0; (at = s.indexOf(':not(', at)) >= 0; ) {
+    const end = closeOf(s, at + 4);
+    const list = split(s.slice(at + 5, end), ',').map((each) => each.trim());
+    const kept = list.filter((each) => !each.includes(GUARD));
+    if (kept.length === list.length) at += 5;
+    else s = `${s.slice(0, at)}${kept.length > 0 ? `:not(${kept.join(',')})` : ''}${s.slice(end + 1)}`;
+  }
+  return s.replace(/\s+/g, ' ').trim();
+};
+/** A selector's compounds and the combinators between them, in their order. */
+const steps = (selector) => {
+  const cuts = [];
+  scan(selector, (c, i, depth) => void (depth === 0 && ' >+~'.includes(c) && cuts.push(i)));
+  const out = [];
+  let from = 0;
+  for (const cut of [...cuts, selector.length]) {
+    if (cut > from) out.push(selector.slice(from, cut));
+    if (cut < selector.length && selector[cut] !== ' ') out.push(selector[cut]);
+    else if (cut < selector.length && !/[>+~]\s*$/.test(selector.slice(0, cut)) && !/^\s*[>+~]/.test(selector.slice(cut))) out.push(' ');
+    from = cut + 1;
+  }
+  return out;
+};
+const isCompound = (step) => !/^[ >+~]$/.test(step);
+const joined = (list) => list.map((step) => (step === ' ' ? ' ' : isCompound(step) ? step : ` ${step} `)).join('').trim();
+const outside = (compound) => {
+  let text = '';
+  scan(compound, (c, i, depth) => void (depth === 0 && c !== '(' && c !== ')' && (text += c)));
+  return text;
+};
+
+/** One compound with the component's mark as `:host`. Beside a part's name the mark says nothing more; on a native control it is that control's own. */
+const hosted = (compound, marks) => {
+  const always = new Set(marks.filter((each) => !each.endsWith('?')).map((each) => `[${each}]`));
+  const names = marks.map((each) => each.replace('?', ''));
+  /** One of several values of the mark: all of it is said of the tag. */
+  if (compound.startsWith(':is(') && closeOf(compound, 3) === compound.length - 1 && split(compound.slice(4, -1), ',').every((each) => names.some((name) => each.trim().startsWith(`[${name}=`)))) return `:host(${compound})`;
+  /** With a value it says more than that it is there: `[data-vera-otp-input-host="lit"]`. */
+  const mark = names.map((each) => new RegExp(`\\[${each}(?:[~|^$*]?="[^"]*")?\\]`).exec(compound)?.[0]).find((each) => each !== undefined);
+  if (mark === undefined) return compound;
+  let bracketed = '';
+  scan(compound, (c, i, depth) => void (c === '[' && depth === 0 && (bracketed += compound.slice(i, compound.indexOf(']', i) + 1))));
+  if (bracketed.includes('[data-vera-part=')) return bracketed.includes(mark) ? compound.replace(mark, '') : compound;
+  if (!compound.startsWith(mark)) return compound;
+  const rest = `${always.has(mark) ? '' : mark}${compound.slice(mark.length)}`;
+  const drawn = rest.indexOf('::');
+  const said = drawn < 0 ? rest : rest.slice(0, drawn);
+  return `:host${said === '' ? '' : `(${said})`}${drawn < 0 ? '' : rest.slice(drawn)}`;
+};
+/** The same through every `:where()` of a selector, which stay. */
+const kept = (selector, marks) =>
+  joined(
+    steps(selector).map((step) => {
+      if (!isCompound(step)) return step;
+      let s = hosted(step, marks);
+      for (let at = 0; (at = s.indexOf(':where(', at)) >= 0; ) {
+        const end = closeOf(s, at + 6);
+        const inner = split(s.slice(at + 7, end), ',').map((each) => kept(each.trim(), marks)).join(', ');
+        s = `${s.slice(0, at + 7)}${inner}${s.slice(end)}`;
+        at += 8 + inner.length;
+      }
+      return s;
+    }),
+  );
+/** The selector with `:where()` off: around the opening of a compound, or around what only narrows it; one that holds a list stays. */
+const opened = (selector) => {
+  let s = selector;
+  for (let at = 0; (at = s.indexOf(':where(', at)) >= 0; ) {
+    const end = closeOf(s, at + 6);
+    const inner = s.slice(at + 7, end).trim();
+    const before = s.slice(0, at).replace(/"[^"]*"/g, '');
+    const deep = before.split('(').length - before.split(')').length;
+    const opens = at === 0 || /[\s>+~]/.test(s[at - 1]);
+    const one = split(inner, ',').length === 1;
+    const narrows = /^[[:.#]/.test(inner) && steps(inner).length === 1;
+    if (deep === 0 && one && (opens || narrows)) s = s.slice(0, at) + inner + s.slice(end + 1);
+    else at += 7;
+  }
+  return s;
+};
+/**
+ * Every selector begins at the tag: where an engine has no `@scope`, a rule that names it nowhere would style the page.
+ * @param both The mark, where it stands on the tag and on nodes in it: the rule is written for each. A `?` as in `marks`.
+ */
+const fromHost = (selector, marks, both, prefix) => {
+  const own = (list) => { const text = kept(list, marks); return text.includes(':host') ? text : under(text); };
+  const under = (text) => (prefix !== ':host' && text.startsWith(':where(') && split(text.slice(7, closeOf(text, 6)), ',').length === 1 ? `:where(:host ${text.slice(7)}` : `${prefix} ${text}`);
+  return both !== undefined && selector.includes(`[${both.replace('?', '')}]`) ? [kept(selector, [both, ...marks]), under(kept(selector, marks))] : [own(selector)];
+};
+
+/** A selector's weight as one number: ids, then classes, attributes and states, then names. */
+const weight = (selector) => {
+  let sum = 0;
+  let s = selector.replace(/"[^"]*"/g, '""');
+  for (let m; (m = /:(where|is|not|has|host|nth-child|nth-last-child|dir|lang|state)\(/.exec(s)); ) {
+    const end = closeOf(s, m.index + m[0].length - 1);
+    const inner = s.slice(m.index + m[0].length, end);
+    if (/is|not|has|host/.test(m[1])) sum += Math.max(...split(inner, ',').map(weight));
+    if (!/where|is|not|has/.test(m[1]) || m[1] === 'host') sum += 1e3;
+    s = `${s.slice(0, m.index)}${s.slice(end + 1)}`;
+  }
+  sum += 1e6 * (s.match(/#[\w-]+/g) ?? []).length;
+  s = s.replace(/::[\w-]+(\([^)]*\))?/g, () => ((sum += 1), ' '));
+  sum += 1e3 * (s.match(/\[[^\]]*\]|\.[\w-]+|:[\w-]+/g) ?? []).length;
+  return sum + (s.replace(/\[[^\]]*\]|\.[\w-]+|:[\w-]+/g, ' ').match(/[a-z][\w-]*/gi) ?? []).length;
+};
+
+/** What a selector's last compound says of its node: what it draws, its element's name, its attributes with a value. */
+const subject = (selector) => {
+  const last = steps(opened(selector)).at(-1);
+  const flat = outside(last);
+  return {
+    drawn: /::[\w-]+/.exec(last)?.[0] ?? '',
+    name: /^[a-z][\w-]*/i.exec(last)?.[0] ?? '',
+    values: new Map([...(flat.match(/\[/g) ? last.replace(/\([^]*\)/g, '') : '').matchAll(/\[([\w-]+)="([^"]*)"\]/g)].map(([, name, value]) => [name, value])),
+  };
+};
+/** Whether one node may be both. */
+const meet = (a, b) => a.drawn === b.drawn && (a.name === '' || b.name === '' || a.name === b.name) && [...a.values].every(([name, value]) => !b.values.has(name) || b.values.get(name) === value);
+const nameOf = (declaration) => declaration.slice(0, declaration.indexOf(':')).trim();
+const SIDES = /-(?:block|inline)(?:-(?:start|end))?|-(?:top|right|bottom|left)|-(?:start|end)-(?:start|end)/g;
+/** Whether two properties may set the same thing: the same one, one that holds the other, or two ways to name a side. */
+const share = (a, b) => {
+  if (a === b) return true;
+  if (a.startsWith('--') || b.startsWith('--')) return false;
+  const [x, y] = [a, b].map((each) => each.replace(SIDES, '').replace(/^(?:inline|block)-size$|^width$|^height$/, 'size').replace(/^(?:top|right|bottom|left)$/, 'inset'));
+  return x === y || x.startsWith(`${y}-`) || y.startsWith(`${x}-`);
+};
+
+/** `rules` as text; `marks`: the attributes the component writes on its own tag, each read as `:host`, and one with a `?` that it writes only sometimes. */
+export const write = (rules, marks, both, pad = '') => {
+  const all = [];
+  const collect = (list) => {
+    for (const rule of list) {
+      if (rule.body === null || /^@(?:keyframes|font-face|property)/.test(rule.head)) continue;
+      if (GROUP.test(rule.head)) collect(rule.body);
+      else
+        rule.selectors = split(rule.head, ',').flatMap((each) => {
+          const selector = unguarded(each.trim());
+          const opens = fromHost(opened(selector), marks, both, ':host');
+          const keeps = fromHost(selector, marks, both, ':where(:host)');
+          return opens.map((text, i) => {
+            const one = { was: weight(each.trim()), plain: text, kept: keeps[i], about: subject(selector), names: rule.body.filter((d) => !/!important/.test(d)).map(nameOf), open: true };
+            one.weighs = weight(one.plain);
+            all.push(one);
+            return one;
+          });
+        });
+    }
+  };
+  collect(rules);
+  const weighs = (one) => (one.open ? one.weighs : one.was);
+  for (let again = true; again; ) {
+    again = false;
+    for (let j = 1; j < all.length; j++)
+      for (let i = 0; i < j; i++) {
+        const [a, b] = [all[i], all[j]];
+        if ((!a.open && !b.open) || a.was > b.was === weighs(a) > weighs(b)) continue;
+        if (!meet(a.about, b.about) || !a.names.some((x) => b.names.some((y) => share(x, y)))) continue;
+        a.open = b.open = false;
+        again = true;
+      }
+  }
+  const value = (declaration) => {
+    const at = declaration.indexOf(':');
+    return `${declaration.slice(0, at).trim()}: ${split(declaration.slice(at + 1), ',').map((each) => each.trim()).join(', ').replace(/\s*!important$/, ' !important')}`;
+  };
+  const print = (list, pad) =>
+    list
+      .map(({ head, body, selectors }) => {
+        if (body === null) return `${pad}${head};`;
+        const name = selectors === undefined ? head.replace(/(\([\w-]+):(?=\S)/g, '$1: ') : [...new Set(selectors.map((one) => (one.open ? one.plain : one.kept)))].join(`,\n${pad}`);
+        return `${pad}${name} {\n${typeof body[0] === 'object' ? print(body, `${pad}  `) : body.map((d) => `${pad}  ${value(d)};`).join('\n')}\n${pad}}`;
+      })
+      .join('\n');
+  return print(rules, pad);
+};

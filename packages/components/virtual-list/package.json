@@ -40,6 +40,12 @@
       "development": "./dist/development/vera-virtual-list-element.js",
       "default": "./dist/vera-virtual-list-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-virtual-list-behavior.d.ts",
+      "development": "./dist/development/vera-virtual-list-behavior.js",
+      "default": "./dist/vera-virtual-list-behavior.min.js"
+    },
+    "./kit": "./kit/vera-virtual-list.js",
     "./plain": {
       "types": "./dist/development/vera-virtual-list-plain.d.ts",
       "development": "./dist/development/vera-virtual-list-plain.js",
@@ -52,7 +58,8 @@
     "./dist/vera-virtual-list.min.js",
     "./dist/development/vera-virtual-list-plain.js",
     "./dist/vera-virtual-list-plain.min.js",
-    "./dist/vera-virtual-list.css"
+    "./dist/vera-virtual-list.css",
+    "./kit/vera-virtual-list.js"
   ],
   "vera": {
     "installs": [
@@ -63,10 +70,17 @@
     "@verajs/hooks": "^0.2.4"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

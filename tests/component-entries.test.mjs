@@ -21,7 +21,10 @@ const entries = packageDirs().filter((dir) => dir.startsWith('packages/component
   const manifest = JSON.parse(readFileSync(join(ROOT, dir, 'package.json'), 'utf8'));
   return Object.entries(manifest.exports).map(([subpath, target]) => ({ dir, files: manifest.files, target, specifier: manifest.name + subpath.slice(1), css: subpath.endsWith('.css') }));
 });
-const modules = entries.filter((entry) => !entry.css).map((entry) => entry.specifier);
+const isKit = (entry) => entry.specifier.endsWith('/kit');
+const modules = entries.filter((entry) => !entry.css && !isKit(entry)).map((entry) => entry.specifier);
+/** Each component as one readable file, which no build writes: imported as the modules are, and in no list of bundles. */
+const kits = entries.filter(isKit);
 const sheets = entries.filter((entry) => entry.css);
 
 test('the manifests were read: every component, its modules and its sheets', () => {
@@ -59,11 +62,11 @@ const refused = (answers, allowed = []) =>
   Object.entries(answers).filter(([, error]) => error !== null && !allowed.includes(error)).map(([specifier, error]) => `${specifier}: ${error}`);
 
 /** Exact, so an entry that leaves the manifests, or one that is never imported, is noticed. A new entry raises it. */
-const MODULES = 268;
+const MODULES = 326;
 
 test('every module entry can be imported on a server, beside @verajs/ssr', async () => {
-  const answers = await importAll([...modules, PLANTED], '@verajs/ssr');
-  assert.equal(Object.keys(answers).length, MODULES + 1, 'every entry, and the planted one, answered');
+  const answers = await importAll([...modules, ...kits.map((kit) => kit.specifier), PLANTED], '@verajs/ssr');
+  assert.equal(Object.keys(answers).length, MODULES + kits.length + 1, 'every entry, and the planted one, answered');
   assert.deepEqual(refused(answers), [`${PLANTED}: Cannot read properties of null (reading 'data')`], 'the planted module alone is refused');
 });
 
@@ -104,6 +107,10 @@ test("every module entry's types compile in a strict app", { skip: isProduction 
 
 /** Whether the package ships `target`: the file is there, inside a directory or file its manifest lists. */
 const ships = ({ dir, files, target }) => typeof target === 'string' && files.some((each) => target === `./${each}` || target.startsWith(`./${each}/`)) && existsSync(join(ROOT, dir, target));
+test('every kit entry names a file the package ships', () => {
+  assert.ok(kits.length >= 50, `CONTROL: ${kits.length} kit files`);
+  assert.deepEqual(kits.filter((kit) => !ships(kit)).map((kit) => kit.specifier), []);
+});
 test('every stylesheet entry names a file the package ships', () => {
   assert.equal(ships({ ...sheets[0], target: './src/not-shipped.css' }), false, 'CONTROL: a file outside the list');
   assert.equal(ships({ ...sheets[0], target: './dist/not-there.css' }), false, 'CONTROL: a file that is not there');

@@ -38,6 +38,12 @@
       "development": "./dist/development/vera-relative-time-element.js",
       "default": "./dist/vera-relative-time-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-relative-time-behavior.d.ts",
+      "development": "./dist/development/vera-relative-time-behavior.js",
+      "default": "./dist/vera-relative-time-behavior.min.js"
+    },
+    "./kit": "./kit/vera-relative-time.js",
     "./plain": {
       "types": "./dist/development/vera-relative-time-plain.d.ts",
       "development": "./dist/development/vera-relative-time-plain.js",
@@ -48,7 +54,8 @@
     "./dist/development/vera-relative-time.js",
     "./dist/vera-relative-time.min.js",
     "./dist/development/vera-relative-time-plain.js",
-    "./dist/vera-relative-time-plain.min.js"
+    "./dist/vera-relative-time-plain.min.js",
+    "./kit/vera-relative-time.js"
   ],
   "vera": {
     "installs": [
@@ -56,10 +63,17 @@
     ]
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

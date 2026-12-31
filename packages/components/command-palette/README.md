@@ -140,3 +140,19 @@ itself. A dialog around the element keeps its own look. `--vera-command-palette-
 
 **Not here:** a preview. **Not tested:** any screen reader, an IME, a phone, Safari itself. The rows
 for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.
+
+## As one file you can edit
+
+`@vera-components/command-palette/kit` is `<vera-command-palette>` as one readable file, `kit/vera-command-palette.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/command-palette/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/command-palette/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/command-palette` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

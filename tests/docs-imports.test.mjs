@@ -25,13 +25,14 @@ import { COMPONENT_MODULES } from './component-exports.mjs';
 /**
  * **A package's stylesheet subpath** (`@vera-components/textarea/textarea.css`, an attribute package's look as a file):
  * real when that package's `exports` declares it. It names no JS export, so it is read from the manifest, not loaded.
+ * `./kit` is a file too: a tag to import by itself.
  */
 const manifests = new Map(packageDirs().map((dir) => {
   const manifest = JSON.parse(readFileSync(`${ROOT}${dir}/package.json`, 'utf8'));
   return [manifest.name, manifest];
 }));
 export const declaresSheet = (specifier, byName = manifests) => {
-  const match = /^(@[^/]+\/[^/]+)\/(.+\.css)$/.exec(specifier);
+  const match = /^(@[^/]+\/[^/]+)\/(.+\.css|kit)$/.exec(specifier);
   return match !== null && typeof byName.get(match[1])?.exports?.[`./${match[2]}`] === 'string';
 };
 

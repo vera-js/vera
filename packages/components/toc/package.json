@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-toc-element.js",
       "default": "./dist/vera-toc-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-toc-behavior.d.ts",
+      "development": "./dist/development/vera-toc-behavior.js",
+      "default": "./dist/vera-toc-behavior.min.js"
+    },
+    "./kit": "./kit/vera-toc.js",
     "./structure": {
       "types": "./dist/development/vera-toc-structure.d.ts",
       "development": "./dist/development/vera-toc-structure.js",
@@ -58,7 +64,8 @@
     "./dist/vera-toc-structure.min.js",
     "./dist/vera-toc.css",
     "./dist/development/vera-toc-plain.js",
-    "./dist/vera-toc-plain.min.js"
+    "./dist/vera-toc-plain.min.js",
+    "./kit/vera-toc.js"
   ],
   "vera": {
     "registers": [
@@ -69,10 +76,17 @@
     ]
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

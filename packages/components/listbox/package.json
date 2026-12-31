@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-listbox-element.js",
       "default": "./dist/vera-listbox-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-listbox-behavior.d.ts",
+      "development": "./dist/development/vera-listbox-behavior.js",
+      "default": "./dist/vera-listbox-behavior.min.js"
+    },
+    "./kit": "./kit/vera-listbox.js",
     "./structure": {
       "types": "./dist/development/vera-listbox-structure.d.ts",
       "development": "./dist/development/vera-listbox-structure.js",
@@ -58,7 +64,8 @@
     "./dist/vera-listbox-structure.min.js",
     "./dist/vera-listbox.css",
     "./dist/development/vera-listbox-plain.js",
-    "./dist/vera-listbox-plain.min.js"
+    "./dist/vera-listbox-plain.min.js",
+    "./kit/vera-listbox.js"
   ],
   "vera": {
     "registers": [
@@ -72,10 +79,17 @@
     "@verajs/hooks": "^0.2.5"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

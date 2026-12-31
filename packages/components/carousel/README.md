@@ -67,3 +67,19 @@ last page comes the first. Think twice: many readers never see the second slide,
   pointer and the focus are on it. `goTo` does not stop it.
 - **Reduced motion:** it does not play, and the button is hidden, also when the setting changes meanwhile. So it is with one page.
 - **A screen reader** hears no page the timer turned. Once it is stopped, or while the focus is in it, a page the user turns to is said as ever.
+
+## As one file you can edit
+
+`@vera-components/carousel/kit` is `<vera-carousel>` as one readable file, `kit/vera-carousel.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/carousel/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/carousel/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/carousel` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

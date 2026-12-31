@@ -6,6 +6,9 @@ import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/** The call by which an element adopts its own sheet (`adoptOwnSheet`): a kit file has that sheet itself. */
+const HOST_SHEET = /adoptOwnSheet\(host, (?:SHEET), \w+(?:, IMPORTANT)?\)/g;
+
 /** Every workspace package lives at some depth under here (`packages/core`, `packages/components/select`). */
 const PACKAGES = join(dirname(fileURLToPath(import.meta.url)), 'packages');
 
@@ -58,6 +61,8 @@ export const pluginFloorError = (version, at) => {
  * @param options.alwaysExternal Specifiers kept external in **every** mode, production included.
  * @param options.structure Builds the component with no look, for its `./structure` entry: an import of `./x.js` is answered by
  * `x.structure.ts` where that file stands beside `x.ts`. It exports the same names, and `x.ts` is made from it, so there is one source.
+ * @param options.kit Builds a component's options and setup for its `./behavior` entry: the call that adopts the host's own sheet is taken out,
+ * because the `./kit` file made beside it (`scripts/component-kit.mjs`) carries that sheet as `static styles`. `'no sheet'` where there is none.
  * @param options.mangle `false` for an oracle build only: names left as written (never in a shipped build)
  * @param options.preamble A line terser writes FIRST in the production bundle — through terser, so the source map is
  * offset with it (a string prepended afterwards would put every mapped position one line off).
@@ -130,12 +135,26 @@ export const defaultRollupConfig = (fileName, dependencies, manglePropsRegex, op
     };
   };
 
-  const withoutLook = () => ({
-    name: 'without-look',
+  /** An import of `./x.js` is answered by its twin of that kind (`x.structure.ts`, `x.kit.ts`) where one stands beside it. */
+  const twin = (kind) => ({
+    name: `twin-${kind}`,
     resolveId(source, importer) {
-      if (importer === undefined || !/^\..*(?<!\.structure)\.js$/.test(source)) return null;
-      const file = resolve(dirname(importer), source.replace(/\.js$/, '.structure.ts'));
-      return existsSync(file) ? this.resolve(source.replace(/\.js$/, '.structure.js'), importer) : null;
+      if (importer === undefined || !/^\..*\.js$/.test(source) || source.endsWith(`.${kind}.js`)) return null;
+      const file = resolve(dirname(importer), source.replace(/\.js$/, `.${kind}.ts`));
+      return existsSync(file) ? this.resolve(source.replace(/\.js$/, `.${kind}.js`), importer) : null;
+    },
+  });
+
+  /** After TypeScript, which reads its sources from the disk: exactly one call, so a component that adopts its sheet another way stops the build. */
+  const withoutSheet = () => ({
+    name: 'without-sheet',
+    transform(code, id) {
+      if (resolve(id) !== resolve(options.input)) return null;
+      const calls = code.match(HOST_SHEET) ?? [];
+      const wanted = options.kit === 'no sheet' ? 0 : 1;
+      if (calls.length !== wanted) this.error(`${options.input}: ${calls.length} calls adopt the host's sheet, where ./behavior takes out ${wanted}`);
+      /** One that asks the root whether its sheet is there (input) puts an empty one there under the same name. */
+      return { code: code.replace(HOST_SHEET, /\bSHEET in\b/.test(code) ? "adoptOwnSheet(host, SHEET, '')" : 'void 0'), map: null };
     },
   });
 
@@ -207,7 +226,8 @@ export const defaultRollupConfig = (fileName, dependencies, manglePropsRegex, op
     external: !minified ? (dependencies ?? []) : (options.alwaysExternal ?? []),
     plugins: [
       defineDev(),
-      options.structure && withoutLook(),
+      options.structure && twin('structure'),
+      options.kit && twin('kit'),
       typescript({
         outDir: isProduction ? 'dist/' : isNode ? 'dist/node/' : 'dist/development/',
         compilerOptions: {
@@ -222,6 +242,7 @@ export const defaultRollupConfig = (fileName, dependencies, manglePropsRegex, op
           allowImportingTsExtensions: false,
         },
       }),
+      options.kit && !isTypes && withoutSheet(),
       minified &&
         terser({
           output: {

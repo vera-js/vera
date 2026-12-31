@@ -139,3 +139,19 @@ defined, and with no script at all.
 </vera-button>
 <span id="del" data-vera-tooltip popover="manual">Delete</span>
 ```
+
+## As one file you can edit
+
+`@vera-components/button/kit` is `<vera-button>` as one readable file, `kit/vera-button.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/button/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/button/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/button` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

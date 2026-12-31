@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-gradient-editor-element.js",
       "default": "./dist/vera-gradient-editor-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-gradient-editor-behavior.d.ts",
+      "development": "./dist/development/vera-gradient-editor-behavior.js",
+      "default": "./dist/vera-gradient-editor-behavior.min.js"
+    },
+    "./kit": "./kit/vera-gradient-editor.js",
     "./structure": {
       "types": "./dist/development/vera-gradient-editor-structure.d.ts",
       "development": "./dist/development/vera-gradient-editor-structure.js",
@@ -58,7 +64,8 @@
     "./dist/vera-gradient-editor-structure.min.js",
     "./dist/vera-gradient-editor.css",
     "./dist/development/vera-gradient-editor-plain.js",
-    "./dist/vera-gradient-editor-plain.min.js"
+    "./dist/vera-gradient-editor-plain.min.js",
+    "./kit/vera-gradient-editor.js"
   ],
   "vera": {
     "registers": [
@@ -69,10 +76,17 @@
     ]
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-transfer-list-element.js",
       "default": "./dist/vera-transfer-list-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-transfer-list-behavior.d.ts",
+      "development": "./dist/development/vera-transfer-list-behavior.js",
+      "default": "./dist/vera-transfer-list-behavior.min.js"
+    },
+    "./kit": "./kit/vera-transfer-list.js",
     "./structure": {
       "types": "./dist/development/vera-transfer-list-structure.d.ts",
       "development": "./dist/development/vera-transfer-list-structure.js",
@@ -51,7 +57,8 @@
     "./dist/vera-transfer-list.min.js",
     "./dist/development/vera-transfer-list-structure.js",
     "./dist/vera-transfer-list-structure.min.js",
-    "./dist/vera-transfer-list.css"
+    "./dist/vera-transfer-list.css",
+    "./kit/vera-transfer-list.js"
   ],
   "vera": {
     "registers": [
@@ -62,10 +69,17 @@
     "@verajs/hooks": "^0.2.2"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

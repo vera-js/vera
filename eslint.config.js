@@ -82,7 +82,7 @@ export default [
 
   /** Library and example sources run in a browser. */
   {
-    files: ['packages/*/src/**/*.{js,ts}', 'packages/components/*/src/**/*.{js,ts}', 'examples/**/*.{js,ts}', 'docs/site/assets/*.js'],
+    files: ['packages/*/src/**/*.{js,ts}', 'packages/components/*/src/**/*.{js,ts}', 'packages/components/*/kit/*.js', 'examples/**/*.{js,ts}', 'docs/site/assets/*.js'],
     languageOptions: { globals: { ...globals.browser, __DEV__: 'readonly' } },
     /**
      * The VeraJS rules come from our own published config, so the package is exercised by every

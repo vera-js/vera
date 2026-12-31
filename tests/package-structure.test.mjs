@@ -198,8 +198,10 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
    * each must resolve into dist, have that source, and be a side effect; an entry that registers and is not declared is
    * still red (registers-at-import), so a second way to define a tag is always a choice written down.
    */
-  const registers = element && Array.isArray(manifest.vera?.registers) && Object.keys(manifest.vera).every((key) => key === 'registers' || key === 'installs') ? manifest.vera.registers : [];
-  if (manifest.vera !== undefined && !attribute && registers.length + installs.length === 0)
+  const registers = element && Array.isArray(manifest.vera?.registers) && Object.keys(manifest.vera).every((key) => key === 'registers' || key === 'installs' || key === 'kit') ? manifest.vera.registers : [];
+  /** The components a tag draws or needs beside its own, whose kit files its own imports (`"kit": ["tree"]`). */
+  const nests = Array.isArray(manifest.vera?.kit) ? manifest.vera.kit : [];
+  if (manifest.vera !== undefined && !attribute && registers.length + installs.length + nests.length === 0)
     say('kind', `package.json's vera is ${JSON.stringify(manifest.vera)}: it marks { "kind": "attribute" } on a package under packages/components, or declares an element's other registering entries ({ "registers": ["./form"] })`);
   const fileOf = (entry) => `src/register-${String(entry).replace(/^\.\//, '')}.ts`;
   const registerFiles = new Set(['src/register.ts', ...registers.map(fileOf)]);
@@ -251,9 +253,13 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   /** An element with `./<name>.css` ships its sheet the same way, written by `scripts/component-css.mjs` from its `src/css.ts`. */
   const linked = element && manifest.exports?.[`./${name}.css`] !== undefined;
   const sheetFile = (attribute || linked) && typeof dot === 'object' && typeof dot?.default === 'string' ? dot.default.replace(/\.min\.js$/, '.css') : undefined;
+  /** The component as one readable file, which defines the tag: `scripts/component-kit.mjs` and `component-kit-look.mjs` write it. */
+  const kit = manifest.exports?.['./kit'];
+  if (kit !== undefined && (kit !== `./kit/${manifest.filename}.js` || !(manifest.files ?? []).includes('kit') || !manifest.peerDependencies?.['@verajs/styles']))
+    say('kit', `exports['./kit'] is ${JSON.stringify(kit)}: it is ./kit/${manifest.filename}.js, with kit in files and @verajs/styles a peer`);
   const builds =
     dot && typeof dot === 'object'
-      ? [dot.development, dot.default, ...(sheetFile ? [sheetFile] : []), ...[...new Set([...registers, ...installs])].flatMap((entry) => [manifest.exports?.[entry]?.development, manifest.exports?.[entry]?.default])]
+      ? [dot.development, dot.default, ...(sheetFile ? [sheetFile] : []), ...(kit === undefined ? [] : [kit]), ...[...new Set([...registers, ...installs])].flatMap((entry) => [manifest.exports?.[entry]?.development, manifest.exports?.[entry]?.default])]
       : [];
   if (!Array.isArray(manifest.sideEffects) || JSON.stringify([...manifest.sideEffects].sort()) !== JSON.stringify([...builds].sort()))
     say('side-effects', `sideEffects is ${JSON.stringify(manifest.sideEffects)}, not exactly ${attribute || linked ? "each installing entry's two builds and the sheet file" : "each registering entry's two builds"} ${JSON.stringify(builds)} (false drops the ${attribute ? 'look' : 'registration'} in production)`);
@@ -265,7 +271,7 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   if (element && typeof manifest.customElements !== 'string') say('custom-elements', 'no customElements manifest named');
   if (attribute) {
     const cssEntry = `./${name}.css`;
-    const extra = Object.keys(manifest.exports ?? {}).filter((entry) => entry !== '.' && entry !== cssEntry && !installs.includes(entry));
+    const extra = Object.keys(manifest.exports ?? {}).filter((entry) => entry !== '.' && entry !== cssEntry && entry !== './kit' && !installs.includes(entry));
     if (manifest.exports?.[cssEntry] !== sheetFile)
       say('attribute-css', `exports['${cssEntry}'] is ${JSON.stringify(manifest.exports?.[cssEntry])}, not ${JSON.stringify(sheetFile)}: the look as a file, for a <link> that styles the first paint`);
     const surfaces = Object.keys(files).filter((file) => typeof files[file] === 'string' && /^src\/(?:.+\/)?surface\.ts$/.test(file));
@@ -311,7 +317,9 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
    */
   const imported = new Set();
   if (sources.some(([, text]) => /\bimport\s*\{[^}]*\bhtml\b[^}]*\}\s*from\s*['"]@verajs\/core['"]/.test(code(text)))) imported.add('@verajs/renderer');
-  for (const [, text] of sources)
+  /** Its kit file's imports count: they are what a page that takes `./kit` installs. */
+  const kitFiles = Object.entries(files).filter(([file]) => file.startsWith('kit/'));
+  for (const [, text] of [...sources, ...kitFiles])
     for (const match of code(text).matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"](@(?:verajs|vera-components|codemirror|lezer)\/[a-z0-9-]+|prosemirror-[a-z-]+)/g))
       /** Its own lazy entry, by the name an app's bundler reads. */
       if (match[1] === own) continue;
@@ -320,7 +328,7 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   const peers = Object.keys(manifest.peerDependencies ?? {});
   const dependencies = Object.keys(manifest.dependencies ?? {});
   for (const peer of peers)
-    if ((FRAMEWORK_PEER.test(peer) || COMPONENT_PEER.test(peer)) && !imported.has(peer)) say('unimported-peer', `peer ${peer} is not imported by src/${peer === '@verajs/renderer' ? ', which takes no html from core' : ''}`);
+    if ((FRAMEWORK_PEER.test(peer) || COMPONENT_PEER.test(peer)) && !imported.has(peer)) say('unimported-peer', `peer ${peer} is not imported by src/ or kit/${peer === '@verajs/renderer' ? ', which takes no html from core' : ''}`);
   for (const dependency of dependencies)
     if (dependency === HOOKS && !imported.has(dependency)) say('unimported-dependency', `dependency ${dependency} is not imported by src/`);
   /**
@@ -418,7 +426,7 @@ const filesOf = (dir) => {
   const files = {};
   if (existsSync(`${ROOT}${dir}/LICENSE`)) files.LICENSE = true;
   if (existsSync(`${ROOT}${dir}/README.md`)) files['README.md'] = read(`${dir}/README.md`);
-  for (const file of globSync('src/**/*.ts', { cwd: `${ROOT}${dir}` })) files[posix(file)] = read(`${dir}/${file}`);
+  for (const file of globSync(['src/**/*.ts', 'kit/*.js'], { cwd: `${ROOT}${dir}` })) files[posix(file)] = read(`${dir}/${file}`);
   return files;
 };
 
@@ -590,7 +598,17 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     return { ...good, manifest: { ...manifest, vera, exports, sideEffects: [...manifest.sideEffects, plainDev, plainMin] }, files: { ...files, 'src/plain.ts': source } };
   };
   assert.deepEqual(problemsOf(withPlain({ registers: ['./form'], installs: ['./plain'] }), registered), [], 'CONTROL: a declared plain form passes');
+  /** Its kit file: the control passes, and each way to get it wrong is red. */
+  const withKit = (manifest = {}, text = "import { css } from '@verajs/styles';") => ({
+    ...good,
+    manifest: { ...good.manifest, filename: 'vera-zz-plant', exports: { ...good.manifest.exports, './kit': './kit/vera-zz-plant.js' }, sideEffects: [dev, min, './kit/vera-zz-plant.js'], files: [...good.manifest.files, 'kit'], peerDependencies: { ...good.manifest.peerDependencies, '@verajs/styles': '^0.2.3' }, ...manifest },
+    files: { ...good.files, 'kit/vera-zz-plant.js': text },
+  });
+  assert.deepEqual(problemsOf(withKit(), registered), [], 'CONTROL: a kit file passes');
   const plants = [
+    ['a kit file npm does not get', withKit({ files: good.manifest.files }), registered],
+    ['a kit file a bundler drops', withKit({ sideEffects: [dev, min] }), registered],
+    ['a kit file that takes nothing from the peer it names', withKit({}, ''), registered],
     ['a plain form, undeclared', withPlain({ registers: ['./form'] }), registered],
     ['a plain form with no adopt', withPlain({ registers: ['./form'], installs: ['./plain'] }, 'export const other = 1;'), registered],
     ['a second registering entry, undeclared', withForm({ vera: undefined, sideEffects: [dev, min] }), registered],

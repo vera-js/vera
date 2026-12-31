@@ -91,3 +91,19 @@ your own (`./element`), import those yourself.
 there is nothing to see: the source is an object of the page's script. Give such a page a plain list of links.
 
 **Not tested:** a screen reader, touch, and Safari on a phone. A row's size and date are read as its description and not as columns.
+
+## As one file you can edit
+
+`@vera-components/file-browser/kit` is `<vera-file-browser>` as one readable file, `kit/vera-file-browser.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/file-browser/behavior`. Import it as it is, or copy it into your project and change it there. It imports the same file of what it uses: `@vera-components/listbox/kit`, `@vera-components/menu/kit`, `@vera-components/tree/kit`.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/file-browser/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/file-browser` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

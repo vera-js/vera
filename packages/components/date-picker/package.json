@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-date-picker-element.js",
       "default": "./dist/vera-date-picker-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-date-picker-behavior.d.ts",
+      "development": "./dist/development/vera-date-picker-behavior.js",
+      "default": "./dist/vera-date-picker-behavior.min.js"
+    },
+    "./kit": "./kit/vera-date-picker.js",
     "./structure": {
       "types": "./dist/development/vera-date-picker-structure.d.ts",
       "development": "./dist/development/vera-date-picker-structure.js",
@@ -58,7 +64,8 @@
     "./dist/vera-date-picker-structure.min.js",
     "./dist/vera-date-picker.css",
     "./dist/development/vera-date-picker-plain.js",
-    "./dist/vera-date-picker-plain.min.js"
+    "./dist/vera-date-picker-plain.min.js",
+    "./kit/vera-date-picker.js"
   ],
   "vera": {
     "registers": [
@@ -66,14 +73,24 @@
     ],
     "installs": [
       "./plain"
+    ],
+    "kit": [
+      "@vera-components/calendar"
     ]
   },
   "peerDependencies": {
     "@verajs/core": "^0.5.3",
-    "@vera-components/calendar": "^0.2.3"
+    "@vera-components/calendar": "^0.2.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

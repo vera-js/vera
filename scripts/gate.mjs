@@ -71,6 +71,8 @@ const steps = [
    * surface suite (tests/select-surface.test.mjs).
    */
   ['component manifests', 'node', ['scripts/generate-cem.mjs', '--check']],
+  /** Each component as one readable file, made from its sheet and its options; it names the package's version. */
+  ['kit files', 'node', ['scripts/component-kit.mjs', '--check']],
   ['search words', 'node', ['scripts/sync-search-words.mjs', '--check']],
   ['node (development)', 'npm', ['test']],
   ['node (production)', 'npm', ['run', 'test:prod']],

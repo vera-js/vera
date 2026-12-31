@@ -60,3 +60,19 @@ document.body.innerHTML = `
     <input name="title" aria-label="Title" value="Quarterly report" required>
   </vera-inline-edit>`;
 ```
+
+## As one file you can edit
+
+`@vera-components/inline-edit/kit` is `<vera-inline-edit>` as one readable file, `kit/vera-inline-edit.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/inline-edit/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/inline-edit/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/inline-edit` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

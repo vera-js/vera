@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-progress-element.js",
       "default": "./dist/vera-progress-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-progress-behavior.d.ts",
+      "development": "./dist/development/vera-progress-behavior.js",
+      "default": "./dist/vera-progress-behavior.min.js"
+    },
+    "./kit": "./kit/vera-progress.js",
     "./plain": {
       "types": "./dist/development/vera-progress-plain.d.ts",
       "development": "./dist/development/vera-progress-plain.js",
@@ -58,7 +64,8 @@
     "./dist/vera-progress-plain.min.js",
     "./dist/development/vera-progress-structure.js",
     "./dist/vera-progress-structure.min.js",
-    "./dist/vera-progress.css"
+    "./dist/vera-progress.css",
+    "./kit/vera-progress.js"
   ],
   "vera": {
     "registers": [
@@ -72,10 +79,17 @@
     "@verajs/hooks": "^0.2.4"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

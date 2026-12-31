@@ -312,3 +312,20 @@ submitted before `<vera-input>` is defined, and with no script at all. A default
 before the script only when a server rendered it.
 
 **On a page that wires light-DOM slots** (`@verajs/renderer/slots`, for another component), `<vera-input>` keeps its children where you wrote them: they are its own, not content for a `<slot>`.
+
+## As one file you can edit
+
+`@vera-components/input/kit` is `<vera-input>` as one readable file, `kit/vera-input.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/input/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { styles } from '@verajs/styles';
+import '@vera-components/input/kit';
+
+wire([renderer, styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/input` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

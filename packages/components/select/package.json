@@ -30,6 +30,12 @@
       "development": "./dist/development/vera-select-elements.js",
       "default": "./dist/vera-select-elements.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-select-elements.d.ts",
+      "development": "./dist/development/vera-select-elements.js",
+      "default": "./dist/vera-select-elements.min.js"
+    },
+    "./kit": "./kit/vera-select.js",
     "./fonts": {
       "types": "./dist/development/vera-select-fonts.d.ts",
       "development": "./dist/development/vera-select-fonts.js",
@@ -43,13 +49,20 @@
   },
   "peerDependencies": {
     "@verajs/core": "^0.5.3",
-    "@verajs/renderer": "^0.3.6"
+    "@verajs/renderer": "^0.3.6",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@verajs/hooks": "^0.2.5"
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],
@@ -150,6 +163,7 @@
   "sideEffects": [
     "./src/index.ts",
     "./dist/vera-select.min.js",
-    "./dist/development/vera-select.js"
+    "./dist/development/vera-select.js",
+    "./kit/vera-select.js"
   ]
 }

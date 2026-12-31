@@ -135,3 +135,19 @@ document.body.innerHTML = `
     </vera-listbox>
   </form>`;
 ```
+
+## As one file you can edit
+
+`@vera-components/listbox/kit` is `<vera-listbox>` as one readable file, `kit/vera-listbox.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/listbox/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/listbox/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/listbox` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

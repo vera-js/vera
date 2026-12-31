@@ -38,6 +38,12 @@
       "development": "./dist/development/vera-menubar-element.js",
       "default": "./dist/vera-menubar-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-menubar-behavior.d.ts",
+      "development": "./dist/development/vera-menubar-behavior.js",
+      "default": "./dist/vera-menubar-behavior.min.js"
+    },
+    "./kit": "./kit/vera-menubar.js",
     "./structure": {
       "types": "./dist/development/vera-menubar-structure.d.ts",
       "development": "./dist/development/vera-menubar-structure.js",
@@ -57,7 +63,8 @@
     "./dist/vera-menubar-structure.min.js",
     "./dist/vera-menubar.css",
     "./dist/development/vera-menubar-plain.js",
-    "./dist/vera-menubar-plain.min.js"
+    "./dist/vera-menubar-plain.min.js",
+    "./kit/vera-menubar.js"
   ],
   "vera": {
     "registers": [
@@ -71,10 +78,17 @@
     "@verajs/hooks": "^0.2.4"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

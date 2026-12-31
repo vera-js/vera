@@ -41,6 +41,12 @@
       "development": "./dist/development/vera-combobox-element.js",
       "default": "./dist/vera-combobox-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-combobox-behavior.d.ts",
+      "development": "./dist/development/vera-combobox-behavior.js",
+      "default": "./dist/vera-combobox-behavior.min.js"
+    },
+    "./kit": "./kit/vera-combobox.js",
     "./structure": {
       "types": "./dist/development/vera-combobox-structure.d.ts",
       "development": "./dist/development/vera-combobox-structure.js",
@@ -60,7 +66,8 @@
     "./dist/vera-combobox-structure.min.js",
     "./dist/vera-combobox.css",
     "./dist/development/vera-combobox-plain.js",
-    "./dist/vera-combobox-plain.min.js"
+    "./dist/vera-combobox-plain.min.js",
+    "./kit/vera-combobox.js"
   ],
   "vera": {
     "registers": [
@@ -74,10 +81,17 @@
     "@verajs/hooks": "^0.2.4"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

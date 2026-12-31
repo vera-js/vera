@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-switch-element.js",
       "default": "./dist/vera-switch-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-switch-behavior.d.ts",
+      "development": "./dist/development/vera-switch-behavior.js",
+      "default": "./dist/vera-switch-behavior.min.js"
+    },
+    "./kit": "./kit/vera-switch.js",
     "./look": {
       "types": "./dist/development/vera-switch-look.d.ts",
       "development": "./dist/development/vera-switch-look.js",
@@ -63,7 +69,8 @@
     "./dist/vera-switch-plain.min.js",
     "./dist/development/vera-switch-structure.js",
     "./dist/vera-switch-structure.min.js",
-    "./dist/vera-switch.css"
+    "./dist/vera-switch.css",
+    "./kit/vera-switch.js"
   ],
   "vera": {
     "registers": [
@@ -74,10 +81,17 @@
     ]
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

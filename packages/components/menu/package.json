@@ -43,6 +43,12 @@
       "development": "./dist/development/vera-menu-element.js",
       "default": "./dist/vera-menu-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-menu-behavior.d.ts",
+      "development": "./dist/development/vera-menu-behavior.js",
+      "default": "./dist/vera-menu-behavior.min.js"
+    },
+    "./kit": "./kit/vera-menu.js",
     "./structure": {
       "types": "./dist/development/vera-menu-structure.d.ts",
       "development": "./dist/development/vera-menu-structure.js",
@@ -62,10 +68,17 @@
     "./dist/vera-menu-structure.min.js",
     "./dist/vera-menu.css",
     "./dist/development/vera-menu-plain.js",
-    "./dist/vera-menu-plain.min.js"
+    "./dist/vera-menu-plain.min.js",
+    "./kit/vera-menu.js"
   ],
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "vera": {
     "registers": [
@@ -80,6 +93,7 @@
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

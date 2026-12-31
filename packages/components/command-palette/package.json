@@ -41,6 +41,12 @@
       "development": "./dist/development/vera-command-palette-element.js",
       "default": "./dist/vera-command-palette-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-command-palette-behavior.d.ts",
+      "development": "./dist/development/vera-command-palette-behavior.js",
+      "default": "./dist/vera-command-palette-behavior.min.js"
+    },
+    "./kit": "./kit/vera-command-palette.js",
     "./structure": {
       "types": "./dist/development/vera-command-palette-structure.d.ts",
       "development": "./dist/development/vera-command-palette-structure.js",
@@ -53,7 +59,8 @@
     "./dist/vera-command-palette.min.js",
     "./dist/development/vera-command-palette-structure.js",
     "./dist/vera-command-palette-structure.min.js",
-    "./dist/vera-command-palette.css"
+    "./dist/vera-command-palette.css",
+    "./kit/vera-command-palette.js"
   ],
   "vera": {
     "registers": [
@@ -64,10 +71,17 @@
     "@verajs/hooks": "^0.2.3"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

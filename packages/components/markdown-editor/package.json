@@ -38,6 +38,12 @@
       "development": "./dist/development/vera-markdown-editor-element.js",
       "default": "./dist/vera-markdown-editor-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-markdown-editor-behavior.d.ts",
+      "development": "./dist/development/vera-markdown-editor-behavior.js",
+      "default": "./dist/vera-markdown-editor-behavior.min.js"
+    },
+    "./kit": "./kit/vera-markdown-editor.js",
     "./live": {
       "types": "./dist/development/vera-markdown-editor-live.d.ts",
       "development": "./dist/development/vera-markdown-editor-live.js",
@@ -128,7 +134,8 @@
     "./dist/development/vera-markdown-editor.js",
     "./dist/vera-markdown-editor.min.js",
     "./dist/development/vera-markdown-editor-plain.js",
-    "./dist/vera-markdown-editor-plain.min.js"
+    "./dist/vera-markdown-editor-plain.min.js",
+    "./kit/vera-markdown-editor.js"
   ],
   "vera": {
     "installs": [
@@ -143,15 +150,20 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.5",
     "@lezer/common": "^1.5.7",
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
   },
   "peerDependenciesMeta": {
     "@codemirror/search": {
+      "optional": true
+    },
+    "@verajs/styles": {
       "optional": true
     }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

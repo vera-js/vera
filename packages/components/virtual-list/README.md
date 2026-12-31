@@ -113,3 +113,19 @@ files.addEventListener('virtualrange', ({ detail: { start, end, keep } }) => {
   files.firstElementChild.innerHTML = indexes.map((i) => `<li data-index="${i}">File ${i + 1}</li>`).join('');
 });
 ```
+
+## As one file you can edit
+
+`@vera-components/virtual-list/kit` is `<vera-virtual-list>` as one readable file, `kit/vera-virtual-list.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/virtual-list/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/virtual-list/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/virtual-list` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

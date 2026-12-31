@@ -158,3 +158,19 @@ if (fortnight.range(20425, { first: 1 })[0] !== 20423) throw new Error('not a Mo
 ```
 
 A day is its number from 1970-01-01 (`parseDay`, `isoOf`). `serve` is given the days of the range in order, writes classes and properties of its own, and moves no node; keys, drags, what is said and the events are the element's. Style it by `[data-vera-view="fortnight"]`.
+
+## As one file you can edit
+
+`@vera-components/scheduler/kit` is `<vera-scheduler>` as one readable file, `kit/vera-scheduler.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/scheduler/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/scheduler/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/scheduler` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

@@ -40,6 +40,12 @@
       "development": "./dist/development/vera-field-element.js",
       "default": "./dist/vera-field-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-field-behavior.d.ts",
+      "development": "./dist/development/vera-field-behavior.js",
+      "default": "./dist/vera-field-behavior.min.js"
+    },
+    "./kit": "./kit/vera-field.js",
     "./structure": {
       "types": "./dist/development/vera-field-structure.d.ts",
       "development": "./dist/development/vera-field-structure.js",
@@ -52,7 +58,8 @@
     "./dist/vera-field.min.js",
     "./dist/development/vera-field-structure.js",
     "./dist/vera-field-structure.min.js",
-    "./dist/vera-field.css"
+    "./dist/vera-field.css",
+    "./kit/vera-field.js"
   ],
   "vera": {
     "registers": [
@@ -63,10 +70,17 @@
     "@verajs/hooks": "^0.2.2"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

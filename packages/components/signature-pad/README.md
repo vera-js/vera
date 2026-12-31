@@ -54,3 +54,19 @@ With no script it is the field alone, and the buttons stay hidden.
   give one. On the server the value is all you need: it is SVG path data.
 - **Not in this version:** the raw points. Not tried by hand yet: an iPad with
   Scribble, a pen, a phone.
+
+## As one file you can edit
+
+`@vera-components/signature-pad/kit` is `<vera-signature-pad>` as one readable file, `kit/vera-signature-pad.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/signature-pad/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/signature-pad/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/signature-pad` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

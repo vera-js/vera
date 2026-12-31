@@ -40,6 +40,12 @@
       "development": "./dist/development/vera-rich-text-editor-element.js",
       "default": "./dist/vera-rich-text-editor-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-rich-text-editor-behavior.d.ts",
+      "development": "./dist/development/vera-rich-text-editor-behavior.js",
+      "default": "./dist/vera-rich-text-editor-behavior.min.js"
+    },
+    "./kit": "./kit/vera-rich-text-editor.js",
     "./live": {
       "types": "./dist/development/vera-rich-text-editor-live.d.ts",
       "development": "./dist/development/vera-rich-text-editor-live.js",
@@ -75,7 +81,8 @@
     "./dist/development/vera-rich-text-editor.js",
     "./dist/vera-rich-text-editor.min.js",
     "./dist/development/vera-rich-text-editor-plain.js",
-    "./dist/vera-rich-text-editor-plain.min.js"
+    "./dist/vera-rich-text-editor-plain.min.js",
+    "./kit/vera-rich-text-editor.js"
   ],
   "vera": {
     "installs": [
@@ -92,15 +99,20 @@
     "prosemirror-schema-list": "^1.6.1",
     "prosemirror-state": "^1.4.4",
     "prosemirror-transform": "^1.12.8",
-    "prosemirror-view": "^1.44.3"
+    "prosemirror-view": "^1.44.3",
+    "@verajs/styles": "^0.2.3"
   },
   "peerDependenciesMeta": {
     "prosemirror-inputrules": {
+      "optional": true
+    },
+    "@verajs/styles": {
       "optional": true
     }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

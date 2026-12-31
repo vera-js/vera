@@ -40,6 +40,12 @@
       "development": "./dist/development/vera-tour-element.js",
       "default": "./dist/vera-tour-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-tour-behavior.d.ts",
+      "development": "./dist/development/vera-tour-behavior.js",
+      "default": "./dist/vera-tour-behavior.min.js"
+    },
+    "./kit": "./kit/vera-tour.js",
     "./structure": {
       "types": "./dist/development/vera-tour-structure.d.ts",
       "development": "./dist/development/vera-tour-structure.js",
@@ -52,7 +58,8 @@
     "./dist/vera-tour.min.js",
     "./dist/development/vera-tour-structure.js",
     "./dist/vera-tour-structure.min.js",
-    "./dist/vera-tour.css"
+    "./dist/vera-tour.css",
+    "./kit/vera-tour.js"
   ],
   "vera": {
     "registers": [
@@ -63,10 +70,17 @@
     "@verajs/hooks": "^0.2.4"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

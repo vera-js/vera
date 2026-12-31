@@ -112,3 +112,20 @@ join(platformOf(navigator)); // the reader's
 ```
 
 Each key is `{ text, word }`: `word` is what to say for a symbol, and `null` when `text` is already a word.
+
+## As one file you can edit
+
+`@vera-components/kbd/kit` is `<vera-kbd>` as one readable file, `kit/vera-kbd.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/kbd/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { styles } from '@verajs/styles';
+import '@vera-components/kbd/kit';
+
+wire([renderer, styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/kbd` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

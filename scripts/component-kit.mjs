@@ -1,0 +1,127 @@
+/**
+ * **A component as one file a person edits** (`@vera-components/<name>/kit`): its tag, its look as readable `static styles`, and what it does from the
+ * package's `./behavior`, which is the tag's own code. Written from the sheet the tag adopts, so the two have one source.
+ *
+ *   node scripts/component-kit.mjs            → kit/vera-<name>.js of every package that has the entry
+ *   node scripts/component-kit.mjs --check    → fails, naming each file that is not what its source gives
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
+import { buildSync } from 'esbuild';
+import { ROOT, packageDirs } from './packages.mjs';
+import { parse, write } from './component-kit-css.mjs';
+
+const manifestOf = (dir) => JSON.parse(readFileSync(join(ROOT, dir, 'package.json'), 'utf8'));
+
+/** The packages with a `./kit` entry. */
+export const kits = () => packageDirs().filter((dir) => dir.startsWith('packages/components/') && manifestOf(dir).exports?.['./kit']);
+
+const CALL = /adoptOwnSheet\(host, SHEET, (\w+)(?:, (\w+))?\)/;
+
+/** The text a module of `dir` exports under `name`, as `element.ts` imports it. */
+const textOf = async (dir, source, name) => {
+  const from = [...source.matchAll(/import \{([^}]*)\} from '(\.[^']*)'/g)].find(([, names]) => names.split(',').some((each) => each.trim() === name));
+  if (!from) throw new Error(`${dir}: ${name} is not imported by element.ts`);
+  const { outputFiles } = buildSync({
+    absWorkingDir: ROOT, stdin: { contents: `export { ${name} } from './${posix.join(dir, 'src', from[2]).replace(/\.js$/, '.ts')}';`, resolveDir: ROOT },
+    bundle: true, write: false, format: 'esm', define: { __DEV__: 'false' }, external: ['@verajs/core'], logLevel: 'silent',
+  });
+  const text = (await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text.replace(/^import\b[^;]*;/gm, '')).toString('base64')}`))[name];
+  if (typeof text !== 'string') throw new Error(`${dir}: ${name} is no text`);
+  return text;
+};
+
+/** Where `data-vera-<name>` stands on a node in the tag and not on the tag, or on both (`BOTH`): there the mark is written as it is. Read from their demos in a browser. */
+const INSIDE = new Set(['avatar', 'button', 'checkbox', 'command-palette', 'data-grid', 'inline-edit', 'input', 'kbd', 'menu', 'notification-center', 'otp-input', 'progress', 'range', 'spinner', 'switch']);
+const BOTH = new Map([['vera-menu', 'data-vera-menu'], ['vera-alert', 'data-vera-alert-word?']]);
+/** What else a component writes on its tag to say which look it has. */
+const MORE = new Map([['vera-range', ['data-vera-range-pair?']], ['vera-input', ['data-vera-input-stepper?']], ['vera-toolbar', ['data-vera-toolbar-row?']]]);
+/** The marks that stand on the tag itself, each written as `:host`. */
+const marksOf = (tag) => [`data-${tag}-host`, ...(INSIDE.has(tag.replace(/^vera-/, '')) ? [] : [`data-${tag}`]), ...(MORE.get(tag) ?? [])];
+
+/** Text with a look of the page's own, and three editors whose parts bring theirs: the file has an empty rule to begin with. */
+const SHEETLESS = new Set(['vera-code-editor', 'vera-markdown-editor', 'vera-rich-text-editor', 'vera-icon', 'vera-format-number', 'vera-local-time', 'vera-relative-time']);
+
+/** `<vera-select>` is a class of its own, which draws in a shadow root or, with `light`, in the page: its sheet serves both, so it is written as it stands. */
+const selectOf = async (dir) => {
+  const { name, version, description } = manifestOf(dir);
+  const text = await textOf(dir, "import { SELECT_STYLES } from './select/styles.js'", 'SELECT_STYLES');
+  if (/[\\`]|\$\{/.test(text)) throw new Error(`${dir}: its sheet holds what a css text can't carry`);
+  return `/**
+ * ${name} ${version}
+ *
+ * <vera-select>: ${description.split(/(?<=[.:])\s/)[0].replace(/[:.]$/, '')}.
+ * How it looks is \`static styles\`, here. What it does is ${name}/behavior.
+ */
+import { css } from '@verajs/styles';
+import { VeraSelect as Behavior } from '${name}/behavior';
+
+export class VeraSelect extends Behavior {
+  static styles = css\`
+${text.replace(/^\n|\s+$/g, '').replace(/^(?=.)/gm, '  ')}
+  \`;
+}
+
+if (!customElements.get('vera-select')) customElements.define('vera-select', VeraSelect);
+`;
+};
+
+/** The kit file of the package at `dir`. */
+export const kitOf = async (dir) => {
+  const { name, version, description } = manifestOf(dir);
+  if (name === '@vera-components/select') return selectOf(dir);
+  const source = readFileSync(join(ROOT, dir, 'src/element.ts'), 'utf8');
+  const tag = /tag: '([^']+)'/.exec(source)?.[1];
+  const call = CALL.exec(source);
+  if (!tag || (!call && !SHEETLESS.has(tag))) throw new Error(`${dir}: no ${tag ? 'host sheet' : 'tag'} in element.ts`);
+  const sheet = !call ? ':host{}' : (await textOf(dir, source, call[1])) + (call[2] ? await textOf(dir, source, call[2]) : '');
+  /** A sign written by its number is written as itself, so the file has no backslash and reads the same whatever `css` does with one. */
+  const css = write(parse(sheet), marksOf(tag), BOTH.get(tag), '    ').replace(/\\([\da-f]{1,6}) ?/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)));
+  /** `css` reads what stands between the backticks as JavaScript does. */
+  if (/[\\`]|\$\{/.test(css)) throw new Error(`${dir}: its sheet holds a backslash, a backtick or \${, which a css\`\` text can't carry`);
+  const [options, setup] = [/export const (\w*options)\b/i, /export const (\w*setup)\b/i].map((name) => name.exec(source)?.[1]);
+  if (!options || !setup) throw new Error(`${dir}: element.ts exports no options or no setup`);
+  const Class = tag.replace(/(?:^|-)([a-z])/g, (_, letter) => letter.toUpperCase());
+  const nests = manifestOf(dir).vera?.kit ?? [];
+  return `/**
+ * ${name} ${version}
+ *
+ * <${tag}>: ${description.split(/(?<=[.:])\s/)[0].replace(/[:.]$/, '')}.
+ * How it looks is \`static styles\`, here. What it does is ${name}/behavior.
+ */
+import { define } from '@verajs/core';
+import { css } from '@verajs/styles';
+${nests.map((each) => `import '${each}/kit';\n`).join('')}import { ${options}, ${setup} } from '${name}/behavior';
+
+export class ${Class} extends define({ ...${options}, register: false }, ${setup}) {
+  static styles = css\`
+${css}
+  \`;
+}
+
+if (!customElements.get('${tag}')) customElements.define('${tag}', ${Class});
+`;
+};
+
+if (process.argv[1] && import.meta.filename === process.argv[1]) {
+  const check = process.argv.includes('--check');
+  const stale = [];
+  const dirs = kits();
+  if (dirs.length === 0) throw new Error('no package has a ./kit entry');
+  for (const dir of dirs) {
+    const file = join(ROOT, dir, manifestOf(dir).exports['./kit']);
+    const text = await kitOf(dir);
+    if (existsSync(file) && readFileSync(file, 'utf8') === text) continue;
+    if (check) stale.push(dir);
+    else {
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, text);
+      console.log(`wrote ${manifestOf(dir).name}/kit`);
+    }
+  }
+  if (stale.length > 0) {
+    console.error(`stale, run node scripts/component-kit.mjs: ${stale.join(', ')}`);
+    process.exit(1);
+  }
+  console.log(`${dirs.length} kit files${check ? ' are what their sources give' : ''}`);
+}

@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-local-time-element.js",
       "default": "./dist/vera-local-time-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-local-time-behavior.d.ts",
+      "development": "./dist/development/vera-local-time-behavior.js",
+      "default": "./dist/vera-local-time-behavior.min.js"
+    },
+    "./kit": "./kit/vera-local-time.js",
     "./plain": {
       "types": "./dist/development/vera-local-time-plain.d.ts",
       "development": "./dist/development/vera-local-time-plain.js",
@@ -49,7 +55,8 @@
     "./dist/development/vera-local-time.js",
     "./dist/vera-local-time.min.js",
     "./dist/development/vera-local-time-plain.js",
-    "./dist/vera-local-time-plain.min.js"
+    "./dist/vera-local-time-plain.min.js",
+    "./kit/vera-local-time.js"
   ],
   "vera": {
     "installs": [
@@ -57,10 +64,17 @@
     ]
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

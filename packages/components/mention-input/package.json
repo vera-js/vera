@@ -40,6 +40,12 @@
       "development": "./dist/development/vera-mention-input-element.js",
       "default": "./dist/vera-mention-input-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-mention-input-behavior.d.ts",
+      "development": "./dist/development/vera-mention-input-behavior.js",
+      "default": "./dist/vera-mention-input-behavior.min.js"
+    },
+    "./kit": "./kit/vera-mention-input.js",
     "./plain": {
       "types": "./dist/development/vera-mention-input-plain.d.ts",
       "development": "./dist/development/vera-mention-input-plain.js",
@@ -52,7 +58,8 @@
     "./dist/vera-mention-input.min.js",
     "./dist/development/vera-mention-input-plain.js",
     "./dist/vera-mention-input-plain.min.js",
-    "./dist/vera-mention-input.css"
+    "./dist/vera-mention-input.css",
+    "./kit/vera-mention-input.js"
   ],
   "vera": {
     "installs": [
@@ -63,10 +70,17 @@
     "@verajs/hooks": "^0.2.4"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

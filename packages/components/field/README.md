@@ -54,3 +54,19 @@ the shared tokens `--vera-fg`, `--vera-fg-muted` and `--vera-danger`, every rule
 field's own mark, never its tag, and `data-vera-look="none"` on the field drops all of it. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
 
 **With no look of ours.** `import '@vera-components/field/structure'` in place of `@vera-components/field` registers the same element with the wiring, the messages and the count, and none of the look. The parts stand as your markup has them. Give it your own CSS, directives and motion, or link ours: `@vera-components/field/field.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** a message that is seen as one (`[data-vera-part="error"]`), and a control's edge while it is refused: `[aria-invalid="true"]`. A `display` of your own on a part shows a message that does not apply: add `:not([hidden])`.
+
+## As one file you can edit
+
+`@vera-components/field/kit` is `<vera-field>` as one readable file, `kit/vera-field.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/field/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/field/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/field` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

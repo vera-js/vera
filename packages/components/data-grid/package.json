@@ -40,6 +40,12 @@
       "development": "./dist/development/vera-data-grid-element.js",
       "default": "./dist/vera-data-grid-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-data-grid-behavior.d.ts",
+      "development": "./dist/development/vera-data-grid-behavior.js",
+      "default": "./dist/vera-data-grid-behavior.min.js"
+    },
+    "./kit": "./kit/vera-data-grid.js",
     "./filter": {
       "types": "./dist/development/vera-data-grid-filter.d.ts",
       "development": "./dist/development/vera-data-grid-filter.js",
@@ -66,7 +72,8 @@
     "./dist/vera-data-grid-plain.min.js",
     "./dist/development/vera-data-grid-plain-filter.js",
     "./dist/vera-data-grid-plain-filter.min.js",
-    "./dist/vera-data-grid.css"
+    "./dist/vera-data-grid.css",
+    "./kit/vera-data-grid.js"
   ],
   "vera": {
     "registers": [
@@ -81,10 +88,17 @@
     "@verajs/hooks": "^0.2.5"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

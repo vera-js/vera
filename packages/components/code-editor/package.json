@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-code-editor-element.js",
       "default": "./dist/vera-code-editor-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-code-editor-behavior.d.ts",
+      "development": "./dist/development/vera-code-editor-behavior.js",
+      "default": "./dist/vera-code-editor-behavior.min.js"
+    },
+    "./kit": "./kit/vera-code-editor.js",
     "./live": {
       "types": "./dist/development/vera-code-editor-live.d.ts",
       "development": "./dist/development/vera-code-editor-live.js",
@@ -74,7 +80,8 @@
     "./dist/development/vera-code-editor.js",
     "./dist/vera-code-editor.min.js",
     "./dist/development/vera-code-editor-plain.js",
-    "./dist/vera-code-editor-plain.min.js"
+    "./dist/vera-code-editor-plain.min.js",
+    "./kit/vera-code-editor.js"
   ],
   "vera": {
     "installs": [
@@ -89,15 +96,20 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.5",
     "@lezer/highlight": "^1.2.5",
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
   },
   "peerDependenciesMeta": {
     "@codemirror/search": {
+      "optional": true
+    },
+    "@verajs/styles": {
       "optional": true
     }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

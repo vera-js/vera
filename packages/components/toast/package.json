@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-toast-element.js",
       "default": "./dist/vera-toast-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-toast-behavior.d.ts",
+      "development": "./dist/development/vera-toast-behavior.js",
+      "default": "./dist/vera-toast-behavior.min.js"
+    },
+    "./kit": "./kit/vera-toast.js",
     "./structure": {
       "types": "./dist/development/vera-toast-structure.d.ts",
       "development": "./dist/development/vera-toast-structure.js",
@@ -51,7 +57,8 @@
     "./dist/vera-toast.min.js",
     "./dist/development/vera-toast-structure.js",
     "./dist/vera-toast-structure.min.js",
-    "./dist/vera-toast.css"
+    "./dist/vera-toast.css",
+    "./kit/vera-toast.js"
   ],
   "vera": {
     "registers": [
@@ -62,10 +69,17 @@
     "@verajs/hooks": "^0.2.6"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

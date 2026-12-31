@@ -37,21 +37,42 @@
       "types": "./dist/development/vera-file-browser-element.d.ts",
       "development": "./dist/development/vera-file-browser-element.js",
       "default": "./dist/vera-file-browser-element.min.js"
-    }
+    },
+    "./behavior": {
+      "types": "./dist/development/vera-file-browser-behavior.d.ts",
+      "development": "./dist/development/vera-file-browser-behavior.js",
+      "default": "./dist/vera-file-browser-behavior.min.js"
+    },
+    "./kit": "./kit/vera-file-browser.js"
   },
   "sideEffects": [
     "./dist/development/vera-file-browser.js",
-    "./dist/vera-file-browser.min.js"
+    "./dist/vera-file-browser.min.js",
+    "./kit/vera-file-browser.js"
   ],
+  "vera": {
+    "kit": [
+      "@vera-components/listbox",
+      "@vera-components/menu",
+      "@vera-components/tree"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3",
     "@vera-components/breadcrumb": "^0.2.0",
     "@vera-components/listbox": "^0.2.0",
     "@vera-components/menu": "^0.2.0",
-    "@vera-components/tree": "^0.2.0"
+    "@vera-components/tree": "^0.2.0",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

@@ -65,3 +65,19 @@ document.body.innerHTML = `
 - **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. The only look is the focus ring of a row. `data-vera-look="none"` drops it.
 - **With no look of ours.** `import '@vera-components/repeater/structure'` in place of `@vera-components/repeater` registers the same element with the rows, their names and numbers, the words and the events, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/repeater/repeater.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** nothing it needs: our look is the focus ring of a row alone, and without it the browser draws its own.
 - **Not in this version:** one button that folds every row. Not tried by hand yet: a screen reader on add, remove and the new number.
+
+## As one file you can edit
+
+`@vera-components/repeater/kit` is `<vera-repeater>` as one readable file, `kit/vera-repeater.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/repeater/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/repeater/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/repeater` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

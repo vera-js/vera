@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-lightbox-element.js",
       "default": "./dist/vera-lightbox-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-lightbox-behavior.d.ts",
+      "development": "./dist/development/vera-lightbox-behavior.js",
+      "default": "./dist/vera-lightbox-behavior.min.js"
+    },
+    "./kit": "./kit/vera-lightbox.js",
     "./structure": {
       "types": "./dist/development/vera-lightbox-structure.d.ts",
       "development": "./dist/development/vera-lightbox-structure.js",
@@ -51,7 +57,8 @@
     "./dist/vera-lightbox.min.js",
     "./dist/development/vera-lightbox-structure.js",
     "./dist/vera-lightbox-structure.min.js",
-    "./dist/vera-lightbox.css"
+    "./dist/vera-lightbox.css",
+    "./kit/vera-lightbox.js"
   ],
   "vera": {
     "registers": [
@@ -62,10 +69,17 @@
     "@verajs/hooks": "^0.2.4"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

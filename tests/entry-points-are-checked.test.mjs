@@ -19,7 +19,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { ENTRY, NO_PRODUCTION_BUILD } from './dist.mjs';
 import { packageDirs } from '../scripts/packages.mjs';
 import { fsPath } from '../scripts/fs-path.mjs';
-import { COMPONENT_MODULES, COMPONENT_SHEETS, LOADED_BY_ITS_COMPONENT } from './component-exports.mjs';
+import { COMPONENT_KITS, COMPONENT_MODULES, COMPONENT_SHEETS, LOADED_BY_ITS_COMPONENT } from './component-exports.mjs';
 
 const root = fsPath(new URL('..', import.meta.url));
 
@@ -78,7 +78,7 @@ test('every declared entry is named in a scope these scans read', () => {
 
 test('every published entry point is covered by the documentation checks', () => {
   const covered = new Set(specifiersIn('docs-public-exports.test.mjs'));
-  const missing = declared.filter((specifier) => !covered.has(specifier) && !NOT_A_MODULE_SURFACE[specifier]);
+  const missing = declared.filter((specifier) => !covered.has(specifier) && !NOT_A_MODULE_SURFACE[specifier] && !COMPONENT_KITS.includes(specifier));
   assert.deepEqual(
     missing,
     [],
@@ -94,7 +94,7 @@ test('every published entry point is covered by the import check', () => {
     ...specifiersIn('docs-imports.test.mjs'),
     ...[...text.matchAll(new RegExp(`'(${NAME})'`, 'g'))].map(([, specifier]) => specifier),
   ]);
-  const missing = declared.filter((specifier) => !covered.has(specifier) && !NOT_A_MODULE_SURFACE[specifier]);
+  const missing = declared.filter((specifier) => !covered.has(specifier) && !NOT_A_MODULE_SURFACE[specifier] && !COMPONENT_KITS.includes(specifier));
   assert.deepEqual(missing, [], `not reachable by tests/docs-imports.test.mjs:\n  ${missing.join('\n  ')}`);
 });
 

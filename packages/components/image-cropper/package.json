@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-image-cropper-element.js",
       "default": "./dist/vera-image-cropper-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-image-cropper-behavior.d.ts",
+      "development": "./dist/development/vera-image-cropper-behavior.js",
+      "default": "./dist/vera-image-cropper-behavior.min.js"
+    },
+    "./kit": "./kit/vera-image-cropper.js",
     "./export": {
       "types": "./dist/development/vera-image-cropper-export.d.ts",
       "development": "./dist/development/vera-image-cropper-export.js",
@@ -56,7 +62,8 @@
     "./dist/vera-image-cropper.min.js",
     "./dist/development/vera-image-cropper-structure.js",
     "./dist/vera-image-cropper-structure.min.js",
-    "./dist/vera-image-cropper.css"
+    "./dist/vera-image-cropper.css",
+    "./kit/vera-image-cropper.js"
   ],
   "vera": {
     "registers": [
@@ -64,10 +71,17 @@
     ]
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

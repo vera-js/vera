@@ -55,3 +55,20 @@ outline, its middle in `--vera-surface`. In a document a rule of yours in no lay
 all. A server renders the stars' markup; the look arrives with the script.
 
 **With no look of ours.** `import '@vera-components/rating/structure'` in place of `@vera-components/rating` registers the same element with the value held to its range and the stars' own elements, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/rating/rating.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the stars: with no rule of yours only your words show. They are empty `<i>` elements in `[data-vera-part="stars"]`, each with `data-fill` from 0 to 10, its tenths. Tell a full one from an empty one by shape too, not by color alone, and under forced colors by system colors, since a background is not drawn there.
+
+## As one file you can edit
+
+`@vera-components/rating/kit` is `<vera-rating>` as one readable file, `kit/vera-rating.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/rating/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { styles } from '@verajs/styles';
+import '@vera-components/rating/kit';
+
+wire([renderer, styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/rating` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

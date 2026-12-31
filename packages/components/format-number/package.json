@@ -40,6 +40,12 @@
       "development": "./dist/development/vera-format-number-element.js",
       "default": "./dist/vera-format-number-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-format-number-behavior.d.ts",
+      "development": "./dist/development/vera-format-number-behavior.js",
+      "default": "./dist/vera-format-number-behavior.min.js"
+    },
+    "./kit": "./kit/vera-format-number.js",
     "./plain": {
       "types": "./dist/development/vera-format-number-plain.d.ts",
       "development": "./dist/development/vera-format-number-plain.js",
@@ -50,7 +56,8 @@
     "./dist/development/vera-format-number.js",
     "./dist/vera-format-number.min.js",
     "./dist/development/vera-format-number-plain.js",
-    "./dist/vera-format-number-plain.min.js"
+    "./dist/vera-format-number-plain.min.js",
+    "./kit/vera-format-number.js"
   ],
   "vera": {
     "installs": [
@@ -58,10 +65,17 @@
     ]
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

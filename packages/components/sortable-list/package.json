@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-sortable-list-element.js",
       "default": "./dist/vera-sortable-list-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-sortable-list-behavior.d.ts",
+      "development": "./dist/development/vera-sortable-list-behavior.js",
+      "default": "./dist/vera-sortable-list-behavior.min.js"
+    },
+    "./kit": "./kit/vera-sortable-list.js",
     "./structure": {
       "types": "./dist/development/vera-sortable-list-structure.d.ts",
       "development": "./dist/development/vera-sortable-list-structure.js",
@@ -58,7 +64,8 @@
     "./dist/vera-sortable-list-structure.min.js",
     "./dist/vera-sortable-list.css",
     "./dist/development/vera-sortable-list-plain.js",
-    "./dist/vera-sortable-list-plain.min.js"
+    "./dist/vera-sortable-list-plain.min.js",
+    "./kit/vera-sortable-list.js"
   ],
   "vera": {
     "registers": [
@@ -72,10 +79,17 @@
     "@verajs/hooks": "^0.2.6"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

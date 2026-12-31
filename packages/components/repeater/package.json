@@ -40,6 +40,12 @@
       "development": "./dist/development/vera-repeater-element.js",
       "default": "./dist/vera-repeater-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-repeater-behavior.d.ts",
+      "development": "./dist/development/vera-repeater-behavior.js",
+      "default": "./dist/vera-repeater-behavior.min.js"
+    },
+    "./kit": "./kit/vera-repeater.js",
     "./structure": {
       "types": "./dist/development/vera-repeater-structure.d.ts",
       "development": "./dist/development/vera-repeater-structure.js",
@@ -52,7 +58,8 @@
     "./dist/vera-repeater.min.js",
     "./dist/development/vera-repeater-structure.js",
     "./dist/vera-repeater-structure.min.js",
-    "./dist/vera-repeater.css"
+    "./dist/vera-repeater.css",
+    "./kit/vera-repeater.js"
   ],
   "vera": {
     "registers": [
@@ -63,10 +70,17 @@
     "@verajs/hooks": "^0.2.2"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

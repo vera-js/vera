@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-checkbox-element.js",
       "default": "./dist/vera-checkbox-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-checkbox-behavior.d.ts",
+      "development": "./dist/development/vera-checkbox-behavior.js",
+      "default": "./dist/vera-checkbox-behavior.min.js"
+    },
+    "./kit": "./kit/vera-checkbox.js",
     "./look": {
       "types": "./dist/development/vera-checkbox-look.d.ts",
       "development": "./dist/development/vera-checkbox-look.js",
@@ -63,7 +69,8 @@
     "./dist/vera-checkbox-plain.min.js",
     "./dist/development/vera-checkbox-structure.js",
     "./dist/vera-checkbox-structure.min.js",
-    "./dist/vera-checkbox.css"
+    "./dist/vera-checkbox.css",
+    "./kit/vera-checkbox.js"
   ],
   "vera": {
     "registers": [
@@ -74,10 +81,17 @@
     ]
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

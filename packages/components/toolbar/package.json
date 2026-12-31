@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-toolbar-element.js",
       "default": "./dist/vera-toolbar-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-toolbar-behavior.d.ts",
+      "development": "./dist/development/vera-toolbar-behavior.js",
+      "default": "./dist/vera-toolbar-behavior.min.js"
+    },
+    "./kit": "./kit/vera-toolbar.js",
     "./structure": {
       "types": "./dist/development/vera-toolbar-structure.d.ts",
       "development": "./dist/development/vera-toolbar-structure.js",
@@ -51,7 +57,8 @@
     "./dist/vera-toolbar.min.js",
     "./dist/development/vera-toolbar-structure.js",
     "./dist/vera-toolbar-structure.min.js",
-    "./dist/vera-toolbar.css"
+    "./dist/vera-toolbar.css",
+    "./kit/vera-toolbar.js"
   ],
   "vera": {
     "registers": [
@@ -62,10 +69,17 @@
     "@verajs/hooks": "^0.2.5"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

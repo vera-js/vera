@@ -288,3 +288,19 @@ document.body.innerHTML = `
   </vera-combobox>`;
 document.querySelector('vera-combobox').addEventListener('comboboxselect', (event) => console.log(event.detail.value));
 ```
+
+## As one file you can edit
+
+`@vera-components/combobox/kit` is `<vera-combobox>` as one readable file, `kit/vera-combobox.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/combobox/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/combobox/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/combobox` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

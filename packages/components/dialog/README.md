@@ -224,3 +224,19 @@ document.querySelector('#delete').addEventListener('click', async () => {
 - **On a server** the promise is rejected, as it is where neither the plain dialog nor `<vera-dialog>` is there: an answer nobody gave is not "no".
 - **Look:** `[data-vera-confirm]` is the dialog, or the tag around it (`="danger"` for a dangerous one), with the parts `title`, `description`, `cancel` and
   `confirm`. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
+
+## As one file you can edit
+
+`@vera-components/dialog/kit` is `<vera-dialog>` as one readable file, `kit/vera-dialog.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/dialog/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/dialog/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/dialog` or the kit file.
+`./behavior` (`ASKS`, `options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

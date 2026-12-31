@@ -81,3 +81,19 @@ document.querySelector('vera-chip-group').addEventListener('click', (event) => {
   event.target.closest('button')?.closest('[data-vera-chip]')?.remove();
 });
 ```
+
+## As one file you can edit
+
+`@vera-components/chip-group/kit` is `<vera-chip-group>` as one readable file, `kit/vera-chip-group.js`: a class with its CSS in `static styles`, and what it does imported from
+`@vera-components/chip-group/behavior`. Import it as it is, or copy it into your project and change it there.
+
+```js
+import { wire } from '@verajs/core';
+import { styles } from '@verajs/styles';
+import '@vera-components/chip-group/kit';
+
+wire([styles]);
+```
+
+It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/chip-group` or the kit file.
+`./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

@@ -39,6 +39,12 @@
       "development": "./dist/development/vera-inline-edit-element.js",
       "default": "./dist/vera-inline-edit-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-inline-edit-behavior.d.ts",
+      "development": "./dist/development/vera-inline-edit-behavior.js",
+      "default": "./dist/vera-inline-edit-behavior.min.js"
+    },
+    "./kit": "./kit/vera-inline-edit.js",
     "./structure": {
       "types": "./dist/development/vera-inline-edit-structure.d.ts",
       "development": "./dist/development/vera-inline-edit-structure.js",
@@ -58,7 +64,8 @@
     "./dist/vera-inline-edit-structure.min.js",
     "./dist/vera-inline-edit.css",
     "./dist/development/vera-inline-edit-plain.js",
-    "./dist/vera-inline-edit-plain.min.js"
+    "./dist/vera-inline-edit-plain.min.js",
+    "./kit/vera-inline-edit.js"
   ],
   "vera": {
     "registers": [
@@ -72,10 +79,17 @@
     "@verajs/hooks": "^0.2.4"
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],

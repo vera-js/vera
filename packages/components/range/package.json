@@ -38,6 +38,12 @@
       "development": "./dist/development/vera-range-element.js",
       "default": "./dist/vera-range-element.min.js"
     },
+    "./behavior": {
+      "types": "./dist/development/vera-range-behavior.d.ts",
+      "development": "./dist/development/vera-range-behavior.js",
+      "default": "./dist/vera-range-behavior.min.js"
+    },
+    "./kit": "./kit/vera-range.js",
     "./plain": {
       "types": "./dist/development/vera-range-plain.d.ts",
       "development": "./dist/development/vera-range-plain.js",
@@ -50,7 +56,8 @@
     "./dist/vera-range.min.js",
     "./dist/development/vera-range-plain.js",
     "./dist/vera-range-plain.min.js",
-    "./dist/vera-range.css"
+    "./dist/vera-range.css",
+    "./kit/vera-range.js"
   ],
   "vera": {
     "installs": [
@@ -58,10 +65,17 @@
     ]
   },
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/styles": {
+      "optional": true
+    }
   },
   "files": [
     "dist",
+    "kit",
     "custom-elements.json",
     "CHANGELOG.md"
   ],
