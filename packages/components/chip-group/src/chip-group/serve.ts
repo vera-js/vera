@@ -4,8 +4,10 @@ import { diagnostic } from '@verajs/shared-utils';
 import { gridNext, rovingFocus } from '@verajs/hooks/roving-focus';
 import { PROSE } from '../diagnostics.js';
 
-/** A chip's own control: the button that removes it, a link the chip is (a tag that goes to its page), or a filter chip's checkbox. */
-const ITEM = '[data-vera-chip]>button,[data-vera-chip]>a[href],label[data-vera-chip]>input[type="checkbox"]';
+/** A chip's own control, in a marked one or in `<vera-chip>`: the button that removes it, a link the chip is (a tag that goes to its page), or a filter chip's checkbox. */
+const ITEM =
+  '[data-vera-chip]>button,[data-vera-chip]>a[href],label[data-vera-chip]>input[type="checkbox"],' +
+  'vera-chip>button,vera-chip>a[href],vera-chip>label>input[type="checkbox"]';
 
 /** `subject` is how development names the host. */
 export const serve = (host: HTMLElement, subject: string): (() => void) => {

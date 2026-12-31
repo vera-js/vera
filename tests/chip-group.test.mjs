@@ -65,6 +65,19 @@ test('the host is a toolbar with one tab stop over each chip\'s own control; a r
   drop(own);
 });
 
+test('chips written as <vera-chip> are items as marked ones are: a button, a link, a filter\'s checkbox; not a radio, nor a button that is no chip\'s', async () => {
+  const el = await mount(
+    '<vera-chip>a <button type="button" id="ta" aria-label="Remove a"></button></vera-chip><vera-chip>static</vera-chip>' +
+      '<vera-chip><label><input type="checkbox" value="ts"> S</label></vera-chip><vera-chip><label><input type="radio" name="tr" value="tr1"> R</label></vera-chip>' +
+      '<vera-chip><a href="#t" id="tl">tag</a></vera-chip><button type="button" id="none">more</button>',
+  );
+  assert.deepEqual(stops(el), ['ta:0', 'ts:-1', 'tl:-1']);
+  doc.getElementById('ta').focus();
+  key(doc.activeElement, 'End');
+  assert.equal(focused(), 'tl');
+  drop(el);
+});
+
 test('Left, Right, Home and End move focus and the tab stop, and wrap', async () => {
   const el = await mount();
   doc.getElementById('a').focus();

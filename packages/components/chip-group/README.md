@@ -26,7 +26,7 @@ The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components
 bundler. Everything below is the same with the tag and with the mark, which is served a frame after it is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), it is served only as the focus or a press comes to it, and a screen reader finds no roles until then: call `adopt(document)`, from the same import, after you add one. Write `role="toolbar"` yourself, as above, and a screen reader has the group and its name from the start. Where there is none the import writes it. Write it around a list, not on it: the role would take the list's place. In a
 shadow root, link the sheet and call `adopt(root)` from the same import, once for each root.
 
-**Put your chips in it**, at any depth: anything with `data-vera-chip`, with `@vera-components/chip`'s look or your own. Each
+**Put your chips in it**, at any depth: anything with `data-vera-chip`, or `<vera-chip>`, with `@vera-components/chip`'s look or your own. Each
 chip's own control is an item: the `<button>` that removes it, a link the chip is (a tag that goes to its page), or a filter
 chip's checkbox, each a direct child of the chip. Delete and Backspace click buttons only, never a link. A
 radio is not one: radios of one name already are one tab stop, moved by the arrows, by the browser. A chip in a `hidden` subtree
