@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/sortable-list/behavior';
 
-export class VeraSortableList extends define({ ...options, register: false }, setup) {
+export class VeraSortableList extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :where(:host) {
       display: block;

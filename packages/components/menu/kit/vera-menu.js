@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/menu/behavior';
 
-export class VeraMenu extends define({ ...options, register: false }, setup) {
+export class VeraMenu extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :where(:host([popover])),
     :where(:host [data-vera-menu][popover]) {

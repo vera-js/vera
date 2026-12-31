@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/data-grid/behavior';
 
-export class VeraDataGrid extends define({ ...options, register: false }, setup) {
+export class VeraDataGrid extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :host table[data-vera-data-grid] :where(td, th):focus-visible {
       outline: 2px solid var(--vera-focus,var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280))));
@@ -36,7 +36,7 @@ export class VeraDataGrid extends define({ ...options, register: false }, setup)
     :host [data-vera-data-grid][data-vera-part="editor"] > [aria-invalid="true"] {
       border-color: var(--vera-danger,light-dark(#c4321c,#ff7a66));
     }
-    :host [data-vera-data-grid][data-vera-part="editor"] > [data-vera-part="message"]:not([hidden]) {
+    :host [data-vera-data-grid][data-vera-part="editor"] > [data-vera-part="message"] {
       position: absolute;
       inset-block-start: 100%;
       inset-inline-start: 0;

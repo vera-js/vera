@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/combobox/behavior';
 
-export class VeraCombobox extends define({ ...options, register: false }, setup) {
+export class VeraCombobox extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :where(:host) {
       display: inline-flex;

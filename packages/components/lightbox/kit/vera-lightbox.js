@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/lightbox/behavior';
 
-export class VeraLightbox extends define({ ...options, register: false }, setup) {
+export class VeraLightbox extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :where(:host [data-vera-lightbox-viewer]) {
       background: var(--vera-lightbox-bg,#000);

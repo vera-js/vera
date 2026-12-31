@@ -159,6 +159,31 @@ const fromHost = (selector, marks, both, prefix) => {
   return both !== undefined && selector.includes(`[${both.replace('?', '')}]`) ? [kept(selector, [both, ...marks]), under(kept(selector, marks))] : [own(selector)];
 };
 
+/** The guard of what is hidden, at a selector's end: inside the brackets of `:where()` and of the tag's own mark alone. */
+const SHOWN = /(?::is\(:not\(\[hidden\]\), ?\[hidden="until-found"\]\)|:not\(\[hidden\]\))(\)*)$/;
+const HIDDEN = '[hidden]:not([hidden="until-found"])';
+/**
+ * `[usual, hides]`: a part's rule with nothing said of `hidden`, and the selector that says it. A person looks for the part's one plain rule, and a panel
+ * that writes one beside a longer selector loses to it. Null where the selector ends otherwise.
+ */
+export const usual = (selector) => {
+  const found = SHOWN.exec(selector);
+  if (found === null) return null;
+  const open = [];
+  for (let i = 0; i < found.index; i++) if (selector[i] === '(') open.push(/:?[\w-]*$/.exec(selector.slice(0, i))[0]);
+    else if (selector[i] === ')') open.pop();
+  if (open.some((each) => each !== ':where')) return null;
+  const before = selector.slice(0, found.index);
+  return /[\s>+~(]$|^$/.test(before) ? null : [before + found[1], before + HIDDEN + found[1]];
+};
+
+/** `:where(a, b)` as `:where(a)` and `:where(b)` where one of them says what is hidden: each has its own usual look. */
+const apartIn = (selector) => {
+  if (!selector.startsWith(':where(') || closeOf(selector, 6) !== selector.length - 1) return [selector];
+  const each = split(selector.slice(7, -1), ',').map((one) => one.trim());
+  return each.some((one) => SHOWN.test(one)) ? each.map((one) => `:where(${one})`) : [selector];
+};
+
 /** A selector's weight as one number: ids, then classes, attributes and states, then names. */
 const weight = (selector) => {
   let sum = 0;
@@ -201,17 +226,19 @@ const share = (a, b) => {
 /** `rules` as text; `marks`: the attributes the component writes on its own tag, each read as `:host`, and one with a `?` that it writes only sometimes. */
 export const write = (rules, marks, both, pad = '') => {
   const all = [];
+  const hides = new Set();
   const collect = (list) => {
     for (const rule of list) {
       if (rule.body === null || /^@(?:keyframes|font-face|property)/.test(rule.head)) continue;
       if (GROUP.test(rule.head)) collect(rule.body);
       else
-        rule.selectors = split(rule.head, ',').flatMap((each) => {
-          const selector = unguarded(each.trim());
+        rule.selectors = split(rule.head, ',').flatMap((each) => apartIn(each.trim())).flatMap((each) => {
+          const [selector, hide] = usual(unguarded(each.trim())) ?? [unguarded(each.trim())];
+          if (hide !== undefined && rule.body.some((d) => nameOf(d) === 'display')) for (const one of fromHost(opened(hide), marks, both, ':host')) hides.add(one);
           const opens = fromHost(opened(selector), marks, both, ':host');
           const keeps = fromHost(selector, marks, both, ':where(:host)');
           return opens.map((text, i) => {
-            const one = { was: weight(each.trim()), plain: text, kept: keeps[i], about: subject(selector), names: rule.body.filter((d) => !/!important/.test(d)).map(nameOf), open: true };
+            const one = { was: weight(each.trim()), plain: text, kept: keeps[i], about: subject(selector), names: rule.body.filter((d) => !/!important/.test(d)).map(nameOf), shows: rule.body.some((d) => /^display\s*:(?!\s*none)/.test(d)), open: true };
             one.weighs = weight(one.plain);
             all.push(one);
             return one;
@@ -244,5 +271,11 @@ export const write = (rules, marks, both, pad = '') => {
         return `${pad}${name} {\n${typeof body[0] === 'object' ? print(body, `${pad}  `) : body.map((d) => `${pad}  ${value(d)};`).join('\n')}\n${pad}}`;
       })
       .join('\n');
-  return print(rules, pad);
+  if (hides.size === 0) return print(rules, pad);
+  /** Last, so it needs the weight of what it hides and no more: a rule that would show it again stops the script. */
+  const isTag = (selector) => steps(selector).at(-1).startsWith(':host');
+  const last = [...hides].filter((one) => ![...hides].some((other) => other !== one && split(one, '[').length > split(other, '[').length && one.startsWith(other.slice(0, other.indexOf(HIDDEN))) && !/[ >+~]/.test(one.slice(other.indexOf(HIDDEN), one.indexOf(HIDDEN)))));
+  for (const one of last)
+    for (const each of all) if (each.shows && isTag(one) === isTag(each.plain) && meet(subject(one), each.about) && weighs(each) > weight(one)) throw new Error(`${one} would lose to ${each.plain}`);
+  return `${print(rules, pad)}\n${pad}${last.join(`,\n${pad}`)} {\n${pad}  display: none;\n${pad}}`;
 };

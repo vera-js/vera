@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/progress/behavior';
 
-export class VeraProgress extends define({ ...options, register: false }, setup) {
+export class VeraProgress extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :where(:host progress[data-vera-progress]) {
       --_vera-progress-tone: var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)));

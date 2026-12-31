@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/rating/behavior';
 
-export class VeraRating extends define({ ...options, register: false }, setup) {
+export class VeraRating extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :host {
       display: inline-flex;

@@ -8,9 +8,10 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/chip-group/behavior';
 
-export class VeraChipGroup extends define({ ...options, register: false }, setup) {
+export class VeraChipGroup extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host(:is(:not([hidden]),[hidden="until-found"])), :host > :is(ul,ol):is(:not([hidden]),[hidden="until-found"])) {
+    :host,
+    :host > :is(ul,ol) {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -20,6 +21,10 @@ export class VeraChipGroup extends define({ ...options, register: false }, setup
       margin: 0;
       padding: 0;
       list-style: none;
+    }
+    :host([hidden]:not([hidden="until-found"])),
+    :host > :is(ul,ol)[hidden]:not([hidden="until-found"]) {
+      display: none;
     }
   `;
 }

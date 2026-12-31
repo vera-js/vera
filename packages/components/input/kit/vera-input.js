@@ -8,9 +8,9 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/input/behavior';
 
-export class VeraInput extends define({ ...options, register: false }, setup) {
+export class VeraInput extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host(:not([hidden]))) {
+    :where(:host) {
       display: inline-flex;
       align-items: center;
       gap: .25em;
@@ -61,7 +61,7 @@ export class VeraInput extends define({ ...options, register: false }, setup) {
       cursor: not-allowed;
     }
     @media (prefers-reduced-motion: reduce) {
-      :where(:host) {
+      :host {
         transition: none;
       }
     }
@@ -70,8 +70,8 @@ export class VeraInput extends define({ ...options, register: false }, setup) {
         outline-color: Highlight;
       }
     }
-    :where(:host > [data-vera-part="clear"][data-vera-input]:not([hidden])),
-    :where(:host > [data-vera-part="reveal"][data-vera-input]:not([hidden])) {
+    :where(:host > [data-vera-part="clear"][data-vera-input]),
+    :where(:host > [data-vera-part="reveal"][data-vera-input]) {
       display: inline-grid;
       place-items: center;
       box-sizing: border-box;
@@ -104,7 +104,7 @@ export class VeraInput extends define({ ...options, register: false }, setup) {
       outline: 2px solid var(--vera-focus,var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280))));
       outline-offset: 1px;
     }
-    :where(:host > [data-vera-part="caps-lock"][data-vera-input]:not([hidden])) {
+    :where(:host > [data-vera-part="caps-lock"][data-vera-input]) {
       display: inline-block;
       font-size: .875em;
     }
@@ -115,7 +115,7 @@ export class VeraInput extends define({ ...options, register: false }, setup) {
       -webkit-appearance: none;
       appearance: none;
     }
-    :where(:host > [data-vera-part="loading"][data-vera-input]:not([hidden])) {
+    :where(:host > [data-vera-part="loading"][data-vera-input]) {
       display: inline-block;
       box-sizing: border-box;
       inline-size: 1em;
@@ -148,6 +148,13 @@ export class VeraInput extends define({ ...options, register: false }, setup) {
       }
     }
     :host input[data-vera-input]:is(:placeholder-shown,:disabled,[readonly],[aria-expanded="true"]) ~ [data-vera-part="clear"][data-vera-input] {
+      display: none;
+    }
+    :host([hidden]:not([hidden="until-found"])),
+    :host > [data-vera-part="clear"][data-vera-input][hidden]:not([hidden="until-found"]),
+    :host > [data-vera-part="reveal"][data-vera-input][hidden]:not([hidden="until-found"]),
+    :host > [data-vera-part="caps-lock"][data-vera-input][hidden]:not([hidden="until-found"]),
+    :host > [data-vera-part="loading"][data-vera-input][hidden]:not([hidden="until-found"]) {
       display: none;
     }
   `;

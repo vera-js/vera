@@ -5,7 +5,7 @@
  *
  * So the states of every component's demos stand in two frames, one with the package's own modules and one with the kit files of all it uses, and
  * every computed value of every node is read in both: the tag's too, with its `::before` and `::after`, whichever side draws them. Each state is
- * read at rest, and the first two again after a press on each of their first controls. PLANTS on every component: a rule on all it holds, and a box
+ * read at rest, the first two again after a press on each of their first controls, and the first with the tag and all its parts hidden. PLANTS on every component: a rule on all it holds, and a box
  * drawn before the tag, in the kit's frame alone.
  */
 import { expect } from '@esm-bundle/chai';
@@ -40,14 +40,17 @@ const pageOf = async (modules) => {
 const childrenOf = (node) => [...node.children, ...(node.shadowRoot?.children ?? [])].filter((child) => child.localName !== 'script' && child.localName !== 'style');
 const drawn = (style) => style.content !== 'none' && style.content !== 'normal';
 /** Every value of a node and of all in it, each line told by where it stands. */
-const read = (node, at = '', out = []) => {
+const read = (node, at = '', out = [], within = false) => {
   const here = `${at}/${node.localName}`;
-  for (const part of [null, '::before', '::after']) {
+  /** Hidden, it is gone with all in it, and what else is said of them is seen by nobody: the kit has a part's look in one plain rule and its hiding in another. */
+  const gone = within || node.hasAttribute('hidden') && node.getAttribute('hidden') !== 'until-found';
+  if (gone) out.push([`${here} display`, node.ownerDocument.defaultView.getComputedStyle(node).display]);
+  else for (const part of [null, '::before', '::after']) {
     const style = node.ownerDocument.defaultView.getComputedStyle(node, part);
     if (part !== null && !drawn(style)) continue;
     for (const name of style) out.push([`${here}${part ?? ''} ${name}`, style.getPropertyValue(name)]);
   }
-  for (const child of childrenOf(node)) read(child, here, out);
+  for (const child of childrenOf(node)) read(child, here, out, gone);
   return out;
 };
 /** The first lines that are not the same: a node or a box that one of them alone has moves every line after it. */
@@ -72,6 +75,13 @@ const compare = async (tag, kit) => {
   }
 };
 const controls = (stage) => [...stage.querySelectorAll(':is(button,input,select,textarea,summary,[tabindex="0"]):not([type="file"],[type="submit"])')].slice(0, 3);
+/**
+ * Their shipped sheet gives no look to what waits to be found (`hidden="until-found"`), the tag then an inline box, which that does not hide. Their kit file
+ * gives it the look as every other component does, and the browser hides what is in it.
+ */
+const FOUND_APART = new Set(['alert', 'avatar', 'button', 'color-picker', 'field', 'gradient-editor', 'input', 'tag-input', 'toast']);
+/** The tags, and what they mark or hold directly. */
+const marked = (stage) => [...stage.querySelectorAll('*')].filter((node) => /^vera-/.test(node.localName) || /^vera-/.test(node.parentElement.localName) || [...node.attributes].some(({ name }) => name.startsWith('data-vera-')));
 const press = (node) => {
   node.focus();
   node.click();
@@ -103,6 +113,12 @@ describe('each kit file beside its tag', () => {
               }
               expect((await compare(tag, kit)).differ, `${ON}: state ${i + 1}, control ${at + 1} pressed`).to.deep.equal([]);
             }
+        }
+        for (const value of FOUND_APART.has(name) ? [''] : ['', 'until-found']) {
+          for (const { stage } of [tag, kit]) stage.innerHTML = shown[0];
+          expect((await compare(tag, kit)).differ).to.deep.equal([]);
+          for (const { stage } of [tag, kit]) for (const node of marked(stage)) node.setAttribute('hidden', value);
+          expect((await compare(tag, kit)).differ, `${ON}: the tag and all its marked nodes hidden="${value}"`).to.deep.equal([]);
         }
         for (const [what, rule] of [['a rule', `vera-${name},vera-${name} *{letter-spacing:3px!important}`], ['a box', `vera-${name}::before{content:""!important}`]]) {
           for (const { stage } of [tag, kit]) stage.innerHTML = shown[0];

@@ -8,9 +8,9 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/button/behavior';
 
-export class VeraButton extends define({ ...options, register: false }, setup) {
+export class VeraButton extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host [data-vera-button]:not([hidden])) {
+    :where(:host [data-vera-button]) {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -99,13 +99,13 @@ export class VeraButton extends define({ ...options, register: false }, setup) {
     :host [data-vera-button][data-vera-button="lg"] {
       font-size: 1.125em;
     }
-    :where(:host [data-vera-button][data-vera-shape]) {
+    :host [data-vera-button][data-vera-shape] {
       inline-size: max(24px,2.25em);
       min-inline-size: max(24px,2.25em);
       block-size: max(24px,2.25em);
       padding: 0;
     }
-    :where(:host [data-vera-button][data-vera-shape="circle"]) {
+    :host [data-vera-button][data-vera-shape="circle"] {
       border-radius: 50%;
     }
     @media (forced-colors: active) {
@@ -120,17 +120,17 @@ export class VeraButton extends define({ ...options, register: false }, setup) {
         outline-color: CanvasText;
       }
     }
-    :host(:not([hidden])) {
+    :where(:host) {
       display: contents;
     }
-    :where(:host [data-vera-button][data-vera-pending=""]) {
+    :host [data-vera-button][data-vera-pending=""] {
       position: relative;
       -webkit-text-fill-color: transparent;
     }
     :host [data-vera-button][data-vera-pending=""] > :not([data-vera-part="pending"]) {
       opacity: 0;
     }
-    :where(:host [data-vera-part="pending"][data-vera-button-mark]:not([hidden])) {
+    :host [data-vera-part="pending"][data-vera-button-mark] {
       position: absolute;
       inset: 0;
       margin: auto;
@@ -153,7 +153,7 @@ export class VeraButton extends define({ ...options, register: false }, setup) {
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      :where(:host [data-vera-part="pending"][data-vera-button-mark]) {
+      :host [data-vera-part="pending"][data-vera-button-mark] {
         animation: vera-button-pulse 2s ease-in-out infinite;
       }
     }
@@ -163,6 +163,10 @@ export class VeraButton extends define({ ...options, register: false }, setup) {
         border-color: Canvas;
         border-block-start-color: CanvasText;
       }
+    }
+    :host [data-vera-button][hidden]:not([hidden="until-found"]),
+    :host([hidden]:not([hidden="until-found"])) {
+      display: none;
     }
   `;
 }

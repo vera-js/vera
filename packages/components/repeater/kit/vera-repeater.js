@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/repeater/behavior';
 
-export class VeraRepeater extends define({ ...options, register: false }, setup) {
+export class VeraRepeater extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :host {
       display: block;

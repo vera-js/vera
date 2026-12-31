@@ -8,9 +8,9 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/dialog/behavior';
 
-export class VeraDialog extends define({ ...options, register: false }, setup) {
+export class VeraDialog extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :host > dialog[data-vera-part="dialog"] > [data-vera-part="handle"]:is(:not([hidden]),[hidden="until-found"]) {
+    :host > dialog[data-vera-part="dialog"] > [data-vera-part="handle"] {
       display: grid;
       place-items: center;
       block-size: 24px;
@@ -199,6 +199,9 @@ export class VeraDialog extends define({ ...options, register: false }, setup) {
         border-start-start-radius: 0;
         border-start-end-radius: 0;
       }
+    }
+    :host > dialog[data-vera-part="dialog"] > [data-vera-part="handle"][hidden]:not([hidden="until-found"]) {
+      display: none;
     }
   `;
 }

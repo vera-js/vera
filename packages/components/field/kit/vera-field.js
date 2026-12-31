@@ -8,9 +8,9 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/field/behavior';
 
-export class VeraField extends define({ ...options, register: false }, setup) {
+export class VeraField extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :host(:not([hidden])) {
+    :host {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -29,6 +29,9 @@ export class VeraField extends define({ ...options, register: false }, setup) {
     :host [data-vera-part="error"] {
       font-size: .8125em;
       color: var(--vera-danger,light-dark(#c4321c,#ff7a66));
+    }
+    :host([hidden]:not([hidden="until-found"])) {
+      display: none;
     }
   `;
 }

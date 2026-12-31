@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/signature-pad/behavior';
 
-export class VeraSignaturePad extends define({ ...options, register: false }, setup) {
+export class VeraSignaturePad extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :host [data-vera-part="pad"] {
       margin-block: 8px;

@@ -11,10 +11,10 @@ import '@vera-components/menu/kit';
 import '@vera-components/tree/kit';
 import { options, setup } from '@vera-components/file-browser/behavior';
 
-export class VeraFileBrowser extends define({ ...options, register: false }, setup) {
+export class VeraFileBrowser extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host [data-vera-part="dialog"]),
-    :where(:host [data-vera-part="conflict"]) {
+    :host [data-vera-part="dialog"],
+    :host [data-vera-part="conflict"] {
       padding: 1rem;
       border: 1px solid var(--vera-border,light-dark(#e4e4ea,#2e2e37));
       border-radius: var(--vera-radius,8px);
@@ -22,7 +22,7 @@ export class VeraFileBrowser extends define({ ...options, register: false }, set
     :host [data-vera-part="empty"] {
       color: var(--vera-fg-muted,light-dark(#5f5f6b,#a1a1aa));
     }
-    :where(:host [data-vera-part="message"]):where(:has(>button:not([hidden])):is(:not([hidden]),[hidden="until-found"])) {
+    :where(:host [data-vera-part="message"]):where(:has(>button:not([hidden]))) {
       display: flex;
       gap: .5rem;
       align-items: center;
@@ -31,17 +31,17 @@ export class VeraFileBrowser extends define({ ...options, register: false }, set
       border: 1px solid var(--vera-border,light-dark(#e4e4ea,#2e2e37));
       border-radius: var(--vera-radius,8px);
     }
-    :where(:host(:is(:not([hidden]),[hidden="until-found"]))) {
+    :where(:host) {
       display: block;
       container-type: inline-size;
     }
-    :where(:host [data-vera-part="body"]:is(:not([hidden]),[hidden="until-found"])) {
+    :host [data-vera-part="body"] {
       display: grid;
       grid-template-columns: minmax(10rem,1fr) minmax(0,3fr);
       gap: 1rem;
     }
     @container (width<36rem) {
-      :where(:host [data-vera-part="body"]) {
+      :host [data-vera-part="body"] {
         grid-template-columns: minmax(0,1fr);
       }
       :host [data-vera-part="folders"] {
@@ -49,14 +49,14 @@ export class VeraFileBrowser extends define({ ...options, register: false }, set
         overflow: auto;
       }
     }
-    :where(:host [data-vera-part="dialog"]),
-    :where(:host [data-vera-part="conflict"]) {
+    :host [data-vera-part="dialog"],
+    :host [data-vera-part="conflict"] {
       margin: auto;
     }
     :host [data-vera-part="contents"] {
       min-inline-size: 0;
     }
-    :where(:host [data-vera-part="tools"]:is(:not([hidden]),[hidden="until-found"])) {
+    :host [data-vera-part="tools"] {
       display: flex;
       flex-wrap: wrap;
       gap: .5rem;
@@ -72,7 +72,7 @@ export class VeraFileBrowser extends define({ ...options, register: false }, set
     :host [data-vera-part="dismiss"][hidden] {
       display: none;
     }
-    :where(:host [data-vera-part="uploads"]) :where(ul) {
+    :host [data-vera-part="uploads"] ul {
       list-style: none;
       margin: 0;
       padding: 0;
@@ -102,7 +102,7 @@ export class VeraFileBrowser extends define({ ...options, register: false }, set
       object-fit: cover;
       vertical-align: middle;
     }
-    :host [layout="grid"] [data-vera-part="thumbnail"]:is(:not([hidden]),[hidden="until-found"]) {
+    :host [layout="grid"] [data-vera-part="thumbnail"] {
       display: block;
       inline-size: 6rem;
       block-size: 6rem;
@@ -113,6 +113,13 @@ export class VeraFileBrowser extends define({ ...options, register: false }, set
     :where(:host [data-vera-part="contents"][data-vera-drop], :host [data-vera-part="rows"] [data-vera-drop]) {
       outline: 2px solid var(--vera-focus,var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280))));
       outline-offset: -2px;
+    }
+    :host [data-vera-part="message"]:has(>button:not([hidden]))[hidden]:not([hidden="until-found"]),
+    :host([hidden]:not([hidden="until-found"])),
+    :host [data-vera-part="body"][hidden]:not([hidden="until-found"]),
+    :host [data-vera-part="tools"][hidden]:not([hidden="until-found"]),
+    :host [layout="grid"] [data-vera-part="thumbnail"][hidden]:not([hidden="until-found"]) {
+      display: none;
     }
   `;
 }

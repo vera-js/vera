@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/split-view/behavior';
 
-export class VeraSplitView extends define({ ...options, register: false }, setup) {
+export class VeraSplitView extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :where(:host > [data-vera-part="divider"]) {
       box-sizing: content-box;
@@ -45,7 +45,7 @@ export class VeraSplitView extends define({ ...options, register: false }, setup
         outline-color: Highlight;
       }
     }
-    :host(:is(:not([hidden]),[hidden="until-found"])) {
+    :host {
       display: flex;
       min-inline-size: 0;
       min-block-size: 0;
@@ -92,6 +92,9 @@ export class VeraSplitView extends define({ ...options, register: false }, setup
     }
     :host [data-vera-shut="all"]:not([hidden="until-found"]) {
       visibility: hidden !important;
+    }
+    :host([hidden]:not([hidden="until-found"])) {
+      display: none;
     }
   `;
 }

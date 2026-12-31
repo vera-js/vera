@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/notification-center/behavior';
 
-export class VeraNotificationCenter extends define({ ...options, register: false }, setup) {
+export class VeraNotificationCenter extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :where(:host [data-vera-notification-center="popup"][popover]) {
       inline-size: 24em;

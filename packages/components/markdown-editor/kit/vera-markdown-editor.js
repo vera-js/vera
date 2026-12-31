@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/markdown-editor/behavior';
 
-export class VeraMarkdownEditor extends define({ ...options, register: false }, setup) {
+export class VeraMarkdownEditor extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :host {
     }

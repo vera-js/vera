@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/range/behavior';
 
-export class VeraRange extends define({ ...options, register: false }, setup) {
+export class VeraRange extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :where(:host input[data-vera-range]) {
       --_vera-range-tone: var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)));
@@ -154,12 +154,12 @@ export class VeraRange extends define({ ...options, register: false }, setup) {
       }
     }
     @supports (anchor-name: --a) {
-      :where(:host([data-vera-range-pair]:is(:not([hidden]),[hidden="until-found"]))) {
+      :where(:host([data-vera-range-pair])) {
         display: block;
         position: relative;
         anchor-scope: --_vera-range;
       }
-      :host([data-vera-range-pair]:is([orientation="vertical"],[data-vera-orientation="vertical"]):is(:not([hidden]),[hidden="until-found"])) {
+      :host([data-vera-range-pair]:is([orientation="vertical"],[data-vera-orientation="vertical"])) {
         display: inline-block;
       }
     }
@@ -167,6 +167,10 @@ export class VeraRange extends define({ ...options, register: false }, setup) {
       :host input[data-vera-range][data-vera-range-end="high"]:focus-visible {
         --_vera-range-cut: calc((var(--_vera-range-from) + var(--_vera-range-to))/2) !important;
       }
+    }
+    :host([data-vera-range-pair][hidden]:not([hidden="until-found"])),
+    :host([data-vera-range-pair]:is([orientation="vertical"],[data-vera-orientation="vertical"])[hidden]:not([hidden="until-found"])) {
+      display: none;
     }
   `;
 }

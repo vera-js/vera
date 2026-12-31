@@ -8,9 +8,9 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/avatar/behavior';
 
-export class VeraAvatar extends define({ ...options, register: false }, setup) {
+export class VeraAvatar extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host(:not([hidden]))) {
+    :where(:host) {
       display: inline-block;
     }
     :where(:host) {
@@ -37,7 +37,7 @@ export class VeraAvatar extends define({ ...options, register: false }, setup) {
     :host([shape="square"]) {
       --_vera-avatar-radius: 0;
     }
-    :where(:host img[data-vera-avatar]:is(:not([hidden]),[hidden="until-found"])) {
+    :where(:host img[data-vera-avatar]) {
       display: block;
       box-sizing: border-box;
       inline-size: var(--_vera-avatar-size);
@@ -155,6 +155,10 @@ export class VeraAvatar extends define({ ...options, register: false }, setup) {
         --_vera-avatar-hole: Canvas;
         --_vera-avatar-dot: CanvasText;
       }
+    }
+    :host([hidden]:not([hidden="until-found"])),
+    :host img[data-vera-avatar][hidden]:not([hidden="until-found"]) {
+      display: none;
     }
   `;
 }

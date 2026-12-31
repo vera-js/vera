@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { checkboxOptions, checkboxSetup } from '@vera-components/checkbox/behavior';
 
-export class VeraCheckbox extends define({ ...checkboxOptions, register: false }, checkboxSetup) {
+export class VeraCheckbox extends define({ ...checkboxOptions, shadow: false, register: false }, checkboxSetup) {
   static styles = css`
     :where(:host input[data-vera-checkbox]) {
       appearance: none;

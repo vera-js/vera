@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/calendar/behavior';
 
-export class VeraCalendar extends define({ ...options, register: false }, setup) {
+export class VeraCalendar extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :where(:host) {
       display: block;

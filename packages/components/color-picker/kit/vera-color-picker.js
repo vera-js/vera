@@ -8,9 +8,9 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/color-picker/behavior';
 
-export class VeraColorPicker extends define({ ...options, register: false }, setup) {
+export class VeraColorPicker extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host > [data-vera-part="panel"]:not([hidden])) {
+    :where(:host > [data-vera-part="panel"]) {
       display: grid;
       gap: 8px;
       max-inline-size: 240px;
@@ -92,6 +92,9 @@ export class VeraColorPicker extends define({ ...options, register: false }, set
       background: linear-gradient(var(--vera-color-picker-color),var(--vera-color-picker-color)), repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/16px 16px;
     }
     :host([hidden]:not([hidden="until-found"])) {
+      display: none;
+    }
+    :host > [data-vera-part="panel"][hidden]:not([hidden="until-found"]) {
       display: none;
     }
   `;

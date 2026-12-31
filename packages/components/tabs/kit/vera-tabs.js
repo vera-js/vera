@@ -8,9 +8,9 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/tabs/behavior';
 
-export class VeraTabs extends define({ ...options, register: false }, setup) {
+export class VeraTabs extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host) > :where([data-vera-part="tablist"]:is(:not([hidden]),[hidden="until-found"])) {
+    :where(:host) > :where([data-vera-part="tablist"]) {
       position: relative;
       display: flex;
       gap: 2px;
@@ -107,6 +107,9 @@ export class VeraTabs extends define({ ...options, register: false }, setup) {
       :host > [data-vera-part="tablist"] > [role="tab"][aria-selected="true"] {
         font-weight: bold;
       }
+    }
+    :host > [data-vera-part="tablist"][hidden]:not([hidden="until-found"]) {
+      display: none;
     }
   `;
 }

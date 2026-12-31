@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/tree/behavior';
 
-export class VeraTree extends define({ ...options, register: false }, setup) {
+export class VeraTree extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :where(:host) :where([data-vera-part="tree"]),
     :where(:host) :where([data-vera-part="tree"]) :where([role="group"]) {

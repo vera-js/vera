@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/inline-edit/behavior';
 
-export class VeraInlineEdit extends define({ ...options, register: false }, setup) {
+export class VeraInlineEdit extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :host [data-vera-inline-edit] {
       box-sizing: border-box;

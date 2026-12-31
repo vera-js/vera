@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/kanban/behavior';
 
-export class VeraKanban extends define({ ...options, register: false }, setup) {
+export class VeraKanban extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :where(:host) {
       display: flex;

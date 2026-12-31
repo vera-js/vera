@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/transfer-list/behavior';
 
-export class VeraTransferList extends define({ ...options, register: false }, setup) {
+export class VeraTransferList extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :where(:host) {
       display: grid;

@@ -8,9 +8,9 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/virtual-list/behavior';
 
-export class VeraVirtualList extends define({ ...options, register: false }, setup) {
+export class VeraVirtualList extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host) {
+    :host {
       display: block;
       overflow: auto;
       overflow-anchor: none;
@@ -40,7 +40,7 @@ export class VeraVirtualList extends define({ ...options, register: false }, set
     :where(:host([data-vera-virtual-axis="across"]) > [data-vera-virtual-rows], :host([data-vera-virtual-axis="grid"]) > [data-vera-virtual-rows])::after {
       content: none;
     }
-    :where(:host([data-vera-virtual-axis="across"]) > [data-vera-virtual-rows]:is(:not([hidden]),[hidden="until-found"])) {
+    :host([data-vera-virtual-axis="across"]) > [data-vera-virtual-rows] {
       display: flex;
     }
     :host([data-vera-virtual-axis="across"]) > [data-vera-virtual-rows] > * {
@@ -51,11 +51,15 @@ export class VeraVirtualList extends define({ ...options, register: false }, set
       inset-block: 0;
       inset-inline-start: var(--_vera-virtual-at);
     }
-    :where(:host([data-vera-virtual-axis="grid"]) > [data-vera-virtual-rows]:is(:not([hidden]),[hidden="until-found"])) {
+    :host([data-vera-virtual-axis="grid"]) > [data-vera-virtual-rows] {
       display: grid;
       grid-template-columns: repeat(var(--_vera-virtual-columns,1),minmax(0,1fr));
     }
-    :where(:host([hidden]:not([hidden="until-found"]))) {
+    :host([hidden]:not([hidden="until-found"])) {
+      display: none;
+    }
+    :host([data-vera-virtual-axis="across"]) > [data-vera-virtual-rows][hidden]:not([hidden="until-found"]),
+    :host([data-vera-virtual-axis="grid"]) > [data-vera-virtual-rows][hidden]:not([hidden="until-found"]) {
       display: none;
     }
   `;

@@ -8,9 +8,9 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/toast/behavior';
 
-export class VeraToast extends define({ ...options, register: false }, setup) {
+export class VeraToast extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host > [data-vera-toast-state]:not([hidden])) {
+    :where(:host > [data-vera-toast-state]) {
       --_vera-toast-edge: var(--vera-border,light-dark(#e4e4ea,#2e2e37));
       display: flex;
       align-items: center;
@@ -160,6 +160,9 @@ export class VeraToast extends define({ ...options, register: false }, setup) {
     }
     :host > [data-vera-toast-state]:is([data-vera-toast-state="waiting"],[data-vera-toast-state="closed"]) {
       display: none !important;
+    }
+    :host > [data-vera-toast-state][hidden]:not([hidden="until-found"]) {
+      display: none;
     }
   `;
 }

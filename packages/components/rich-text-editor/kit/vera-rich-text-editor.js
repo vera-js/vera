@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/rich-text-editor/behavior';
 
-export class VeraRichTextEditor extends define({ ...options, register: false }, setup) {
+export class VeraRichTextEditor extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :host {
     }

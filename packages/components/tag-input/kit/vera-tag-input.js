@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/tag-input/behavior';
 
-export class VeraTagInput extends define({ ...options, register: false }, setup) {
+export class VeraTagInput extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :where(:host) {
       display: block;
@@ -21,7 +21,7 @@ export class VeraTagInput extends define({ ...options, register: false }, setup)
       margin: 0 0 .5em;
       padding: 0;
     }
-    :where(:host [data-vera-tag-input-part="tag"]:not([hidden])) {
+    :where(:host [data-vera-tag-input-part="tag"]) {
       display: inline-flex;
       align-items: center;
       gap: .25em;
@@ -34,7 +34,7 @@ export class VeraTagInput extends define({ ...options, register: false }, setup)
       color: var(--vera-fg,light-dark(#0f0f14,#f2f2f5));
       overflow-wrap: anywhere;
     }
-    :where(:host [data-vera-part="remove"][data-vera-tag-input-part]:not([hidden])) {
+    :where(:host [data-vera-part="remove"][data-vera-tag-input-part]) {
       display: inline-grid;
       place-items: center;
       flex: none;
@@ -64,7 +64,7 @@ export class VeraTagInput extends define({ ...options, register: false }, setup)
       content: "×";
       content: "×" / "";
     }
-    :host [data-vera-part="refusal"][data-vera-tag-input-part]:not([hidden]) {
+    :host [data-vera-part="refusal"][data-vera-tag-input-part] {
       margin: .5em 0 0;
       color: var(--vera-danger,light-dark(#c4321c,#ff7a66));
     }
@@ -78,6 +78,10 @@ export class VeraTagInput extends define({ ...options, register: false }, setup)
       }
     }
     :where(:host([hidden]:not([hidden="until-found"])), :host [data-vera-part="list"][hidden]:not([hidden="until-found"])) {
+      display: none;
+    }
+    :host [data-vera-tag-input-part="tag"][hidden]:not([hidden="until-found"]),
+    :host [data-vera-part="remove"][data-vera-tag-input-part][hidden]:not([hidden="until-found"]) {
       display: none;
     }
   `;

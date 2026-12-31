@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/scheduler/behavior';
 
-export class VeraScheduler extends define({ ...options, register: false }, setup) {
+export class VeraScheduler extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :where(:host > [data-vera-part="place"]) {
       border: 2px dashed var(--vera-focus,var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280))));
@@ -49,7 +49,7 @@ export class VeraScheduler extends define({ ...options, register: false }, setup
     :host([data-vera-view="month"]) > :is(button,[data-vera-part="previous"],[data-vera-part="next"],[data-vera-part="today"]) {
       align-self: flex-start;
     }
-    :where(:host([data-vera-view="month"]) > :is(ol,ul)[data-vera-days] > li[data-day]:is(:not([hidden]),[hidden="until-found"])) {
+    :where(:host([data-vera-view="month"]) > :is(ol,ul)[data-vera-days] > li[data-day]) {
       display: flex;
       flex-direction: column;
       box-sizing: border-box;
@@ -182,7 +182,7 @@ export class VeraScheduler extends define({ ...options, register: false }, setup
         color: GrayText;
       }
     }
-    :where(:host(:is(:not([hidden]),[hidden="until-found"]))) {
+    :where(:host) {
       display: block;
       position: relative;
     }
@@ -192,7 +192,7 @@ export class VeraScheduler extends define({ ...options, register: false }, setup
       pointer-events: none;
       z-index: 3;
     }
-    :where(:host([data-vera-view="month"]) > :is(ol,ul)[data-vera-days]:is(:not([hidden]),[hidden="until-found"])) {
+    :where(:host([data-vera-view="month"]) > :is(ol,ul)[data-vera-days]) {
       display: grid;
       grid-template-columns: repeat(7,minmax(0,1fr));
     }
@@ -208,7 +208,7 @@ export class VeraScheduler extends define({ ...options, register: false }, setup
       display: grid;
       grid-template-columns: repeat(7,minmax(0,1fr));
     }
-    :where(:host([data-vera-view="month"]:is(:not([hidden]),[hidden="until-found"]))) {
+    :where(:host([data-vera-view="month"])) {
       display: flex;
       flex-direction: column;
     }
@@ -256,6 +256,12 @@ export class VeraScheduler extends define({ ...options, register: false }, setup
     :host > :is(ol,ul)[data-vera-days] > [data-vera-out],
     :host([data-vera-view="agenda"]) > :is(ol,ul)[data-vera-days] > [data-vera-own] {
       display: none !important;
+    }
+    :host([data-vera-view="month"]) > :is(ol,ul)[data-vera-days] > li[data-day][hidden]:not([hidden="until-found"]),
+    :host([hidden]:not([hidden="until-found"])),
+    :host([data-vera-view="month"]) > :is(ol,ul)[data-vera-days][hidden]:not([hidden="until-found"]),
+    :host([data-vera-view="month"][hidden]:not([hidden="until-found"])) {
+      display: none;
     }
   `;
 }

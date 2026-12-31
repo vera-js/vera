@@ -8,9 +8,9 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/gradient-editor/behavior';
 
-export class VeraGradientEditor extends define({ ...options, register: false }, setup) {
+export class VeraGradientEditor extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host > [data-vera-gradient-editor-panel]:not([hidden])) {
+    :where(:host > [data-vera-gradient-editor-panel]) {
       display: grid;
       gap: 8px;
       justify-items: start;
@@ -169,6 +169,9 @@ export class VeraGradientEditor extends define({ ...options, register: false }, 
       border: 0;
     }
     :where(:host > [data-vera-gradient-editor-panel] [hidden], :host([hidden]:not([hidden="until-found"]))) {
+      display: none;
+    }
+    :host > [data-vera-gradient-editor-panel][hidden]:not([hidden="until-found"]) {
       display: none;
     }
   `;

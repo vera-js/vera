@@ -9,7 +9,7 @@ import { css } from '@verajs/styles';
 import '@vera-components/calendar/kit';
 import { options, setup } from '@vera-components/date-picker/behavior';
 
-export class VeraDatePicker extends define({ ...options, register: false }, setup) {
+export class VeraDatePicker extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :where(:host) {
       display: inline-flex;
@@ -52,7 +52,7 @@ export class VeraDatePicker extends define({ ...options, register: false }, setu
       box-shadow: var(--vera-shadow,0 1px 2px light-dark(rgb(0 0 0/.05),rgb(0 0 0/.4)),0 8px 24px -8px light-dark(rgb(0 0 0/.14),rgb(0 0 0/.6)));
       font: inherit;
     }
-    :where(:host [data-vera-date-picker-part="clear"]:is(:not([hidden]),[hidden="until-found"])) {
+    :where(:host [data-vera-date-picker-part="clear"]) {
       display: block;
       min-block-size: 24px;
       margin-block-start: 8px;
@@ -152,6 +152,9 @@ export class VeraDatePicker extends define({ ...options, register: false }, setu
       display: none;
     }
     :where(:host([hidden]:not([hidden="until-found"])), [data-vera-date-picker-part="trigger"][hidden]:not([hidden="until-found"])) {
+      display: none;
+    }
+    :host [data-vera-date-picker-part="clear"][hidden]:not([hidden="until-found"]) {
       display: none;
     }
   `;

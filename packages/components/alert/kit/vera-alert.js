@@ -8,9 +8,9 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/alert/behavior';
 
-export class VeraAlert extends define({ ...options, register: false }, setup) {
+export class VeraAlert extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host(:not([hidden]))) {
+    :where(:host) {
       --_vera-alert-edge: var(--vera-border,light-dark(#e4e4ea,#2e2e37));
       display: block;
       position: relative;
@@ -124,6 +124,9 @@ export class VeraAlert extends define({ ...options, register: false }, setup) {
     }
     :host([data-vera-alert-measure="gone"]) {
       display: none !important;
+    }
+    :host([hidden]:not([hidden="until-found"])) {
+      display: none;
     }
   `;
 }

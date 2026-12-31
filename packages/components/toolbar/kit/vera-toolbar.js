@@ -8,9 +8,9 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/toolbar/behavior';
 
-export class VeraToolbar extends define({ ...options, register: false }, setup) {
+export class VeraToolbar extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :host(:is(:not([hidden]),[hidden="until-found"])) {
+    :host {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -34,7 +34,7 @@ export class VeraToolbar extends define({ ...options, register: false }, setup) 
       inline-size: auto;
       block-size: 1px;
     }
-    :host :is([role="radiogroup"],[role="group"]):is(:not([hidden]),[hidden="until-found"]) {
+    :host :is([role="radiogroup"],[role="group"]) {
       display: flex;
       gap: inherit;
     }
@@ -52,7 +52,7 @@ export class VeraToolbar extends define({ ...options, register: false }, setup) 
       }
     }
     @layer vera.vera-works {
-      :host([data-vera-toolbar-row]:is(:not([hidden]),[hidden="until-found"])) {
+      :host([data-vera-toolbar-row]) {
         display: block;
       }
     }
@@ -72,6 +72,11 @@ export class VeraToolbar extends define({ ...options, register: false }, setup) 
     }
     :host > [data-vera-toolbar-out] {
       display: none !important;
+    }
+    :host([hidden]:not([hidden="until-found"])),
+    :host :is([role="radiogroup"],[role="group"])[hidden]:not([hidden="until-found"]),
+    :host([data-vera-toolbar-row][hidden]:not([hidden="until-found"])) {
+      display: none;
     }
   `;
 }

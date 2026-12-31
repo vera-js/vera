@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/image-cropper/behavior';
 
-export class VeraImageCropper extends define({ ...options, register: false }, setup) {
+export class VeraImageCropper extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :host [data-vera-part="frame"] {
       border: 2px solid var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)));
@@ -40,7 +40,7 @@ export class VeraImageCropper extends define({ ...options, register: false }, se
       user-select: none;
       -webkit-user-select: none;
     }
-    :host [data-vera-part="picture"] > img:not([hidden]) {
+    :host [data-vera-part="picture"] > img {
       display: block;
       max-inline-size: 100%;
       block-size: auto;
@@ -125,7 +125,7 @@ export class VeraImageCropper extends define({ ...options, register: false }, se
       inline-size: var(--_vera-image-cropper-across);
       aspect-ratio: 1/var(--_vera-image-cropper-upright);
     }
-    :host(:is([data-vera-image-cropper="90"],[data-vera-image-cropper="270"])) [data-vera-part="picture"] > img:not([hidden]) {
+    :host(:is([data-vera-image-cropper="90"],[data-vera-image-cropper="270"])) [data-vera-part="picture"] > img {
       position: absolute;
       left: 50%;
       top: 50%;
@@ -141,6 +141,9 @@ export class VeraImageCropper extends define({ ...options, register: false }, se
       top: calc((5000% - 100%*var(--vera-image-cropper-top))/var(--vera-image-cropper-height));
     }
     :host([hidden]:not([hidden="until-found"])) {
+      display: none;
+    }
+    :host [data-vera-part="picture"] > img[hidden]:not([hidden="until-found"]) {
       display: none;
     }
   `;

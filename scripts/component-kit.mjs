@@ -11,6 +11,8 @@ import { buildSync } from 'esbuild';
 import { ROOT, packageDirs } from './packages.mjs';
 import { parse, write } from './component-kit-css.mjs';
 
+/** A line of the top comment that a page builder reads as a field of its own: no description of ours may make one. */
+export const FIELD = /^ \*\s*(?:label|icon|group|categories|tags|order|blocks):/m;
 const manifestOf = (dir) => JSON.parse(readFileSync(join(ROOT, dir, 'package.json'), 'utf8'));
 
 /** The packages with a `./kit` entry whose tag has a source here: a look alone (`vera.kind: attribute`) has its file from `component-kit-look.mjs`. */
@@ -88,6 +90,8 @@ export const kitOf = async (dir) => {
   const [options, setup] = [/export const (\w*options)\b/i, /export const (\w*setup)\b/i].map((name) => name.exec(source)?.[1]);
   if (!options || !setup) throw new Error(`${dir}: element.ts exports no options or no setup`);
   const Class = tag.replace(/(?:^|-)([a-z])/g, (_, letter) => letter.toUpperCase());
+  /** Every one of these draws in the page. Said in the file, for whoever reads it there, and whatever an app's own default is. */
+  if (/^\s*shadow:/m.test(source)) throw new Error(`${dir}: its options name a root of its own, which its kit file has to say`);
   const nests = manifestOf(dir).vera?.kit ?? [];
   return `/**
  * ${name} ${version}
@@ -99,7 +103,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 ${nests.map((each) => `import '${each}/kit';\n`).join('')}import { ${options}, ${setup} } from '${name}/behavior';
 
-export class ${Class} extends define({ ...${options}, register: false }, ${setup}) {
+export class ${Class} extends define({ ...${options}, shadow: false, register: false }, ${setup}) {
   static styles = css\`
 ${css}
   \`;
@@ -117,6 +121,7 @@ if (process.argv[1] && import.meta.filename === process.argv[1]) {
   for (const dir of dirs) {
     const file = join(ROOT, dir, manifestOf(dir).exports['./kit']);
     const text = await kitOf(dir);
+    if (FIELD.test(text)) throw new Error(`${dir}: a line of its top comment reads as a field: ${FIELD.exec(text)[0]}`);
     if (existsSync(file) && readFileSync(file, 'utf8') === text) continue;
     if (check) stale.push(dir);
     else {

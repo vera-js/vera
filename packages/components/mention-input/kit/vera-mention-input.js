@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/mention-input/behavior';
 
-export class VeraMentionInput extends define({ ...options, register: false }, setup) {
+export class VeraMentionInput extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
     :where(:host [data-vera-mention-input-part="list"]) {
       padding: 4px;

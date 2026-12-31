@@ -8,9 +8,9 @@ import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 import { options, setup } from '@vera-components/file-input/behavior';
 
-export class VeraFileInput extends define({ ...options, register: false }, setup) {
+export class VeraFileInput extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host(:is(:not([hidden]),[hidden="until-found"]))) {
+    :where(:host) {
       display: block;
       box-sizing: border-box;
       padding: 1em;
@@ -48,14 +48,14 @@ export class VeraFileInput extends define({ ...options, register: false }, setup
       color: var(--vera-fg,light-dark(#0f0f14,#f2f2f5));
       cursor: pointer;
     }
-    :host [data-vera-part="list"][data-vera-file-input-part]:is(:not([hidden]),[hidden="until-found"]) {
+    :host [data-vera-part="list"][data-vera-file-input-part] {
       display: grid;
       gap: .5em;
       list-style: none;
       margin: .75em 0 0;
       padding: 0;
     }
-    :where(:host [data-vera-part="file"][data-vera-file-input-part]:is(:not([hidden]),[hidden="until-found"])) {
+    :where(:host [data-vera-part="file"][data-vera-file-input-part]) {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -83,7 +83,7 @@ export class VeraFileInput extends define({ ...options, register: false }, setup
       color: var(--vera-fg-muted,light-dark(#5f5f6b,#a1a1aa));
       font-variant-numeric: tabular-nums;
     }
-    :where(:host [data-vera-part="reason"][data-vera-file-input-part]:is(:not([hidden]),[hidden="until-found"])) {
+    :where(:host [data-vera-part="reason"][data-vera-file-input-part]) {
       order: 1;
       flex: 1 0 100%;
       color: var(--vera-danger,light-dark(#c4321c,#ff7a66));
@@ -92,7 +92,7 @@ export class VeraFileInput extends define({ ...options, register: false }, setup
       order: 1;
       flex: 1 0 100%;
     }
-    :where(:host [data-vera-part="remove"][data-vera-file-input-part]:is(:not([hidden]),[hidden="until-found"])) {
+    :where(:host [data-vera-part="remove"][data-vera-file-input-part]) {
       display: inline-grid;
       place-items: center;
       flex: none;
@@ -122,7 +122,7 @@ export class VeraFileInput extends define({ ...options, register: false }, setup
       content: "×";
       content: "×" / "";
     }
-    :host [data-vera-part="refusal"][data-vera-file-input-part]:is(:not([hidden]),[hidden="until-found"]) {
+    :host [data-vera-part="refusal"][data-vera-file-input-part] {
       margin: .75em 0 0;
       color: var(--vera-danger,light-dark(#c4321c,#ff7a66));
     }
@@ -142,6 +142,12 @@ export class VeraFileInput extends define({ ...options, register: false }, setup
       :host [data-vera-part="remove"][data-vera-file-input-part]:disabled {
         color: GrayText;
       }
+    }
+    :host([hidden]:not([hidden="until-found"])),
+    :host [data-vera-part="list"][data-vera-file-input-part][hidden]:not([hidden="until-found"]),
+    :host [data-vera-part="file"][data-vera-file-input-part][hidden]:not([hidden="until-found"]),
+    :host [data-vera-part="remove"][data-vera-file-input-part][hidden]:not([hidden="until-found"]) {
+      display: none;
     }
   `;
 }
