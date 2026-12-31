@@ -3,7 +3,8 @@
   "package": "@vera-components/pagination",
   "entries": [
     ".",
-    "./pagination.css"
+    "./pagination.css",
+    "./kit"
   ],
   "components": [
     {

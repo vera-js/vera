@@ -11,7 +11,7 @@ import { sendMouse } from '@web/test-runner-commands';
 
 wire([styles]);
 
-const NAMES = ['avatar-group', 'badge', 'breadcrumb', 'card', 'chip', 'code', 'color-swatch', 'disclosure', 'empty-state', 'meter', 'nav', 'separator', 'skeleton', 'stat', 'steps', 'textarea', 'timeline'];
+const NAMES = ['avatar-group', 'badge', 'breadcrumb', 'card', 'chip', 'code', 'color-swatch', 'disclosure', 'empty-state', 'meter', 'nav', 'pagination', 'separator', 'skeleton', 'stat', 'steps', 'textarea', 'timeline'];
 const ITEMS = '<li data-vera-status="complete"><a href="#a">a</a></li><li hidden>b</li><li aria-current="step">c <span data-vera-part="note">n</span><span data-vera-part="note" hidden>o</span><span data-vera-part="note" hidden="until-found">p</span></li><li data-vera-status="error" aria-current="true">d</li>';
 const FACES = '<li hidden>z</li><li><b>a</b></li><li><b>b</b></li><li><button type="button">+4</button></li>';
 const LINKS = '<li><a href="#a">a</a></li><li><details open><summary>g</summary><ul><li><a href="#b" aria-current="page">b</a></li></ul></details></li><li><details><summary>h</summary><ul><li><a href="#c" aria-current="page">c</a></li></ul></details></li>';
@@ -37,6 +37,7 @@ const STATES = {
   'empty-state': [instead('empty-state', '<b data-vera-part="icon" hidden>i</b><b data-vera-part="actions" hidden>x</b><b data-vera-part="actions" hidden="until-found">x</b><b data-vera-part="icon">i</b><h3>a</h3><p>b</p><b data-vera-part="actions"><button type="button">c</button></b>')],
   meter: [around('meter', 'meter', '', '', '', 'value=".5"'), around('meter', 'meter', '', '', '', 'min="0" max="9" low="3" high="6" optimum="9" value="1"')],
   nav: [around('nav', 'nav', `<ul>${LINKS}</ul>`), around('nav', 'nav', `<ul>${LINKS}</ul>`, ' data-vera-orientation="horizontal"', 'orientation="horizontal"')],
+  pagination: [around('pagination', 'nav', '<ul><li><a href="#a">1</a></li><li><a href="#b" aria-current="page">2</a></li><li hidden>x</li><li><a>3</a></li><li><button type="button" disabled>4</button></li><li><button type="button" hidden>5</button></li></ul><form><select><option>10</option></select><input type="number"><button type="button">Go</button></form>'), around('pagination', 'nav', '<ol hidden><li>x</li></ol><form hidden><input></form><p>x</p>')],
   separator: [instead('separator', 'or'), instead('separator', '', '="vertical"', 'orientation="vertical"'), ['<hr data-vera-separator>', '<vera-separator></vera-separator>']],
   skeleton: [instead('skeleton', '<i>x</i>'), instead('skeleton', '', '="text"', 'shape="text"'), instead('skeleton', '', '="circle"', 'shape="circle"')],
   stat: [around('stat', 'dl', '<div><dt>a</dt><dd>1</dd><dd data-vera-part="change" data-vera-trend="up">b</dd></div><div><dt>c</dt><dd data-vera-part="change" data-vera-trend="flat">d</dd><dd data-vera-part="change" data-vera-trend="up" hidden>e</dd></div><div hidden><dt>f</dt></div><div hidden="until-found"><dt>g</dt></div>'), around('stat', 'dl', '<div><dt>a</dt></div>', '', '', 'hidden'), around('stat', 'dl', '<div><dd data-vera-part="change" data-vera-trend="down">b</dd></div>', ' data-vera-sense="inverse"', 'sense="inverse"')],

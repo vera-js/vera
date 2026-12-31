@@ -32,15 +32,30 @@
       "development": "./dist/development/vera-pagination.js",
       "default": "./dist/vera-pagination.min.js"
     },
-    "./pagination.css": "./dist/vera-pagination.css"
+    "./pagination.css": "./dist/vera-pagination.css",
+    "./kit": "./kit/vera-pagination.js"
   },
   "sideEffects": [
     "./dist/development/vera-pagination.js",
     "./dist/vera-pagination.min.js",
-    "./dist/vera-pagination.css"
+    "./dist/vera-pagination.css",
+    "./kit/vera-pagination.js"
   ],
+  "peerDependencies": {
+    "@verajs/core": "^0.5.3",
+    "@verajs/styles": "^0.2.3"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    },
+    "@verajs/styles": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
+    "kit",
     "components.json",
     "CHANGELOG.md"
   ],
