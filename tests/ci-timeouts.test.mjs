@@ -18,10 +18,13 @@ import { WAIT_ATTEMPTS, WAIT_MS } from '../scripts/wait-for-ci.mjs';
  * MEASURED on 2026-11-21, each rounded UP to the whole unit: 18 CI jobs of 15 green runs on main waited 2–3 s for a
  * runner, but one waited 11.2 minutes; one wait polled 48 times 30.42–30.63 s apart; and of 10 release runs the steps
  * before the wait took at most 0.07 minutes and the steps after it (npm, install, build, publish) at most 4.47.
+ *
+ * AROUND_MINUTES again on 2026-12-31: the build after the wait is the whole build, 21.1 minutes that day; CI's own took 23.9
+ * minutes on one runner and more than 40 on another, so this one may be about 42, and 60 leaves it room.
  */
 const QUEUE_MINUTES = 12;
 const POLL_SECONDS = 1;
-const AROUND_MINUTES = 5;
+const AROUND_MINUTES = 60;
 
 const read = (file) => readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), 'utf8');
 
