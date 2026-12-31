@@ -42,7 +42,11 @@ const imports = Object.fromEntries(manifests.flatMap(([dir, { name, exports = {}
 const tagOf = (text) => /customElements\.define\(\s*['"]([^'"]+)['"]/.exec(text)?.[1];
 const saidOf = (text) => {
   const list = /^\s*static dependencies = \[([^\]]*)\];/m.exec(text)?.[1];
-  return list === undefined ? null : [...list.matchAll(/'([^']+)'/g)].map(([, name]) => name);
+  if (list === undefined) return null;
+  const names = [...list.matchAll(/(['"])([^'"]+)\1/g)].map(([, , name]) => name);
+  /** A list that is read as empty and isn't would be measured as one that needs no script. */
+  if (names.length !== list.split(',').filter((each) => each.trim() !== '').length) throw new Error(`its dependencies can't be read, names in quotes with commas between: [${list}]`);
+  return names;
 };
 const manifestAttributes = (file, tag) => {
   const found = [join(dirname(file), 'custom-elements.json'), join(dirname(dirname(file)), 'custom-elements.json')].filter((each) => existsSync(each));
@@ -339,9 +343,10 @@ const without = [];
 const browsers = [];
 try {
   for (const engine of ENGINES) browsers.push([engine, await playwright[engine].launch()]);
-  for (const { component, packages, reason } of PLANTS) {
-    const why = await short(component, packages, browsers.slice(0, 1));
-    if (why === null || !reason.test(why)) throw new Error(`CONTROL: ${component.tag} says ${JSON.stringify(packages)}, which is not enough, and it read ${why ?? 'enough'}`);
+  /** In each engine: what is heard goes by the text of a stack, which each writes its own way. */
+  for (const browser of browsers) for (const { component, packages, reason } of PLANTS) {
+    const why = await short(component, packages, [browser]);
+    if (why === null || !reason.test(why)) throw new Error(`CONTROL, ${browser[0]}: ${component.tag} says ${JSON.stringify(packages)}, which is not enough, and it read ${why ?? 'enough'}`);
   }
   const given = arg('states');
   const states = given === undefined ? await statesOf() : () => readFileSync(given, 'utf8').split('<!-- state -->').map((each) => each.trim());
