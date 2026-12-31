@@ -13,6 +13,14 @@ export class VeraImageCropper extends define({ ...options, shadow: false, regist
     :host [data-vera-part="frame"] {
       border: 2px solid var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)));
       box-shadow: 0 0 0 100vmax var(--vera-image-cropper-shade,rgb(0 0 0/.5));
+      position: absolute;
+      box-sizing: border-box;
+      cursor: move;
+      touch-action: none;
+      left: calc(var(--vera-image-cropper-left)*1%);
+      top: calc(var(--vera-image-cropper-top)*1%);
+      width: calc(var(--vera-image-cropper-width)*1%);
+      height: calc(var(--vera-image-cropper-height)*1%);
     }
     :host [data-handle]::after {
       content: "";
@@ -44,16 +52,6 @@ export class VeraImageCropper extends define({ ...options, shadow: false, regist
       display: block;
       max-inline-size: 100%;
       block-size: auto;
-    }
-    :host [data-vera-part="frame"] {
-      position: absolute;
-      box-sizing: border-box;
-      cursor: move;
-      touch-action: none;
-      left: calc(var(--vera-image-cropper-left)*1%);
-      top: calc(var(--vera-image-cropper-top)*1%);
-      width: calc(var(--vera-image-cropper-width)*1%);
-      height: calc(var(--vera-image-cropper-height)*1%);
     }
     :host [data-vera-part="frame"][data-whole] {
       touch-action: auto;

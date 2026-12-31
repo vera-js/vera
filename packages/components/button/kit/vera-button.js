@@ -36,6 +36,9 @@ export class VeraButton extends define({ ...options, shadow: false, register: fa
       -webkit-tap-highlight-color: transparent;
       --_vera-button-intent: var(--vera-fg,light-dark(#0f0f14,#f2f2f5));
       --_vera-button-on: var(--vera-surface,light-dark(#fff,#17171c));
+      background: transparent;
+      color: var(--_vera-button-intent);
+      border-color: color-mix(in srgb,var(--_vera-button-intent) 35%,transparent);
     }
     :host [data-vera-button][data-vera-variant="brand"] {
       --_vera-button-intent: var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)));
@@ -44,11 +47,6 @@ export class VeraButton extends define({ ...options, shadow: false, register: fa
     :host [data-vera-button][data-vera-variant="danger"] {
       --_vera-button-intent: var(--vera-danger,light-dark(#c4321c,#ff7a66));
       --_vera-button-on: var(--vera-accent-fg,light-dark(#fff,#0c0c10));
-    }
-    :where(:host [data-vera-button]) {
-      background: transparent;
-      color: var(--_vera-button-intent);
-      border-color: color-mix(in srgb,var(--_vera-button-intent) 35%,transparent);
     }
     :where(:host [data-vera-button][data-vera-appearance="filled"]) {
       background: var(--_vera-button-intent);

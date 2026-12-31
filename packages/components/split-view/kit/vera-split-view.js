@@ -57,8 +57,6 @@ export class VeraSplitView extends define({ ...options, shadow: false, register:
       min-inline-size: 0;
       min-block-size: 0;
       overflow: auto;
-    }
-    :host [data-vera-pane] {
       box-sizing: border-box;
     }
     :host > [data-vera-part="divider"] {

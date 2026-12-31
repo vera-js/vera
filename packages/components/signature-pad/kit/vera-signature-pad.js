@@ -15,8 +15,6 @@ export class VeraSignaturePad extends define({ ...options, shadow: false, regist
       border: 1px solid var(--vera-border-control,light-dark(#8a8a96,#686874));
       border-radius: var(--vera-radius,8px);
       background: var(--vera-surface,light-dark(#fff,#17171c));
-    }
-    :host [data-vera-part="pad"] {
       display: block;
       box-sizing: border-box;
       inline-size: 100%;

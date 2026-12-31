@@ -48,6 +48,10 @@ export class VeraCommandPalette extends define({ ...options, shadow: false, regi
     }
     :host [data-vera-command-palette="list"] {
       padding: 8px;
+      box-sizing: border-box;
+      max-block-size: min(24em,60vh);
+      overflow: auto;
+      overscroll-behavior: contain;
     }
     :where(:host [data-vera-command-palette="group-label"]) {
       display: block;
@@ -139,12 +143,6 @@ export class VeraCommandPalette extends define({ ...options, shadow: false, regi
     :host [data-vera-command-palette="dialog"] {
       margin: auto;
       margin-block-start: var(--_vera-command-palette-above,auto);
-    }
-    :host [data-vera-command-palette="list"] {
-      box-sizing: border-box;
-      max-block-size: min(24em,60vh);
-      overflow: auto;
-      overscroll-behavior: contain;
     }
     :where(:host) :where([data-vera-command-palette="list"], [data-vera-command-palette="group"]) {
       display: flex;

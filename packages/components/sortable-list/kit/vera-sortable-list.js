@@ -107,6 +107,7 @@ export class VeraSortableList extends define({ ...options, shadow: false, regist
       -webkit-user-select: none;
       user-select: none;
       -webkit-touch-callout: none;
+      touch-action: none !important;
     }
     :host([data-vera-sorting]) {
       -webkit-user-select: none;
@@ -121,9 +122,6 @@ export class VeraSortableList extends define({ ...options, shadow: false, regist
     }
     :where(:host, :host button[data-vera-part="handle"], :host button:is([data-vera-part="earlier"],[data-vera-part="later"]))[hidden]:not([hidden="until-found"]) {
       display: none;
-    }
-    :host button[data-vera-part="handle"] {
-      touch-action: none !important;
     }
   `;
 }

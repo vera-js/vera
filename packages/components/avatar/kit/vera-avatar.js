@@ -12,8 +12,6 @@ export class VeraAvatar extends define({ ...options, shadow: false, register: fa
   static styles = css`
     :host {
       display: inline-block;
-    }
-    :host {
       position: relative;
       flex: none;
       vertical-align: middle;

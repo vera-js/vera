@@ -51,6 +51,10 @@ export class VeraDatePicker extends define({ ...options, shadow: false, register
       color: var(--vera-fg,light-dark(#0f0f14,#f2f2f5));
       box-shadow: var(--vera-shadow,0 1px 2px light-dark(rgb(0 0 0/.05),rgb(0 0 0/.4)),0 8px 24px -8px light-dark(rgb(0 0 0/.14),rgb(0 0 0/.6)));
       font: inherit;
+      box-sizing: border-box;
+      max-inline-size: calc(100vi - 8px);
+      max-block-size: calc(100dvb - 8px);
+      overflow: auto;
     }
     :where(:host [data-vera-date-picker-part="clear"]) {
       display: block;
@@ -116,8 +120,6 @@ export class VeraDatePicker extends define({ ...options, shadow: false, register
       }
       :host [data-vera-date-picker-part="popup"][data-vera-crossed] {
         position-area: none;
-      }
-      :host [data-vera-date-picker-part="popup"][data-vera-crossed] {
         inset: auto;
         top: anchor(bottom);
         inset-inline-start: anchor(self-start);
@@ -141,12 +143,6 @@ export class VeraDatePicker extends define({ ...options, shadow: false, register
         inset-inline-end: anchor(self-start);
         position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, --vera-slide, flip-inline --vera-slide;
       }
-    }
-    :host [data-vera-date-picker-part="popup"] {
-      box-sizing: border-box;
-      max-inline-size: calc(100vi - 8px);
-      max-block-size: calc(100dvb - 8px);
-      overflow: auto;
     }
     :host [data-vera-date-picker-part="input"]::-webkit-calendar-picker-indicator {
       display: none;

@@ -120,10 +120,12 @@ export class VeraKanban extends define({ ...options, shadow: false, register: fa
       -webkit-user-select: none;
       user-select: none;
       -webkit-touch-callout: none;
+      touch-action: none !important;
     }
     :host([data-vera-sorting]) {
       -webkit-user-select: none;
       user-select: none;
+      scroll-snap-type: none !important;
     }
     :host [data-vera-lifted] {
       position: relative;
@@ -140,12 +142,6 @@ export class VeraKanban extends define({ ...options, shadow: false, register: fa
     }
     :where(:host, :host button[data-vera-part="handle"]):where([hidden]:not([hidden="until-found"])) {
       display: none;
-    }
-    :host button[data-vera-part="handle"] {
-      touch-action: none !important;
-    }
-    :host([data-vera-sorting]) {
-      scroll-snap-type: none !important;
     }
   `;
 }

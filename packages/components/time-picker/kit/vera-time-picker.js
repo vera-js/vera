@@ -52,6 +52,11 @@ export class VeraTimePicker extends define({ ...options, shadow: false, register
       box-shadow: var(--vera-shadow,0 1px 2px light-dark(rgb(0 0 0/.05),rgb(0 0 0/.4)),0 8px 24px -8px light-dark(rgb(0 0 0/.14),rgb(0 0 0/.6)));
       font: inherit;
       font-variant-numeric: tabular-nums;
+      box-sizing: border-box;
+      max-inline-size: calc(100vi - 8px);
+      max-block-size: min(20em,100dvb - 8px);
+      overflow: auto;
+      overscroll-behavior: contain;
     }
     :host [data-vera-time-picker-part="option"] {
       box-sizing: border-box;
@@ -135,8 +140,6 @@ export class VeraTimePicker extends define({ ...options, shadow: false, register
       }
       :host [data-vera-time-picker-part="popup"][data-vera-crossed] {
         position-area: none;
-      }
-      :host [data-vera-time-picker-part="popup"][data-vera-crossed] {
         inset: auto;
         top: anchor(bottom);
         inset-inline-start: anchor(self-start);
@@ -160,13 +163,6 @@ export class VeraTimePicker extends define({ ...options, shadow: false, register
         inset-inline-end: anchor(self-start);
         position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, --vera-slide, flip-inline --vera-slide;
       }
-    }
-    :host [data-vera-time-picker-part="popup"] {
-      box-sizing: border-box;
-      max-inline-size: calc(100vi - 8px);
-      max-block-size: min(20em,100dvb - 8px);
-      overflow: auto;
-      overscroll-behavior: contain;
     }
     :host [data-vera-time-picker-part="input"]::-webkit-calendar-picker-indicator {
       display: none;

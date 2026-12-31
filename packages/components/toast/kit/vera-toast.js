@@ -26,6 +26,9 @@ export class VeraToast extends define({ ...options, shadow: false, register: fal
       color: var(--vera-fg,light-dark(#0f0f14,#f2f2f5));
       box-shadow: var(--vera-shadow,0 1px 2px light-dark(rgb(0 0 0/.05),rgb(0 0 0/.4)),0 8px 24px -8px light-dark(rgb(0 0 0/.14),rgb(0 0 0/.6)));
       overflow-wrap: anywhere;
+      pointer-events: auto;
+      flex: none;
+      touch-action: pan-y;
     }
     :host > [data-vera-toast-state][data-variant="success"] {
       --_vera-toast-edge: var(--vera-success,light-dark(#1a7f37,#4ac26b));
@@ -136,11 +139,6 @@ export class VeraToast extends define({ ...options, shadow: false, register: fal
     :host(:is([placement="top"],[placement="bottom"]):popover-open) {
       inset-inline: 0;
       margin-inline: auto;
-    }
-    :host > [data-vera-toast-state] {
-      pointer-events: auto;
-      flex: none;
-      touch-action: pan-y;
     }
     :where(:host) {
       --_vera-toast-out: var(--vera-toast-distance,100%) 0;

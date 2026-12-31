@@ -229,8 +229,55 @@ const share = (a, b) => {
   return x === y || x.startsWith(`${y}-`) || y.startsWith(`${x}-`);
 };
 
+/**
+ * Joins the rules of one list that say the same selectors: the later one's declarations go up to the first, or the
+ * first's down to the later. Neither may pass a rule of the same weight that can match the same node and says one of the
+ * properties that move, so nothing on the page changes. Two that can't be joined stay, and are given to `apart`.
+ */
+const join = (list, all, weighs, nameFor, apart) => {
+  const said = (body) => body.map((d) => `${nameOf(d)}${/!important/.test(d) ? '!' : ''}`);
+  const clash = (xs, ys) => xs.some((x) => ys.some((y) => x.endsWith('!') === y.endsWith('!') && share(x.replace('!', ''), y.replace('!', ''))));
+  const passes = (rule, from, to) =>
+    all.slice(from, to).every((each) => rule.selectors.every((one) => weighs(one) !== weighs(each) || !meet(one.about, each.about, one.depth, each.depth) || !clash(said(rule.body), said(each.rule.body))));
+  const leave = (from, to) => {
+    for (const one of from.selectors) {
+      if (one.shows) for (const each of to.selectors) each.shows = true;
+      all.splice(all.indexOf(one), 1);
+    }
+  };
+  const out = [];
+  for (const rule of list) {
+    if (rule.selectors === undefined) {
+      out.push(rule);
+      continue;
+    }
+    const name = nameFor(rule);
+    const at = out.findIndex((other) => other.selectors !== undefined && nameFor(other) === name);
+    const first = out[at];
+    if (first === undefined) {
+      out.push(rule);
+      continue;
+    }
+    const from = all.indexOf(first.selectors.at(-1)) + 1;
+    const to = all.indexOf(rule.selectors[0]);
+    /** A declaration both say is said once, where the later one's value is the one that counts. */
+    const merged = [...first.body.filter((d) => !rule.body.some((e) => said([d])[0] === said([e])[0])), ...rule.body];
+    if (passes(rule, from, to)) {
+      first.body = merged;
+      leave(rule, first);
+      continue;
+    } else if (passes(first, from, to)) {
+      rule.body = merged;
+      out.splice(at, 1);
+      leave(first, rule);
+    } else apart?.(name);
+    out.push(rule);
+  }
+  return out;
+};
+
 /** `rules` as text; `marks`: the attributes the component writes on its own tag, each read as `:host`, and one with a `?` that it writes only sometimes. */
-export const write = (rules, marks, both, pad = '') => {
+export const write = (rules, marks, both, pad = '', apart = undefined) => {
   const all = [];
   const hides = new Set();
   const collect = (list) => {
@@ -244,7 +291,7 @@ export const write = (rules, marks, both, pad = '') => {
           const opens = fromHost(opened(selector), marks, both, ':host');
           const keeps = fromHost(selector, marks, both, ':where(:host)');
           return opens.map((text, i) => {
-            const one = { was: weight(each.trim()), plain: text, kept: keeps[i], about: subject(selector), names: rule.body.filter((d) => !/!important/.test(d)).map(nameOf), shows: rule.body.some((d) => /^display\s*:(?!\s*none)/.test(d)), open: true };
+            const one = { was: weight(each.trim()), plain: text, kept: keeps[i], about: subject(selector), names: rule.body.filter((d) => !/!important/.test(d)).map(nameOf), shows: rule.body.some((d) => /^display\s*:(?!\s*none)/.test(d)), open: true, rule };
             one.weighs = weight(one.plain);
             one.depth = depthOf(one.plain);
             all.push(one);
@@ -266,6 +313,12 @@ export const write = (rules, marks, both, pad = '') => {
         again = true;
       }
   }
+  const nameFor = (rule) => [...new Set(rule.selectors.map((one) => (one.open ? one.plain : one.kept)))].join(',\n');
+  const joinIn = (list) => {
+    for (const rule of list) if (rule.selectors === undefined && rule.body !== null && typeof rule.body[0] === 'object' && GROUP.test(rule.head)) rule.body = joinIn(rule.body);
+    return join(list, all, weighs, nameFor, apart);
+  };
+  rules = joinIn(rules);
   const value = (declaration) => {
     const at = declaration.indexOf(':');
     return `${declaration.slice(0, at).trim()}: ${split(declaration.slice(at + 1), ',').map((each) => each.trim()).join(', ').replace(/\s*!important$/, ' !important')}`;
@@ -274,7 +327,7 @@ export const write = (rules, marks, both, pad = '') => {
     list
       .map(({ head, body, selectors }) => {
         if (body === null) return `${pad}${head};`;
-        const name = selectors === undefined ? head.replace(/(\([\w-]+):(?=\S)/g, '$1: ') : [...new Set(selectors.map((one) => (one.open ? one.plain : one.kept)))].join(`,\n${pad}`);
+        const name = selectors === undefined ? head.replace(/(\([\w-]+):(?=\S)/g, '$1: ') : nameFor({ selectors }).replaceAll('\n', `\n${pad}`);
         return `${pad}${name} {\n${typeof body[0] === 'object' ? print(body, `${pad}  `) : body.map((d) => `${pad}  ${value(d)};`).join('\n')}\n${pad}}`;
       })
       .join('\n');

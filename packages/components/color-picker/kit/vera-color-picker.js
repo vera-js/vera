@@ -20,6 +20,12 @@ export class VeraColorPicker extends define({ ...options, shadow: false, registe
       block-size: 160px;
       border-radius: var(--vera-radius,8px);
       border: 1px solid var(--vera-border-control,light-dark(#8a8a96,#686874));
+      position: relative;
+      touch-action: none;
+      forced-color-adjust: none;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      background: linear-gradient(#0000,#000), linear-gradient(to right,#fff,hsl(var(--_vera-color-picker-hue) 100% 50%));
     }
     :host > [data-vera-part="panel"] [data-vera-part="thumb"] {
       border: 2px solid #fff;
@@ -42,17 +48,13 @@ export class VeraColorPicker extends define({ ...options, shadow: false, registe
       block-size: 24px;
       border-radius: var(--vera-radius,8px);
       border: 1px solid var(--vera-border-control,light-dark(#8a8a96,#686874));
-    }
-    :host {
-      display: block;
-    }
-    :host > [data-vera-part="panel"] [data-vera-part="area"] {
-      position: relative;
-      touch-action: none;
       forced-color-adjust: none;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
-      background: linear-gradient(#0000,#000), linear-gradient(to right,#fff,hsl(var(--_vera-color-picker-hue) 100% 50%));
+      background: linear-gradient(var(--vera-color-picker-color),var(--vera-color-picker-color)), repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/16px 16px;
+    }
+    :host {
+      display: block;
     }
     :host > [data-vera-part="panel"] [data-vera-part="area"] input {
       position: absolute;
@@ -84,12 +86,6 @@ export class VeraColorPicker extends define({ ...options, shadow: false, registe
     }
     :host > [data-vera-part="panel"] [data-vera-part="alpha"] {
       background: linear-gradient(to right,#0000,var(--_vera-color-picker-opaque)), repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/16px 16px;
-    }
-    :host > [data-vera-part="panel"] [data-vera-part="swatch"] {
-      forced-color-adjust: none;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-      background: linear-gradient(var(--vera-color-picker-color),var(--vera-color-picker-color)), repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/16px 16px;
     }
     :host([hidden]:not([hidden="until-found"])) {
       display: none;

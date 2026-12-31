@@ -53,6 +53,11 @@ export class VeraCombobox extends define({ ...options, shadow: false, register: 
       font: inherit;
       text-align: start;
       list-style: none;
+      box-sizing: border-box;
+      max-block-size: 20em;
+      max-inline-size: calc(100vi - 16px);
+      overflow: auto;
+      overscroll-behavior: contain;
     }
     :where(:host [data-vera-combobox-part="option"]) {
       box-sizing: border-box;
@@ -130,13 +135,6 @@ export class VeraCombobox extends define({ ...options, shadow: false, register: 
       :host [data-vera-combobox-part="option"][aria-selected="true"] [data-vera-combobox-part="option-label"] {
         color: HighlightText;
       }
-    }
-    :host [data-vera-combobox-part="list"] {
-      box-sizing: border-box;
-      max-block-size: 20em;
-      max-inline-size: calc(100vi - 16px);
-      overflow: auto;
-      overscroll-behavior: contain;
     }
     :where(:host([hidden]:not([hidden="until-found"])), [data-vera-combobox-part][hidden]:not([hidden="until-found"])) {
       display: none;

@@ -18,6 +18,7 @@ export class VeraFileBrowser extends define({ ...options, shadow: false, registe
       padding: 1rem;
       border: 1px solid var(--vera-border,light-dark(#e4e4ea,#2e2e37));
       border-radius: var(--vera-radius,8px);
+      margin: auto;
     }
     :host [data-vera-part="empty"] {
       color: var(--vera-fg-muted,light-dark(#5f5f6b,#a1a1aa));
@@ -48,10 +49,6 @@ export class VeraFileBrowser extends define({ ...options, shadow: false, registe
         max-block-size: 12rem;
         overflow: auto;
       }
-    }
-    :where(:host [data-vera-part="dialog"]),
-    :where(:host [data-vera-part="conflict"]) {
-      margin: auto;
     }
     :host [data-vera-part="contents"] {
       min-inline-size: 0;

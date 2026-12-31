@@ -74,8 +74,8 @@ if (!customElements.get('vera-select')) customElements.define('vera-select', Ver
 `;
 };
 
-/** The kit file of the package at `dir`. */
-export const kitOf = async (dir) => {
+/** The kit file of the package at `dir`; `said` is given a line for each rule that couldn't be joined with another of its selectors. */
+export const kitOf = async (dir, said = undefined) => {
   const { name, version, description } = manifestOf(dir);
   if (name === '@vera-components/select') return selectOf(dir);
   const source = readFileSync(join(ROOT, dir, 'src/element.ts'), 'utf8');
@@ -84,7 +84,7 @@ export const kitOf = async (dir) => {
   if (!tag || (!call && !SHEETLESS.has(tag))) throw new Error(`${dir}: no ${tag ? 'host sheet' : 'tag'} in element.ts`);
   const sheet = !call ? ':host{}' : (await textOf(dir, source, call[1])) + (call[2] ? await textOf(dir, source, call[2]) : '');
   /** A sign written by its number is written as itself, so the file has no backslash and reads the same whatever `css` does with one. */
-  let css = write(parse(sheet), marksOf(tag), BOTH.get(tag), '    ').replace(/\\([\da-f]{1,6}) ?/gi, (all, code) => {
+  let css = write(parse(sheet), marksOf(tag), BOTH.get(tag), '    ', (selectors) => said?.(`${name}: two rules stay for ${selectors}, a rule between them competes with both`)).replace(/\\([\da-f]{1,6}) ?/gi, (all, code) => {
     const sign = String.fromCodePoint(parseInt(code, 16));
     if (/[\p{Cc}"'\\`]/u.test(sign)) throw new Error(`${dir}: ${all} written as itself would end the string it stands in`);
     return sign;
@@ -126,7 +126,7 @@ if (process.argv[1] && import.meta.filename === process.argv[1]) {
   if (dirs.length === 0) throw new Error('no package has a ./kit entry');
   for (const dir of dirs) {
     const file = join(ROOT, dir, manifestOf(dir).exports['./kit']);
-    const text = await kitOf(dir);
+    const text = await kitOf(dir, check ? undefined : console.log);
     if (FIELD.test(text)) throw new Error(`${dir}: a line of its top comment reads as a field: ${FIELD.exec(text)[0]}`);
     if (existsSync(file) && readFileSync(file, 'utf8') === text) continue;
     if (check) stale.push(dir);

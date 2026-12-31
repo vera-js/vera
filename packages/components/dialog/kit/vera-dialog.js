@@ -15,6 +15,10 @@ export class VeraDialog extends define({ ...options, shadow: false, register: fa
       place-items: center;
       block-size: 24px;
       margin-block: -16px 8px;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
     }
     :host > dialog[data-vera-part="dialog"] > [data-vera-part="handle"]::before {
       content: "";
@@ -38,6 +42,8 @@ export class VeraDialog extends define({ ...options, shadow: false, register: fa
       background: var(--vera-surface,light-dark(#fff,#17171c));
       color: var(--vera-fg,light-dark(#0f0f14,#f2f2f5));
       box-shadow: var(--vera-shadow,0 1px 2px light-dark(rgb(0 0 0/.05),rgb(0 0 0/.4)),0 8px 24px -8px light-dark(rgb(0 0 0/.14),rgb(0 0 0/.6)));
+      overscroll-behavior: contain;
+      margin: auto;
     }
     :host > dialog[data-vera-part="dialog"]::backdrop {
       background: var(--vera-dialog-backdrop,rgb(0 0 0/.45));
@@ -123,20 +129,10 @@ export class VeraDialog extends define({ ...options, shadow: false, register: fa
         }
       }
     }
-    :host > dialog[data-vera-part="dialog"] {
-      overscroll-behavior: contain;
-      margin: auto;
-    }
     :host([nonmodal]) > dialog[data-vera-part="dialog"] {
       position: fixed;
       inset: 0;
       z-index: 50;
-    }
-    :host > dialog[data-vera-part="dialog"] > [data-vera-part="handle"] {
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
-      cursor: grab;
     }
     @media (width>=640px) {
       :host([placement="end"]) > dialog[data-vera-part="dialog"],
