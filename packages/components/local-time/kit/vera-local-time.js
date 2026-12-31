@@ -1,5 +1,5 @@
 /**
- * @vera-components/local-time 0.1.3
+ * @vera-components/local-time 0.1.4
  *
  * <vera-local-time>: The author's own <time>, written as a date and time in the reader's zone and the page's language.
  * It has no look of its own; `static styles`, here, begins empty. What it does is @vera-components/local-time/behavior.

@@ -1,5 +1,5 @@
 /**
- * @vera-components/virtual-list 0.2.3
+ * @vera-components/virtual-list 0.2.4
  *
  * <vera-virtual-list>: A long list that renders only the rows near what is seen.
  * How it looks is `static styles`, here. What it does is @vera-components/virtual-list/behavior.

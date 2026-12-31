@@ -1,5 +1,5 @@
 /**
- * @vera-components/time-picker 0.2.5
+ * @vera-components/time-picker 0.2.6
  *
  * <vera-time-picker>: A list of times for your own <input type="time">.
  * How it looks is `static styles`, here. What it does is @vera-components/time-picker/behavior.

@@ -1,5 +1,5 @@
 /**
- * @vera-components/table 0.1.5
+ * @vera-components/table 0.1.6
  *
  * <vera-table>: A look for your own <table> (zebra, density, borders, sticky header and first column, a scrolling wrapper, rows that stack where it is narrow), with sorting by a press on a header's button, row selection by your own checkboxes, rows that open to show their details, and, by entries of their own, columns resized by a handle and columns moved.
  * How it looks is `static styles`, here. What it does is @vera-components/table/behavior, and what stands in it is the page's own.

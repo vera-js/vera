@@ -1,5 +1,5 @@
 /**
- * @vera-components/menu 0.2.5
+ * @vera-components/menu 0.2.6
  *
  * <vera-menu>: An action menu over the author's own markup.
  * How it looks is `static styles`, here. What it does is @vera-components/menu/behavior.

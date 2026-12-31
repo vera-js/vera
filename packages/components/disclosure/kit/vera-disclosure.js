@@ -1,5 +1,5 @@
 /**
- * @vera-components/disclosure 0.2.2
+ * @vera-components/disclosure 0.2.3
  *
  * <vera-disclosure>: A look for your own <details>.
  * How it looks is `static styles`, here. What stands in it is the page's own, and it works with no script.

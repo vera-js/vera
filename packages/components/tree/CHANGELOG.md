@@ -1,5 +1,19 @@
 # @vera-components/tree
 
+## 0.2.6
+
+### Patch Changes
+
+- 2f6f7f0: In the `./kit` file, the field of a rename in a tree with `selection="checkbox"` starts its text where the label's stood, behind the box, as the tag's own does. It stood 20 px before it. A copy of the file needs the rule by hand, as the last one of `static styles`:
+  
+  ```css
+  :host([selection="checkbox"]) [data-vera-part="tree"] [role="treeitem"][aria-checked] > [data-vera-part="rename"] {
+    max-inline-size: calc(100% - 2.5em - 1px);
+    margin-inline-start: calc(2.5em + 1px);
+  }
+  ```
+- 0e08a63: The README shows the `wire` line for the `./kit` file in a file of its own, imported first. In one file, as it stood, the imports run first, and a tag that is in the page's HTML already had no look, or drew nothing.
+
 ## 0.2.5
 
 ### Patch Changes

@@ -1,5 +1,5 @@
 /**
- * @vera-components/color-picker 0.2.5
+ * @vera-components/color-picker 0.2.6
  *
  * <vera-color-picker>: A color, typed or picked.
  * How it looks is `static styles`, here. What it does is @vera-components/color-picker/behavior.

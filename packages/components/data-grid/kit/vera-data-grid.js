@@ -1,5 +1,5 @@
 /**
- * @vera-components/data-grid 0.2.4
+ * @vera-components/data-grid 0.2.5
  *
  * <vera-data-grid>: Your own table, its cells gone through by the arrow keys with one tab stop, edited in a field laid over the cell, and, by an entry of its own, its rows filtered by a search field of yours.
  * How it looks is `static styles`, here. What it does is @vera-components/data-grid/behavior.

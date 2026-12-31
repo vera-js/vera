@@ -1,5 +1,11 @@
 # @vera-components/format-number
 
+## 0.1.4
+
+### Patch Changes
+
+- 0e08a63: The README shows the `wire` line for the `./kit` file in a file of its own, imported first. In one file, as it stood, the imports run first, and a tag that is in the page's HTML already had no look, or drew nothing.
+
 ## 0.1.3
 
 ### Patch Changes

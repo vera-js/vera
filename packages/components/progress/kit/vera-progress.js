@@ -1,5 +1,5 @@
 /**
- * @vera-components/progress 0.2.3
+ * @vera-components/progress 0.2.4
  *
  * <vera-progress>: The author's own <progress>, drawn as a bar or a ring by variant and scale.
  * How it looks is `static styles`, here. What it does is @vera-components/progress/behavior.

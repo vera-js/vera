@@ -1,5 +1,5 @@
 /**
- * @vera-components/file-input 0.2.3
+ * @vera-components/file-input 0.2.4
  *
  * <vera-file-input>: Your own <input type=file>, wired in place as a drop zone.
  * How it looks is `static styles`, here. What it does is @vera-components/file-input/behavior.

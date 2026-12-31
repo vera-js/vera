@@ -1,5 +1,5 @@
 /**
- * @vera-components/combobox 0.2.5
+ * @vera-components/combobox 0.2.6
  *
  * <vera-combobox>: A text field with suggestions over your own <input list> and <datalist>.
  * How it looks is `static styles`, here. What it does is @vera-components/combobox/behavior.

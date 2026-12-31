@@ -1,5 +1,5 @@
 /**
- * @vera-components/select 0.2.8
+ * @vera-components/select 0.2.9
  *
  * <vera-select>: A select of its own drawing that submits in a form as the native one does.
  * How it looks is `static styles`, here. What it does is @vera-components/select/behavior.

@@ -1,5 +1,5 @@
 /**
- * @vera-components/steps 0.2.3
+ * @vera-components/steps 0.2.4
  *
  * <vera-steps>: A look for your own ordered list that says where someone is in a sequence.
  * How it looks is `static styles`, here. What stands in it is the page's own, and it works with no script.

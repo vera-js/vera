@@ -1,5 +1,5 @@
 /**
- * @vera-components/image 0.2.1
+ * @vera-components/image 0.2.2
  *
  * <vera-image>: A placeholder behind and a fallback over the image you write, with no element and nothing per image.
  * How it looks is `static styles`, here. What it does is @vera-components/image/behavior, and what stands in it is the page's own.

@@ -1,5 +1,12 @@
 # @vera-components/resizer
 
+## 0.2.5
+
+### Patch Changes
+
+- 0e08a63: The README shows the `wire` line for the `./kit` file in a file of its own, imported first. In one file, as it stood, the imports run first, and a tag that is in the page's HTML already had no look, or drew nothing.
+- d99abba: The README names the plural forms of the size's words as they are read: `data-vera-value-text-one`, `-few`, `-other` and so on.
+
 ## 0.2.4
 
 ### Patch Changes

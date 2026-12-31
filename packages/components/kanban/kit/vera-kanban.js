@@ -1,5 +1,5 @@
 /**
- * @vera-components/kanban 0.2.4
+ * @vera-components/kanban 0.2.5
  *
  * <vera-kanban>: Columns of cards, put in order and moved from one column to another by their user, over the author's own headings and lists.
  * How it looks is `static styles`, here. What it does is @vera-components/kanban/behavior.

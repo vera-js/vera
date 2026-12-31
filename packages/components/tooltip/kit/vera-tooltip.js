@@ -1,5 +1,5 @@
 /**
- * @vera-components/tooltip 0.2.3
+ * @vera-components/tooltip 0.2.4
  *
  * <vera-tooltip>: A tooltip on markup you write.
  * How it looks is `static styles`, here. What it does is @vera-components/tooltip/behavior, and what stands in it is the page's own.

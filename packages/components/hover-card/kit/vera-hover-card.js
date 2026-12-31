@@ -1,5 +1,5 @@
 /**
- * @vera-components/hover-card 0.2.3
+ * @vera-components/hover-card 0.2.4
  *
  * <vera-hover-card>: A preview of where a link goes, shown on hover and keyboard focus.
  * How it looks is `static styles`, here. What it does is @vera-components/hover-card/behavior, and what stands in it is the page's own.

@@ -1,5 +1,5 @@
 /**
- * @vera-components/image-cropper 0.2.4
+ * @vera-components/image-cropper 0.2.5
  *
  * <vera-image-cropper>: Choosing a part of an image.
  * How it looks is `static styles`, here. What it does is @vera-components/image-cropper/behavior.

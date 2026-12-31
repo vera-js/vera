@@ -1,5 +1,20 @@
 # @vera-components/menu
 
+## 0.2.6
+
+### Patch Changes
+
+- 85de5f4: In the `./kit` file, a submenu inside a submenu no longer hangs Chromium when it opens. A copy of the file needs the edit by hand, in four lines of `static styles`. Each is the first line of its rule; the line under it stays:
+  
+  - `:host([popover]) :where(:host > [slot="trigger"], [popovertarget][aria-haspopup="menu"])::after,` becomes `:host([popover]) :where([data-vera-menu] > [slot="trigger"], [popovertarget][aria-haspopup="menu"])::after,`
+  - `:host([popover]) :where(:host > [slot="trigger"], [popovertarget][aria-haspopup="menu"]):dir(rtl)::after,` becomes `:host([popover]) :where([data-vera-menu] > [slot="trigger"], [popovertarget][aria-haspopup="menu"]):dir(rtl)::after,`
+  - `:where(:host([popover])) :where(:host > [slot="trigger"][data-vera-expanded], [popovertarget][data-vera-expanded]),` becomes `:where(:host([popover])) :where([data-vera-menu] > [slot="trigger"][data-vera-expanded], [popovertarget][data-vera-expanded]),`
+  - `:where(:host([popover])) :where(:host(:not([popover],[hidden]))),` becomes `:where(:host([popover])) :where([data-vera-menu]:not([popover],[hidden])),`
+  
+  The first two are what hangs.
+- 82d16ec: In the `./kit` file, a popup that fits on neither side of its button slides into the window, as the tag's own does. The rule for it stood behind a selector, where a browser drops it. In a copy of the file, take `:host` or `:where(:host)` out of the line that says `@position-try --vera-slide {`.
+- 0e08a63: The README shows the `wire` line for the `./kit` file in a file of its own, imported first. In one file, as it stood, the imports run first, and a tag that is in the page's HTML already had no look, or drew nothing.
+
 ## 0.2.5
 
 ### Patch Changes

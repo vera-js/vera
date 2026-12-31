@@ -1,5 +1,5 @@
 /**
- * @vera-components/textarea 0.2.2
+ * @vera-components/textarea 0.2.3
  *
  * <vera-textarea>: A look for the textarea you write.
  * How it looks is `static styles`, here. What stands in it is the page's own, and it works with no script.

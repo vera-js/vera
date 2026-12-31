@@ -1,5 +1,12 @@
 # @vera-components/input
 
+## 0.2.7
+
+### Patch Changes
+
+- 70262e7: `./behavior` gives the element its `value` property, as the tag has it, so the `./kit` file has it too: reading it says the current text, and writing it shows in the field. Without it a value that a script or a framework set was lost: a field made by a script and filled before it was added to its form was sent empty, and one in the page's HTML was sent with its old text. A `value` in the HTML was right. A copy of the file has the property by the update of the package.
+- 0e08a63: The README shows the `wire` line for the `./kit` file in a file of its own, imported first. In one file, as it stood, the imports run first, and a tag that is in the page's HTML already had no look, or drew nothing.
+
 ## 0.2.6
 
 ### Patch Changes

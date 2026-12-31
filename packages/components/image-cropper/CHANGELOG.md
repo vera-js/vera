@@ -1,5 +1,12 @@
 # @vera-components/image-cropper
 
+## 0.2.5
+
+### Patch Changes
+
+- c0ba04c: An image is called an image, no longer a picture, in descriptions, READMEs and messages. The lightbox's default words change with it: its name is "Images", and what stands in the place of one that failed is "This image did not load.". A page that gives its own words by `label` or `failed-text` sees no change. No part, attribute or value has another name.
+- 0e08a63: The README shows the `wire` line for the `./kit` file in a file of its own, imported first. In one file, as it stood, the imports run first, and a tag that is in the page's HTML already had no look, or drew nothing.
+
 ## 0.2.4
 
 ### Patch Changes

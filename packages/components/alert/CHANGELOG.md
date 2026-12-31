@@ -1,5 +1,12 @@
 # @vera-components/alert
 
+## 0.2.4
+
+### Patch Changes
+
+- 70262e7: By the `./kit` file, an alert that came with the page is no longer read out by a screen reader as the page loads: only one added later is, as with the tag. An alert that the importing script adds at once, with no `await` before it, counts as one that came with the page: give it `announce="polite"` to have it said. A copy of the file has it by the update of the package.
+- 0e08a63: The README shows the `wire` line for the `./kit` file in a file of its own, imported first. In one file, as it stood, the imports run first, and a tag that is in the page's HTML already had no look, or drew nothing.
+
 ## 0.2.3
 
 ### Patch Changes

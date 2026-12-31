@@ -1,5 +1,5 @@
 /**
- * @vera-components/timeline 0.2.3
+ * @vera-components/timeline 0.2.4
  *
  * <vera-timeline>: A look for your own ordered list of events.
  * How it looks is `static styles`, here. What stands in it is the page's own, and it works with no script.

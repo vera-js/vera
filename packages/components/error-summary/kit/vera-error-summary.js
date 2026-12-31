@@ -1,5 +1,5 @@
 /**
- * @vera-components/error-summary 0.2.1
+ * @vera-components/error-summary 0.2.2
  *
  * <vera-error-summary>: GOV.UK's error summary over your own form.
  * How it looks is `static styles`, here. What it does is @vera-components/error-summary/behavior, and what stands in it is the page's own.

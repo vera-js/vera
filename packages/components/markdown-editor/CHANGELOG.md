@@ -1,5 +1,12 @@
 # @vera-components/markdown-editor
 
+## 0.2.8
+
+### Patch Changes
+
+- 0e08a63: The README shows the `wire` line for the `./kit` file in a file of its own, imported first. In one file, as it stood, the imports run first, and a tag that is in the page's HTML already had no look, or drew nothing.
+- 3b7c76b: With `symbols="never"`, a word that a keyboard corrects away from the caret leaves the caret where it is. With a space already typed behind the word, the caret came to stand before that space, and the next letter with it. With the caret behind the end of a code block, a longer word further up in the text was lost, and signs of the block were written under it.
+
 ## 0.2.7
 
 ### Patch Changes

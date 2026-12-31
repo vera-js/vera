@@ -1,5 +1,5 @@
 /**
- * @vera-components/resizer 0.2.4
+ * @vera-components/resizer 0.2.5
  *
  * <vera-resizer>: A bar you write between two elements, which resizes one of them by a drag or by keys, within that element's own CSS bounds; no element of its own.
  * How it looks is `static styles`, here. What it does is @vera-components/resizer/behavior, and what stands in it is the page's own.

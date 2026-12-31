@@ -1,5 +1,5 @@
 /**
- * @vera-components/rich-text-editor 0.2.5
+ * @vera-components/rich-text-editor 0.2.6
  *
  * <vera-rich-text-editor>: a rich text editor over the textarea you write.
  * Its look comes with its behavior; `static styles`, here, begins empty. What it does is @vera-components/rich-text-editor/behavior.

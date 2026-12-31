@@ -1,5 +1,5 @@
 /**
- * @vera-components/alert 0.2.3
+ * @vera-components/alert 0.2.4
  *
  * <vera-alert>: A message that sits in the page.
  * How it looks is `static styles`, here. What it does is @vera-components/alert/behavior.

@@ -1,5 +1,5 @@
 /**
- * @vera-components/otp-input 0.2.4
+ * @vera-components/otp-input 0.2.5
  *
  * <vera-otp-input>: One native input of yours for a one-time code, wired in place.
  * How it looks is `static styles`, here. What it does is @vera-components/otp-input/behavior.
