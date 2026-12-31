@@ -68,7 +68,7 @@ const click = (node, more = {}) => {
 };
 
 it('folders first and numbers in order; a folder opens from the tree and the path goes back', async () => {
-  expect(names(), ON).to.deep.equal(['Notes', 'Images', 'README.md']);
+  expect(names(), ON).to.deep.equal(['Notes', 'Pictures', 'README.md']);
   click(folder('Notes/').firstElementChild);
   await until2('Notes', () => where() === 'Files/Notes');
   expect(names(), ON).to.deep.equal(['ideas 2.md', 'ideas 10.md']);
@@ -84,11 +84,11 @@ it('folders first and numbers in order; a folder opens from the tree and the pat
 it('a folder that answers after a later one was opened is thrown away (CONTROL: alone it is shown)', async () => {
   files.pause.ms = (path) => (path === 'Notes/' ? 400 : 20);
   click(folder('Notes/').firstElementChild);
-  click(folder('Images/').firstElementChild);
-  await until2('Images', () => where() === 'Files/Images');
+  click(folder('Pictures/').firstElementChild);
+  await until2('Pictures', () => where() === 'Files/Pictures');
   /** The sentinel: asked after the page's own request and as slow, so by its answer the page's had come. */
   await files.list('Notes/');
-  expect(where(), ON).to.equal('Files/Images');
+  expect(where(), ON).to.equal('Files/Pictures');
   click(folder('Notes/').firstElementChild);
   await until2('CONTROL, Notes', () => where() === 'Files/Notes');
 });
@@ -99,11 +99,11 @@ it('a press chooses one, Ctrl adds, Shift is the range, and Enter opens a folder
   expect(chosen(), ON).to.deep.equal(['Notes', 'README.md']);
   click(row('Notes'));
   click(row('README.md'), { shiftKey: true });
-  expect(chosen(), ON).to.deep.equal(['Notes', 'Images', 'README.md']);
-  click(row('Images'));
-  expect(chosen(), ON).to.deep.equal(['Images']);
-  await pressInto(row('Images'), 'Images', 'Enter');
-  await until2('it opened', () => where() === 'Files/Images');
+  expect(chosen(), ON).to.deep.equal(['Notes', 'Pictures', 'README.md']);
+  click(row('Pictures'));
+  expect(chosen(), ON).to.deep.equal(['Pictures']);
+  await pressInto(row('Pictures'), 'Pictures', 'Enter');
+  await until2('it opened', () => where() === 'Files/Pictures');
 });
 
 it('F2 asks for a name, and a name that is there is refused in words', async () => {
@@ -115,10 +115,10 @@ it('F2 asks for a name, and a name that is there is refused in words', async () 
   await until2('renamed', () => row('ABOUT.md') !== undefined);
   await pressInto(row('Notes'), 'Notes', 'F2');
   await until2('the dialog again', () => $('#ask').open);
-  await sendKeys({ type: 'Images' });
+  await sendKeys({ type: 'Pictures' });
   await pressInto(doc.activeElement, 'the name field', 'Enter');
   await until2('refused', () => $('#said').textContent.includes('already there'));
-  expect(names(), ON).to.deep.equal(['Notes', 'Images', 'ABOUT.md']);
+  expect(names(), ON).to.deep.equal(['Notes', 'Pictures', 'ABOUT.md']);
 });
 
 it('a real drag takes a file from the contents into a folder of the tree', async () => {
@@ -145,7 +145,7 @@ it('as a grid, Right and Down move among the files', async () => {
   click($('#view'));
   await frameTick();
   await pressInto(row('Notes'), 'Notes', 'ArrowRight');
-  expect(doc.activeElement === row('Images'), ON).to.equal(true);
+  expect(doc.activeElement === row('Pictures'), ON).to.equal(true);
   expect($('vera-listbox').getAttribute('layout'), ON).to.equal('grid');
 });
 
@@ -165,10 +165,10 @@ it('a folder with no folders in it stops waiting (CONTROL: it waits first)', asy
 it('a drag inside the tree moves the folder itself, and the open folder keeps its place though its path changed', async () => {
   click(folder('Notes/').firstElementChild);
   await until2('Notes', () => where() === 'Files/Notes');
-  const event = new frame.contentWindow.CustomEvent('beforetreemove', { bubbles: true, cancelable: true, detail: { items: [folder('Notes/')], to: folder('Images/') } });
+  const event = new frame.contentWindow.CustomEvent('beforetreemove', { bubbles: true, cancelable: true, detail: { items: [folder('Notes/')], to: folder('Pictures/') } });
   $('vera-tree').dispatchEvent(event);
   expect(event.defaultPrevented, `${ON}: the tree moves no item by itself`).to.equal(true);
-  await until2('the path followed', () => where() === 'Files/Images/Notes');
+  await until2('the path followed', () => where() === 'Files/Pictures/Notes');
   expect(names(), ON).to.deep.equal(['ideas 2.md', 'ideas 10.md']);
   expect(folder('Notes/'), `${ON}: gone from the top`).to.equal(undefined);
 });
@@ -196,13 +196,13 @@ it('a row that a sort moves keeps the focus (CONTROL: it moved)', async () => {
 });
 
 it('an act that ends while another folder is on its way leaves that one be', async () => {
-  files.pause.ms = (path) => (path === 'Images/' ? 400 : 30);
-  click(folder('Images/').firstElementChild);
+  files.pause.ms = (path) => (path === 'Pictures/' ? 400 : 30);
+  click(folder('Pictures/').firstElementChild);
   $('#actions [value="folder"]').click();
   await until2('the dialog', () => $('#ask').open);
   $('#ask input').value = 'New';
   $('#ask [value="save"]').click();
-  await until2('Images', () => where() === 'Files/Images');
+  await until2('Pictures', () => where() === 'Files/Pictures');
 });
 
 it('files dropped beside the tree are refused, so the page stays', async () => {

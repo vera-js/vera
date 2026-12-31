@@ -79,7 +79,7 @@ const press = async (node, button = 'left') => sendMouse({ type: 'click', positi
 describe('vera-file-browser', () => {
   beforeEach(() => {
     slow = () => 10;
-    files = new Set(['Images/', 'Images/beach.jpg', 'Notes/', 'Notes/ideas 2.md', 'Notes/ideas 10.md', 'README.md']);
+    files = new Set(['Pictures/', 'Pictures/beach.jpg', 'Notes/', 'Notes/ideas 2.md', 'Notes/ideas 10.md', 'README.md']);
   });
   afterEach(async () => {
     await resetMouse();
@@ -88,7 +88,7 @@ describe('vera-file-browser', () => {
 
   it('a folder opens by a press in the tree, and the path goes back and keeps the focus', async () => {
     await mount();
-    expect(names(), ON).to.deep.equal(['Notes', 'Images', 'README.md']);
+    expect(names(), ON).to.deep.equal(['Notes', 'Pictures', 'README.md']);
     await press(folder('Notes/').firstElementChild);
     await soon('Notes', () => where() === 'Files/Notes');
     expect(names(), ON).to.deep.equal(['ideas 2.md', 'ideas 10.md']);
@@ -118,11 +118,11 @@ describe('vera-file-browser', () => {
     slow = (path) => (path === 'Notes/' ? 400 : 10);
     host.path = 'Notes/';
     await frame();
-    host.path = 'Images/';
-    await soon('Images', () => where() === 'Files/Images');
+    host.path = 'Pictures/';
+    await soon('Pictures', () => where() === 'Files/Pictures');
     /** The sentinel: asked later and as slow, so by its answer the first had come. */
     await source.list('Notes/');
-    expect(where(), ON).to.equal('Files/Images');
+    expect(where(), ON).to.equal('Files/Pictures');
     host.path = 'Notes/';
     await soon('CONTROL, Notes', () => where() === 'Files/Notes');
   });
@@ -133,11 +133,11 @@ describe('vera-file-browser', () => {
     await sendKeys({ down: 'Shift' });
     await press(row('README.md'));
     await sendKeys({ up: 'Shift' });
-    expect(chosen(), ON).to.deep.equal(['Notes', 'Images', 'README.md']);
-    await press(row('Images'));
-    expect(chosen(), ON).to.deep.equal(['Images']);
+    expect(chosen(), ON).to.deep.equal(['Notes', 'Pictures', 'README.md']);
+    await press(row('Pictures'));
+    expect(chosen(), ON).to.deep.equal(['Pictures']);
     await sendKeys({ press: 'Enter' });
-    await soon('it opened', () => where() === 'Files/Images');
+    await soon('it opened', () => where() === 'Files/Pictures');
     await soon('the focus is on its first row', () => document.activeElement === row('beach.jpg'));
   });
 
@@ -154,10 +154,10 @@ describe('vera-file-browser', () => {
     row('Notes').focus();
     await sendKeys({ press: 'F2' });
     await soon('the dialog again', () => part('dialog').open);
-    await sendKeys({ type: 'Images' });
+    await sendKeys({ type: 'Pictures' });
     await sendKeys({ press: 'Enter' });
     await soon('refused', () => part('message').textContent.includes('already there'));
-    expect(names(), ON).to.deep.equal(['Notes', 'Images', 'ABOUT.md']);
+    expect(names(), ON).to.deep.equal(['Notes', 'Pictures', 'ABOUT.md']);
   });
 
   it('Escape in the dialog changes nothing', async () => {
@@ -169,7 +169,7 @@ describe('vera-file-browser', () => {
     await sendKeys({ press: 'Escape' });
     await soon('it closed', () => !part('dialog').open);
     await frame();
-    expect(names(), ON).to.deep.equal(['Notes', 'Images', 'README.md']);
+    expect(names(), ON).to.deep.equal(['Notes', 'Pictures', 'README.md']);
   });
 
   it('a right press chooses the row alone and opens the menu, and its Delete deletes; Undo brings it back', async () => {
@@ -214,7 +214,7 @@ describe('vera-file-browser', () => {
     await frame();
     row('Notes').focus();
     await sendKeys({ press: 'ArrowRight' });
-    expect([document.activeElement === row('Images'), host.getAttribute('layout'), part('layout').getAttribute('aria-pressed')], ON).to.deep.equal([true, 'grid', 'true']);
+    expect([document.activeElement === row('Pictures'), host.getAttribute('layout'), part('layout').getAttribute('aria-pressed')], ON).to.deep.equal([true, 'grid', 'true']);
   });
 
   it('the sort menu turns the order at a second press, and the row keeps the focus it had', async () => {
