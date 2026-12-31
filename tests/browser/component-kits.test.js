@@ -55,6 +55,15 @@ const read = (node, at = '', out = [], within = false) => {
   for (const child of childrenOf(node)) read(child, here, out, gone);
   return out;
 };
+/**
+ * A name that a component made up (`--vera-rich-text-editor-5`) is told by its place among those read, so that who shares one is compared and its number is not:
+ * the number counts the page's editors and popups before it, and one that a state's end took away before it had loaded took none.
+ */
+const named = (lines) => {
+  const seen = new Map();
+  const placeOf = (name) => seen.get(name) ?? seen.set(name, seen.size + 1).get(name);
+  return lines.map(([what, value]) => [what, value.replace(/\bvera-[a-z-]+-\d+\b/g, (name) => `${name.replace(/\d+$/, '')}#${placeOf(name)}`)]);
+};
 /** The first lines that are not the same: a node or a box that one of them alone has moves every line after it. */
 const apart = (one, other) => {
   const at = one.findIndex(([what, value], i) => what !== other[i]?.[0] || value !== other[i][1]);
@@ -70,7 +79,7 @@ const readIn = async ({ win, stage }) => {
 /** Read until the two agree: their frames and observers do not come in step. An editor loads its own when it is in view. What stays apart for 3 s is the look. */
 const compare = async (tag, kit) => {
   for (let tries = 0; ; tries++) {
-    const [one, other] = [await readIn(tag), await readIn(kit)];
+    const [one, other] = [named(await readIn(tag)), named(await readIn(kit))];
     const differ = apart(one, other);
     if (differ.length === 0 || tries === 14) return { values: one.length, differ };
     await new Promise((next) => setTimeout(next, 30 * tries));
@@ -94,6 +103,23 @@ const press = (node) => {
 
 describe('each kit file beside its tag', () => {
   it('every component with a tag of its own is read', () => expect(all.length).to.be.at.least(58));
+
+  it('a made-up name is compared by who shares it, not by its number', () => {
+    const stage = document.createElement('div');
+    document.body.append(stage);
+    const lines = (...names) => {
+      stage.innerHTML = names.map((name) => `<i style="container-name: vera-x-${name}"></i>`).join('');
+      return named(read(stage));
+    };
+    try {
+      const told = lines(3, 3, 4);
+      expect(told.filter(([what]) => what === '/div/i container-name').map(([, value]) => value), 'CONTROL: the names are read').to.deep.equal(['vera-x-#1', 'vera-x-#1', 'vera-x-#2']);
+      expect(apart(told, lines(5, 5, 9)), 'other numbers').to.deep.equal([]);
+      expect(apart(told, lines(3, 4, 4)), 'PLANT: another pair shares one').to.have.length.above(0);
+    } finally {
+      stage.remove();
+    }
+  });
 
   for (const { name, modules, states } of all)
     it(`<vera-${name}>: its states at rest and pressed, and both plants are seen`, async function () {
@@ -131,7 +157,7 @@ describe('each kit file beside its tag', () => {
           await frames(kit.win);
           const plant = kit.frame.contentDocument.head.appendChild(kit.frame.contentDocument.createElement('style'));
           plant.textContent = rule;
-          expect(apart(read(tag.stage), read(kit.stage)), `PLANT: ${what}`).to.not.deep.equal([]);
+          expect(apart(named(read(tag.stage)), named(read(kit.stage))), `PLANT: ${what}`).to.not.deep.equal([]);
           plant.remove();
         }
       } finally {
