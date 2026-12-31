@@ -198,7 +198,8 @@ describe('<vera-table> beside the marked table', () => {
     const [tag, kit] = await Promise.all([pageOf(['packages/components/table/dist/development/vera-table.js']), pageOf(['packages/components/table/kit/vera-table.js'])]);
     try {
       const { syncStacked } = await tag.win.eval("import('/packages/components/table/dist/development/vera-table.js')");
-      const shown = [...states.filter((markup) => !markup.includes('data-vera-look="none"')), ...MORE];
+      /** An example of the README that is the tag's own has no marked one to stand beside. */
+      const shown = [...states.filter((markup) => !markup.includes('data-vera-look="none"') && !markup.includes('<vera-table')), ...MORE];
       expect(shown.length, 'states').to.be.at.least(8);
       for (const [i, markup] of shown.entries()) {
         pair(markup).forEach((html, at) => void ([tag, kit][at].stage.innerHTML = html));
