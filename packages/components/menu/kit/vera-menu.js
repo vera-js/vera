@@ -10,7 +10,7 @@ import { options, setup } from '@vera-components/menu/behavior';
 
 export class VeraMenu extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host([popover])),
+    :host([popover]),
     :where(:host [data-vera-menu][popover]) {
       min-inline-size: 10rem;
       padding: 4px;
@@ -21,7 +21,7 @@ export class VeraMenu extends define({ ...options, shadow: false, register: fals
       box-shadow: var(--vera-shadow,0 1px 2px light-dark(rgb(0 0 0/.05),rgb(0 0 0/.4)),0 8px 24px -8px light-dark(rgb(0 0 0/.14),rgb(0 0 0/.6)));
       font: inherit;
     }
-    :where(:host([popover])):focus,
+    :host([popover]:focus),
     :where(:host [data-vera-menu][popover]):focus {
       outline: none;
     }
@@ -55,8 +55,8 @@ export class VeraMenu extends define({ ...options, shadow: false, register: fals
     :host [data-vera-menu][popover] :where(button, a[href], [role^="menuitem"]):hover:not(:disabled,[aria-disabled="true"]) {
       background: var(--vera-hover,light-dark(#f2f2f6,#202028));
     }
-    :where(:host([popover])) :where(button, a[href], [role^="menuitem"]):is(:disabled,[aria-disabled="true"]),
-    :where(:host [data-vera-menu][popover]) :where(button, a[href], [role^="menuitem"]):is(:disabled,[aria-disabled="true"]) {
+    :host([popover]) :where(button, a[href], [role^="menuitem"]):is(:disabled,[aria-disabled="true"]),
+    :host [data-vera-menu][popover] :where(button, a[href], [role^="menuitem"]):is(:disabled,[aria-disabled="true"]) {
       opacity: .5;
     }
     :where(:host([popover])) :where(button, a[href], [role^="menuitem"]) :where(kbd, vera-kbd, [data-vera-keys]),
@@ -120,7 +120,7 @@ export class VeraMenu extends define({ ...options, shadow: false, register: fals
       border-block-start: 1px solid var(--vera-border,light-dark(#e4e4ea,#2e2e37));
     }
     @media (prefers-reduced-motion: no-preference) {
-      :where(:host([popover])),
+      :host([popover]),
       :where(:host [data-vera-menu][popover]) {
         transition: opacity 120ms ease, display 120ms allow-discrete, overlay 120ms allow-discrete;
       }
@@ -128,12 +128,12 @@ export class VeraMenu extends define({ ...options, shadow: false, register: fals
       :host [data-vera-menu][popover] :where(button, a[href], [role^="menuitem"]) {
         transition: background-color 120ms ease;
       }
-      :where(:host([popover])):not(:popover-open),
-      :where(:host [data-vera-menu][popover]):not(:popover-open) {
+      :host([popover]:not(:popover-open)),
+      :host [data-vera-menu][popover]:not(:popover-open) {
         opacity: 0;
       }
       @starting-style {
-        :where(:host([popover])):popover-open,
+        :host([popover]:popover-open),
         :host [data-vera-menu][popover]:popover-open {
           opacity: 0;
         }
@@ -179,12 +179,12 @@ export class VeraMenu extends define({ ...options, shadow: false, register: fals
         position-area: inline-end span-block-end;
         position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline, block-end span-inline-end;
       }
-      :where(:host) @position-try --vera-slide {
+      :host @position-try --vera-slide {
         top: auto;
         bottom: 0;
       }
       :where(:where(:host([popover]))[data-vera-crossed]),
-      :host [data-vera-menu][popover][data-vera-crossed] {
+      :where(:host :where([data-vera-menu][popover])[data-vera-crossed]) {
         position-area: none;
       }
       :host([popover][data-vera-crossed]),

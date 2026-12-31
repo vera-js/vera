@@ -13,8 +13,8 @@ import { options, setup } from '@vera-components/file-browser/behavior';
 
 export class VeraFileBrowser extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :host [data-vera-part="dialog"],
-    :host [data-vera-part="conflict"] {
+    :where(:host [data-vera-part="dialog"]),
+    :where(:host [data-vera-part="conflict"]) {
       padding: 1rem;
       border: 1px solid var(--vera-border,light-dark(#e4e4ea,#2e2e37));
       border-radius: var(--vera-radius,8px);
@@ -31,7 +31,7 @@ export class VeraFileBrowser extends define({ ...options, shadow: false, registe
       border: 1px solid var(--vera-border,light-dark(#e4e4ea,#2e2e37));
       border-radius: var(--vera-radius,8px);
     }
-    :where(:host) {
+    :host {
       display: block;
       container-type: inline-size;
     }
@@ -49,14 +49,14 @@ export class VeraFileBrowser extends define({ ...options, shadow: false, registe
         overflow: auto;
       }
     }
-    :host [data-vera-part="dialog"],
-    :host [data-vera-part="conflict"] {
+    :where(:host [data-vera-part="dialog"]),
+    :where(:host [data-vera-part="conflict"]) {
       margin: auto;
     }
     :host [data-vera-part="contents"] {
       min-inline-size: 0;
     }
-    :host [data-vera-part="tools"] {
+    :where(:host [data-vera-part="tools"]) {
       display: flex;
       flex-wrap: wrap;
       gap: .5rem;
@@ -72,7 +72,7 @@ export class VeraFileBrowser extends define({ ...options, shadow: false, registe
     :host [data-vera-part="dismiss"][hidden] {
       display: none;
     }
-    :host [data-vera-part="uploads"] ul {
+    :where(:host [data-vera-part="uploads"]) :where(ul) {
       list-style: none;
       margin: 0;
       padding: 0;

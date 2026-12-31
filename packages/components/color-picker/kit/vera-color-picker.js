@@ -10,7 +10,7 @@ import { options, setup } from '@vera-components/color-picker/behavior';
 
 export class VeraColorPicker extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host > [data-vera-part="panel"]) {
+    :host > [data-vera-part="panel"] {
       display: grid;
       gap: 8px;
       max-inline-size: 240px;
@@ -43,7 +43,7 @@ export class VeraColorPicker extends define({ ...options, shadow: false, registe
       border-radius: var(--vera-radius,8px);
       border: 1px solid var(--vera-border-control,light-dark(#8a8a96,#686874));
     }
-    :where(:host) {
+    :host {
       display: block;
     }
     :host > [data-vera-part="panel"] [data-vera-part="area"] {

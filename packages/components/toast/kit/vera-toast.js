@@ -10,7 +10,7 @@ import { options, setup } from '@vera-components/toast/behavior';
 
 export class VeraToast extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host > [data-vera-toast-state]) {
+    :host > [data-vera-toast-state] {
       --_vera-toast-edge: var(--vera-border,light-dark(#e4e4ea,#2e2e37));
       display: flex;
       align-items: center;
@@ -53,17 +53,17 @@ export class VeraToast extends define({ ...options, shadow: false, register: fal
       font: inherit;
       cursor: pointer;
     }
-    :where(:host > [data-vera-toast-state]) :where([data-vera-part="action"]) {
+    :host > [data-vera-toast-state] [data-vera-part="action"] {
       border-color: var(--vera-border,light-dark(#e4e4ea,#2e2e37));
       font-weight: 500;
     }
-    :where(:host > [data-vera-toast-state]) :where([data-vera-part="close"]) {
+    :host > [data-vera-toast-state] [data-vera-part="close"] {
       color: var(--vera-fg-muted,light-dark(#5f5f6b,#a1a1aa));
     }
-    :where(:host > [data-vera-toast-state]) :where([data-vera-part="action"], [data-vera-part="close"]):where(:hover) {
+    :host > [data-vera-toast-state] :where([data-vera-part="action"], [data-vera-part="close"]):hover {
       background: var(--vera-hover,light-dark(#f2f2f6,#202028));
     }
-    :where(:host > [data-vera-toast-state]) :where([data-vera-part="action"], [data-vera-part="close"]):where(:focus-visible) {
+    :host > [data-vera-toast-state] :where([data-vera-part="action"], [data-vera-part="close"]):focus-visible {
       outline: 2px solid var(--vera-focus,var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280))));
       outline-offset: 1px;
     }
@@ -72,7 +72,7 @@ export class VeraToast extends define({ ...options, shadow: false, register: fal
         --_vera-toast-moves: 1;
         transition: opacity var(--vera-toast-duration,.2s) var(--vera-toast-easing,ease), translate var(--vera-toast-duration,.2s) var(--vera-toast-easing,ease);
       }
-      :where(:host(:not([data-vera-motion="none"],[data-vera-motion="none"] *)) > [data-vera-toast-state][data-vera-toast-state="leaving"]) {
+      :host(:not([data-vera-motion="none"],[data-vera-motion="none"] *)) > [data-vera-toast-state][data-vera-toast-state="leaving"] {
         opacity: 0;
         translate: var(--_vera-toast-out);
         overflow: hidden;
@@ -101,11 +101,11 @@ export class VeraToast extends define({ ...options, shadow: false, register: fal
       }
     }
     @media (forced-colors: active) {
-      :where(:host > [data-vera-toast-state]) {
+      :host > [data-vera-toast-state] {
         border-color: CanvasText;
       }
     }
-    :where(:host(:popover-open)) {
+    :host(:popover-open) {
       display: flex;
       flex-direction: column;
       position: fixed;
@@ -126,7 +126,7 @@ export class VeraToast extends define({ ...options, shadow: false, register: fal
     :host(:focus-visible) {
       outline: 2px solid var(--vera-focus,var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280))));
     }
-    :where(:host([placement^="top"]:popover-open)) {
+    :host([placement^="top"]:popover-open) {
       inset-block: max(1rem,env(safe-area-inset-top,0px)) auto;
       flex-direction: column-reverse;
     }
@@ -137,7 +137,7 @@ export class VeraToast extends define({ ...options, shadow: false, register: fal
       inset-inline: 0;
       margin-inline: auto;
     }
-    :where(:host > [data-vera-toast-state]) {
+    :host > [data-vera-toast-state] {
       pointer-events: auto;
       flex: none;
       touch-action: pan-y;

@@ -120,7 +120,7 @@ export class VeraButton extends define({ ...options, shadow: false, register: fa
         outline-color: CanvasText;
       }
     }
-    :where(:host) {
+    :host {
       display: contents;
     }
     :host [data-vera-button][data-vera-pending=""] {

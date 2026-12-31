@@ -10,7 +10,7 @@ import { options, setup } from '@vera-components/alert/behavior';
 
 export class VeraAlert extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host) {
+    :host {
       --_vera-alert-edge: var(--vera-border,light-dark(#e4e4ea,#2e2e37));
       display: block;
       position: relative;
@@ -35,10 +35,10 @@ export class VeraAlert extends define({ ...options, shadow: false, register: fal
     :host(:is([variant="danger"],[data-vera-variant="danger"])) {
       --_vera-alert-edge: var(--vera-danger,light-dark(#c4321c,#ff7a66));
     }
-    :where(:host(:has(>[data-vera-part="close"]))) {
+    :host(:has(>[data-vera-part="close"])) {
       padding-inline-end: 3em;
     }
-    :where(:host) > :where(h1, h2, h3, h4, h5, h6) {
+    :host > :where(h1, h2, h3, h4, h5, h6) {
       margin: 0;
       font-size: 1em;
       line-height: inherit;
@@ -49,7 +49,7 @@ export class VeraAlert extends define({ ...options, shadow: false, register: fal
     :host > p:first-child {
       margin-block-start: 0;
     }
-    :where(:host) > :where([data-vera-part="close"]) {
+    :host > [data-vera-part="close"] {
       position: absolute;
       inset-block-start: .5em;
       inset-inline-end: .5em;
@@ -105,7 +105,7 @@ export class VeraAlert extends define({ ...options, shadow: false, register: fal
       }
     }
     @media (forced-colors: active) {
-      :where(:host) {
+      :host {
         border-color: CanvasText;
       }
     }

@@ -10,10 +10,10 @@ import { options, setup } from '@vera-components/avatar/behavior';
 
 export class VeraAvatar extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host) {
+    :host {
       display: inline-block;
     }
-    :where(:host) {
+    :host {
       position: relative;
       flex: none;
       vertical-align: middle;
@@ -113,7 +113,7 @@ export class VeraAvatar extends define({ ...options, shadow: false, register: fa
     :host [data-vera-avatar-fallback="11"] {
       --_vera-avatar-hue: 330;
     }
-    :where(:host [data-vera-avatar-fallback] > svg) {
+    :host [data-vera-avatar-fallback] > svg {
       inline-size: 1.5em;
       block-size: 1.5em;
     }

@@ -211,8 +211,14 @@ const subject = (selector) => {
     values: new Map([...(flat.match(/\[/g) ? last.replace(/\([^]*\)/g, '') : '').matchAll(/\[([\w-]+)="([^"]*)"\]/g)].map(([, name, value]) => [name, value])),
   };
 };
+/** How far under the tag a selector's node is, and whether it may be further: `:host > ul > li` is two, `:host li` one or more. */
+const depthOf = (selector) => {
+  const list = steps(selector);
+  if (!list[0].startsWith(':host')) return { least: 0, more: true };
+  return { least: list.filter((step) => step === ' ' || step === '>').length, more: list.includes(' ') };
+};
 /** Whether one node may be both. */
-const meet = (a, b) => a.drawn === b.drawn && (a.name === '' || b.name === '' || a.name === b.name) && [...a.values].every(([name, value]) => !b.values.has(name) || b.values.get(name) === value);
+const meet = (a, b, from, to) => (from === undefined || !(from.least < to.least ? !from.more : to.least < from.least && !to.more)) && a.drawn === b.drawn && (a.name === '' || b.name === '' || a.name === b.name) && [...a.values].every(([name, value]) => !b.values.has(name) || b.values.get(name) === value);
 const nameOf = (declaration) => declaration.slice(0, declaration.indexOf(':')).trim();
 const SIDES = /-(?:block|inline)(?:-(?:start|end))?|-(?:top|right|bottom|left)|-(?:start|end)-(?:start|end)/g;
 /** Whether two properties may set the same thing: the same one, one that holds the other, or two ways to name a side. */
@@ -240,6 +246,7 @@ export const write = (rules, marks, both, pad = '') => {
           return opens.map((text, i) => {
             const one = { was: weight(each.trim()), plain: text, kept: keeps[i], about: subject(selector), names: rule.body.filter((d) => !/!important/.test(d)).map(nameOf), shows: rule.body.some((d) => /^display\s*:(?!\s*none)/.test(d)), open: true };
             one.weighs = weight(one.plain);
+            one.depth = depthOf(one.plain);
             all.push(one);
             return one;
           });
@@ -254,7 +261,7 @@ export const write = (rules, marks, both, pad = '') => {
       for (let i = 0; i < j; i++) {
         const [a, b] = [all[i], all[j]];
         if ((!a.open && !b.open) || a.was > b.was === weighs(a) > weighs(b)) continue;
-        if (!meet(a.about, b.about) || !a.names.some((x) => b.names.some((y) => share(x, y)))) continue;
+        if (!meet(a.about, b.about, a.depth, b.depth) || !a.names.some((x) => b.names.some((y) => share(x, y)))) continue;
         a.open = b.open = false;
         again = true;
       }

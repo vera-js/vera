@@ -105,7 +105,7 @@ export class VeraGradientEditor extends define({ ...options, shadow: false, regi
       align-items: center;
       gap: 6px;
     }
-    :where(:host > [data-vera-gradient-editor-panel] :is([data-vera-part="dial"])) {
+    :host > [data-vera-gradient-editor-panel] :is([data-vera-part="dial"]) {
       border: 1px solid var(--vera-border-control,light-dark(#8a8a96,#686874));
       border-radius: 50%;
       cursor: grab;
@@ -162,7 +162,7 @@ export class VeraGradientEditor extends define({ ...options, shadow: false, regi
       inset: 0;
       border-radius: inherit;
     }
-    :where(:host > [data-vera-gradient-editor-panel]) {
+    :host > [data-vera-gradient-editor-panel] {
       min-inline-size: 0;
       margin-inline: 0;
       padding: 0;

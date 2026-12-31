@@ -10,7 +10,7 @@ import { options, setup } from '@vera-components/tabs/behavior';
 
 export class VeraTabs extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host) > :where([data-vera-part="tablist"]) {
+    :host > [data-vera-part="tablist"] {
       position: relative;
       display: flex;
       gap: 2px;
@@ -18,13 +18,13 @@ export class VeraTabs extends define({ ...options, shadow: false, register: fals
       scrollbar-width: thin;
       border-block-end: 1px solid var(--vera-border,light-dark(#e4e4ea,#2e2e37));
     }
-    :where(:host) > :where([data-vera-part="tablist"])[aria-orientation="vertical"] {
+    :host > [data-vera-part="tablist"][aria-orientation="vertical"] {
       flex-direction: column;
       overflow-x: visible;
       border-block-end: 0;
       border-inline-start: 1px solid var(--vera-border,light-dark(#e4e4ea,#2e2e37));
     }
-    :where(:host) > :where([data-vera-part="tablist"]) > :where([role="tab"]) {
+    :host > [data-vera-part="tablist"] > [role="tab"] {
       flex: none;
       padding: 8px 14px;
       border: 0;

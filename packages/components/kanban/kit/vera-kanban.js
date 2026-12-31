@@ -83,7 +83,7 @@ export class VeraKanban extends define({ ...options, shadow: false, register: fa
       outline: 2px solid var(--vera-focus,var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280))));
       outline-offset: 2px;
     }
-    :where(:host([data-vera-sorting="pointer"])),
+    :host([data-vera-sorting="pointer"]),
     :where(:host([data-vera-sorting="pointer"]) button[data-vera-part="handle"]) {
       cursor: grabbing;
     }
@@ -116,12 +116,12 @@ export class VeraKanban extends define({ ...options, shadow: false, register: fa
         color: GrayText;
       }
     }
-    :where(:host button[data-vera-part="handle"]) {
+    :host button[data-vera-part="handle"] {
       -webkit-user-select: none;
       user-select: none;
       -webkit-touch-callout: none;
     }
-    :where(:host([data-vera-sorting])) {
+    :host([data-vera-sorting]) {
       -webkit-user-select: none;
       user-select: none;
     }

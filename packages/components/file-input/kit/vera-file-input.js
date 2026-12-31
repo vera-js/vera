@@ -10,7 +10,7 @@ import { options, setup } from '@vera-components/file-input/behavior';
 
 export class VeraFileInput extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host) {
+    :host {
       display: block;
       box-sizing: border-box;
       padding: 1em;
@@ -19,7 +19,7 @@ export class VeraFileInput extends define({ ...options, shadow: false, register:
       background: var(--vera-surface,light-dark(#fff,#17171c));
       color: var(--vera-fg,light-dark(#0f0f14,#f2f2f5));
     }
-    :where(:host(:is([data-dragging],[data-vera-dragging]))) {
+    :host(:is([data-dragging],[data-vera-dragging])) {
       border-style: solid;
       border-color: var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)));
       background: var(--vera-hover,light-dark(#f2f2f6,#202028));
@@ -64,7 +64,7 @@ export class VeraFileInput extends define({ ...options, shadow: false, register:
       border: 1px solid var(--vera-border,light-dark(#e4e4ea,#2e2e37));
       border-radius: var(--vera-radius,8px);
     }
-    :where(:host [data-vera-part="file"][data-vera-file-input-part]:is([data-invalid],[data-vera-invalid])) {
+    :host [data-vera-part="file"][data-vera-file-input-part]:is([data-invalid],[data-vera-invalid]) {
       border-color: var(--vera-danger,light-dark(#c4321c,#ff7a66));
       border-inline-start-width: 4px;
     }
@@ -132,7 +132,7 @@ export class VeraFileInput extends define({ ...options, shadow: false, register:
       }
     }
     @media (forced-colors: active) {
-      :where(:host(:is([data-dragging],[data-vera-dragging]))) {
+      :host(:is([data-dragging],[data-vera-dragging])) {
         border-color: Highlight;
       }
       :where(:host input[data-vera-file-input-part]:focus-visible),

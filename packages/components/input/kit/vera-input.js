@@ -10,7 +10,7 @@ import { options, setup } from '@vera-components/input/behavior';
 
 export class VeraInput extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host) {
+    :host {
       display: inline-flex;
       align-items: center;
       gap: .25em;
@@ -27,10 +27,10 @@ export class VeraInput extends define({ ...options, shadow: false, register: fal
       color: var(--vera-fg,light-dark(#0f0f14,#f2f2f5));
       transition: border-color .15s, outline-color .15s;
     }
-    :where(:host([data-vera-input-host="sm"])) {
+    :host([data-vera-input-host="sm"]) {
       font-size: .875em;
     }
-    :where(:host([data-vera-input-host="lg"])) {
+    :host([data-vera-input-host="lg"]) {
       font-size: 1.125em;
     }
     :where(:host) input[data-vera-input] {
@@ -49,14 +49,14 @@ export class VeraInput extends define({ ...options, shadow: false, register: fal
       color: var(--vera-fg-muted,light-dark(#5f5f6b,#a1a1aa));
       opacity: 1;
     }
-    :where(:host(:focus-within)) {
+    :host(:focus-within) {
       outline: 2px solid var(--vera-focus,var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280))));
       outline-offset: 2px;
     }
-    :where(:host(:has(:is(input[aria-invalid="true"],input:user-invalid)))) {
+    :host(:has(:is(input[aria-invalid="true"],input:user-invalid))) {
       border-color: var(--vera-danger,light-dark(#c4321c,#ff7a66));
     }
-    :where(:host(:has(input:disabled))) {
+    :host(:has(input:disabled)) {
       opacity: .5;
       cursor: not-allowed;
     }
@@ -66,7 +66,7 @@ export class VeraInput extends define({ ...options, shadow: false, register: fal
       }
     }
     @media (forced-colors: active) {
-      :where(:host(:focus-within)) {
+      :host(:focus-within) {
         outline-color: Highlight;
       }
     }

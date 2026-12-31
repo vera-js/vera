@@ -39,10 +39,10 @@ export class VeraRange extends define({ ...options, shadow: false, register: fal
     :where(:host input[data-vera-range][data-vera-variant="neutral"]) {
       --_vera-range-tone: var(--vera-fg,light-dark(#0f0f14,#f2f2f5));
     }
-    :where(:host input[data-vera-range]:dir(rtl)) {
+    :host input[data-vera-range]:dir(rtl) {
       --_vera-range-toward: to left;
     }
-    :where(:host input[data-vera-range][data-vera-orientation="vertical"]) {
+    :host input[data-vera-range][data-vera-orientation="vertical"] {
       --_vera-range-toward: to top;
       writing-mode: vertical-lr;
       direction: rtl;
@@ -98,7 +98,7 @@ export class VeraRange extends define({ ...options, shadow: false, register: fal
       :host input[data-vera-range][data-vera-range-end="low"] {
         anchor-name: --_vera-range;
       }
-      :where(:host input[data-vera-range][data-vera-range-end="high"]) {
+      :host input[data-vera-range][data-vera-range-end="high"] {
         position: absolute;
         position-anchor: --_vera-range;
         top: anchor(top);
@@ -154,7 +154,7 @@ export class VeraRange extends define({ ...options, shadow: false, register: fal
       }
     }
     @supports (anchor-name: --a) {
-      :where(:host([data-vera-range-pair])) {
+      :host([data-vera-range-pair]) {
         display: block;
         position: relative;
         anchor-scope: --_vera-range;

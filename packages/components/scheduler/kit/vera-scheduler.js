@@ -19,7 +19,7 @@ export class VeraScheduler extends define({ ...options, shadow: false, register:
       background: var(--vera-hover,light-dark(#f2f2f6,#202028));
       opacity: .6;
     }
-    :where(:host) {
+    :host {
       color: var(--vera-fg,light-dark(#0f0f14,#f2f2f5));
     }
     :where(:host > :is(ol,ul)[data-vera-days]),
@@ -35,7 +35,7 @@ export class VeraScheduler extends define({ ...options, shadow: false, register:
       border-radius: var(--vera-radius,8px);
       overflow: hidden;
     }
-    :where(:host([data-vera-view="month"]) > [data-vera-part="weekdays"]) {
+    :host([data-vera-view="month"]) > [data-vera-part="weekdays"] {
       padding: 0 1px 4px;
       font-size: .8em;
       text-align: center;
@@ -93,7 +93,7 @@ export class VeraScheduler extends define({ ...options, shadow: false, register:
       inset-inline-end: 2px;
     }
     @media (hover: hover) {
-      :where(:host([data-vera-view="month"]) > :is(ol,ul)[data-vera-days] > li[data-day]:not(:hover,:focus-within) > [data-vera-part="add"]) {
+      :host([data-vera-view="month"]) > :is(ol,ul)[data-vera-days] > li[data-day]:not(:hover,:focus-within) > [data-vera-part="add"] {
         opacity: 0;
       }
     }
@@ -117,13 +117,13 @@ export class VeraScheduler extends define({ ...options, shadow: false, register:
       color: var(--vera-fg-muted,light-dark(#5f5f6b,#a1a1aa));
     }
     :host > :is(ol,ul)[data-vera-days] > li[data-day][aria-current="date"]::before,
-    :where(:host([data-vera-view="agenda"]) > :is(ol,ul)[data-vera-days] > li[data-day][aria-current="date"] > :is(h2,h3,h4,h5,h6)) {
+    :host([data-vera-view="agenda"]) > :is(ol,ul)[data-vera-days] > li[data-day][aria-current="date"] > :is(h2,h3,h4,h5,h6) {
       font-weight: 700;
       text-decoration: underline 2px;
       text-underline-offset: .2em;
       color: var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)));
     }
-    :where(:host > :is(ol,ul)[data-vera-days] > li[data-day][data-vera-unavailable]) {
+    :host > :is(ol,ul)[data-vera-days] > li[data-day][data-vera-unavailable] {
       background: var(--vera-hover,light-dark(#f2f2f6,#202028));
     }
     :host([data-vera-view="month"]) > :is(ol,ul)[data-vera-days] > li[data-day][data-vera-unavailable]::before {
@@ -149,16 +149,16 @@ export class VeraScheduler extends define({ ...options, shadow: false, register:
     :host > :is(ol,ul)[data-vera-days] > li[data-day] > :is(ol,ul) > li[data-vera-picked] {
       box-shadow: inset 0 0 0 2px var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)));
     }
-    :where(:host > :is(ol,ul)[data-vera-days] > li[data-day][data-vera-drop]) {
+    :host > :is(ol,ul)[data-vera-days] > li[data-day][data-vera-drop] {
       outline: 2px dashed var(--vera-focus,var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280))));
       outline-offset: -2px;
     }
-    :where(:host > :is(ol,ul)[data-vera-days] > li[data-day]:focus-visible),
+    :host > :is(ol,ul)[data-vera-days] > li[data-day]:focus-visible,
     :where(:host([data-vera-view="month"]) > :is(ol,ul)[data-vera-days] > li[data-day] :focus-visible) {
       outline: 2px solid var(--vera-focus,var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280))));
       outline-offset: -2px;
     }
-    :where(:host([data-vera-view="month"]) > :is(ol,ul)[data-vera-days] > li[data-day] > :is(ol,ul) > li[data-vera-bar]) {
+    :host([data-vera-view="month"]) > :is(ol,ul)[data-vera-days] > li[data-day] > :is(ol,ul) > li[data-vera-bar] {
       padding-inline: 4px;
       border: 1px solid var(--vera-border,light-dark(#e4e4ea,#2e2e37));
       border-inline-start: 3px solid var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)));
@@ -182,7 +182,7 @@ export class VeraScheduler extends define({ ...options, shadow: false, register:
         color: GrayText;
       }
     }
-    :where(:host) {
+    :host {
       display: block;
       position: relative;
     }
@@ -208,7 +208,7 @@ export class VeraScheduler extends define({ ...options, shadow: false, register:
       display: grid;
       grid-template-columns: repeat(7,minmax(0,1fr));
     }
-    :where(:host([data-vera-view="month"])) {
+    :host([data-vera-view="month"]) {
       display: flex;
       flex-direction: column;
     }
@@ -242,7 +242,7 @@ export class VeraScheduler extends define({ ...options, shadow: false, register:
         user-select: auto;
       }
     }
-    :host [data-vera-own="later"] {
+    :where(:host [data-vera-own="later"]) {
       cursor: pointer;
     }
     :host([resizable][data-vera-view="month"]) > :is(ol,ul)[data-vera-days] > li[data-day] > :is(ol,ul) > li:is([data-vera-ends],:not([data-vera-bar]))::after {

@@ -103,12 +103,12 @@ export class VeraSortableList extends define({ ...options, shadow: false, regist
         color: GrayText;
       }
     }
-    :where(:host button[data-vera-part="handle"]) {
+    :host button[data-vera-part="handle"] {
       -webkit-user-select: none;
       user-select: none;
       -webkit-touch-callout: none;
     }
-    :where(:host([data-vera-sorting])) {
+    :host([data-vera-sorting]) {
       -webkit-user-select: none;
       user-select: none;
     }

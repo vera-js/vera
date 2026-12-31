@@ -10,7 +10,7 @@ import { options, setup } from '@vera-components/calendar/behavior';
 
 export class VeraCalendar extends define({ ...options, shadow: false, register: false }, setup) {
   static styles = css`
-    :where(:host) {
+    :host {
       display: block;
       inline-size: fit-content;
       color: var(--vera-fg,light-dark(#0f0f14,#f2f2f5));
