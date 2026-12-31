@@ -131,6 +131,10 @@ export class VeraTree extends define({ ...options, shadow: false, register: fals
         forced-color-adjust: none;
       }
     }
+    :host([selection="checkbox"]) [data-vera-part="tree"] [role="treeitem"][aria-checked] > [data-vera-part="rename"] {
+      max-inline-size: calc(100% - 2.5em - 1px);
+      margin-inline-start: calc(2.5em + 1px);
+    }
   `;
 }
 

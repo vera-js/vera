@@ -119,6 +119,22 @@ for (const [which, path] of Object.entries(FILES('alert')))
     });
   });
 
+/** The checkbox's room is said by a sheet the behavior brings, over which the kit file's own rules win. */
+for (const [which, path] of Object.entries(FILES('tree')))
+  it(`<vera-tree selection="checkbox"> by its ${which}: a rename keeps the text where it was`, async () => {
+    const { win, doc } = await pageOf('<vera-tree selection="checkbox" aria-label="Files"><ul><li><span>Name</span></li></ul></vera-tree>', path);
+    const item = () => doc.querySelector('[role="treeitem"][aria-checked]');
+    await until(() => item() !== null, `${ON}: the tree is up`, 4000);
+    const range = doc.createRange();
+    range.selectNodeContents(item().firstElementChild);
+    const { left } = range.getBoundingClientRect();
+    expect(left, 'CONTROL: behind the chevron and the box').to.be.above(item().getBoundingClientRect().left + 40);
+    expect(doc.querySelector('vera-tree').rename(item())).to.equal(true);
+    const field = item().querySelector('input');
+    const { borderLeftWidth, paddingLeft } = win.getComputedStyle(field);
+    expect(field.getBoundingClientRect().left + parseFloat(borderLeftWidth) + parseFloat(paddingLeft), ON).to.be.closeTo(left, 1.5);
+  });
+
 /** A submenu's submenu: by the kit file of 0.2.4 Chromium 159 hung as the first of them opened. */
 for (const [which, path] of Object.entries(FILES('menu')))
   for (const dir of ['ltr', 'rtl'])

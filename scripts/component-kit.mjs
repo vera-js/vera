@@ -78,6 +78,19 @@ if (!customElements.get('vera-select')) customElements.define('vera-select', Ver
 `;
 };
 
+/**
+ * Rules of a sheet that the behavior brings beside the look (`[module, name, which]`) and that say again what the look says. There the later sheet wins; in the page the
+ * kit file's rules stand in `@scope`, which wins over a rule without at the same weight, so they are said here too.
+ */
+const BESIDE = new Map([['vera-tree', ['./tree/checks-styles.js', 'CHECKS_LOOK', '[data-vera-part="rename"]']]]);
+const besideOf = async (dir, tag) => {
+  if (!BESIDE.has(tag)) return '';
+  const [from, name, which] = BESIDE.get(tag);
+  const found = parse(await textOf(dir, `import { ${name} } from '${from}'`, name)).filter(({ head }) => head.includes(which));
+  if (found.length === 0) throw new Error(`${dir}: ${name} says nothing of ${which}`);
+  return found.map(({ head, body }) => `${head}{${body.join(';')}}`).join('');
+};
+
 /** The kit file of the package at `dir`; `said` is given a line for each rule that couldn't be joined with another of its selectors. */
 export const kitOf = async (dir, said = undefined) => {
   const { name, version, description } = manifestOf(dir);
@@ -86,7 +99,7 @@ export const kitOf = async (dir, said = undefined) => {
   const tag = /tag: '([^']+)'/.exec(source)?.[1];
   const call = CALL.exec(source);
   if (!tag || (!call && !SHEETLESS.has(tag))) throw new Error(`${dir}: no ${tag ? 'host sheet' : 'tag'} in element.ts`);
-  const sheet = !call ? ':host{}' : (await textOf(dir, source, call[1])) + (call[2] ? await textOf(dir, source, call[2]) : '');
+  const sheet = !call ? ':host{}' : (await textOf(dir, source, call[1])) + (call[2] ? await textOf(dir, source, call[2]) : '') + (await besideOf(dir, tag));
   /** A sign written by its number is written as itself, so the file has no backslash and reads the same whatever `css` does with one. */
   let css = write(parse(sheet), marksOf(tag), BOTH.get(tag), '    ', (selectors) => said?.(`${name}: two rules stay for ${selectors}, a rule between them competes with both`)).replace(/\\([\da-f]{1,6}) ?/gi, (all, code) => {
     const sign = String.fromCodePoint(parseInt(code, 16));
