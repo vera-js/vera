@@ -55,9 +55,10 @@ const entryPoints = () => {
 
 /**
  * **The components' entries are held by `tests/component-entries.test.mjs`**, which reads them from the manifests: imported on
- * a server, compiled in a strict app, open to a recipe, their stylesheets shipped. `select` was here first and stays on these lists.
+ * a server, compiled in a strict app, open to a recipe, their stylesheets shipped. `select` was here first and stays on these lists,
+ * but for the two entries every component has, `./behavior` and `./kit`.
  */
-const heldThere = (specifier) => specifier.startsWith('@vera-components/') && !/^@vera-components\/select(?:\/|$)/.test(specifier);
+const heldThere = (specifier) => specifier.startsWith('@vera-components/') && !/^@vera-components\/select(?:\/(?!(?:behavior|kit)$)|$)/.test(specifier);
 
 /** Quoted `packages/…/*.min.js` paths named anywhere in a file — what its list actually covers. */
 const bundlePathsIn = (path, atLeast) => {
@@ -267,7 +268,7 @@ test('every document that carries a size claim is one the sync script reads', ()
 test('the components are held by their own test, and select by these lists', () => {
   assert.ok(has('tests/component-entries.test.mjs'));
   const there = entryPoints().filter(({ specifier }) => heldThere(specifier));
-  assert.ok(!there.some(({ specifier }) => specifier.startsWith('@vera-components/select')), 'select is on the lists above');
+  assert.deepEqual(there.map(({ specifier }) => specifier).filter((specifier) => specifier.startsWith('@vera-components/select')), ['@vera-components/select/behavior', '@vera-components/select/kit'], 'select is on the lists above');
   assert.ok(!heldThere('@verajs/core') && heldThere('@vera-components/alert') && heldThere('@vera-components/selectable'), 'CONTROL');
 });
 

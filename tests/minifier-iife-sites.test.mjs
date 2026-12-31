@@ -449,6 +449,18 @@ const PINS = {
   'packages/components/virtual-list/dist/vera-virtual-list-plain.min.js': 11,
 };
 
+/**
+ * **`./behavior` is the element's own source with the call that adopts its sheet taken out**, so its count is its element's: that pin is both files'. Here are the
+ * nine where the call's going takes a pasted function with it, or leaves another with one caller. Counted when the files were new, so none is a loss of theirs.
+ */
+const WITHOUT_SHEET = { alert: -1, checkbox: -1, combobox: -1, input: 1, kbd: 1, listbox: -1, 'mention-input': -1, menu: -1, 'otp-input': -2 };
+for (const dir of packageDirs()) {
+  const name = dir.split('/').at(-1);
+  const element = PINS[`${dir}/dist/vera-${name}-element.min.js`];
+  if (element === undefined || JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8')).exports['./behavior'] === undefined) continue;
+  PINS[`${dir}/dist/vera-${name}-behavior.min.js`] ??= element + (WITHOUT_SHEET[name] ?? 0);
+}
+
 const bundles = packageDirs().flatMap((pkg) => {
   const dir = `${pkg}/dist`;
   return existsSync(join(root, dir)) ? readdirSync(join(root, dir)).filter((f) => f.endsWith('.min.js')).map((f) => `${dir}/${f}`) : [];
