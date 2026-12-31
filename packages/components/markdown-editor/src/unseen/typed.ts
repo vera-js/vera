@@ -214,7 +214,10 @@ const stays = (parse: Parse): Extension => {
     const { main } = state.selection;
     /** A word that was composed is looked at when it is done, with what came since. */
     if (state.field(PENDING) !== null || (state.field(isStars) && newDoc.sliceString(main.head, newSelection.main.head).trim() !== '')) return transaction;
-    const below = event === 'input.type' ? belowEnd(state) : null;
+    /** Whether all of it was typed at the caret: a keyboard may correct a word elsewhere. */
+    let isAtCaret = event === 'input.type';
+    changes.iterChangedRanges((from, to) => (isAtCaret &&= from === main.head && to === main.head));
+    const below = isAtCaret ? belowEnd(state) : null;
     const letters = below === null ? '' : newDoc.sliceString(main.head, newSelection.main.head);
     if (below !== null && letters.trim() !== '') {
       /** As if it was typed there. */

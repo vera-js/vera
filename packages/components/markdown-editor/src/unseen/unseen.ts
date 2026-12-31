@@ -371,8 +371,11 @@ const filterOf = (signsOf: SignsOf, freed: Given['freed']): Extension =>
       const changes = state.changes(edits.flatMap((edit, index) => [...cuts[index], { from: places[index], insert: edit.insert }]));
       const end = cuts[0].at(-1)?.to ?? to;
       isBrought = isOne && insert === '' && main.empty && main.head === from && wordsAt(all, end) > end && state.doc.lineAt(end).from === end;
+      /** A word that a keyboard corrects away from the caret, as the one before a typed space, leaves the caret where it is. */
+      const { empty, head } = transaction.newSelection.main;
+      const isAside = isOne && insert !== '' && empty && (head < from || head > from + insert.length);
       /** Delete leaves the caret where it is; after Backspace it is behind the letter before, in that one's look. */
-      made = { changes, caret: isBrought ? changes.mapPos(wordsAt(all, end), 1) : insert === '' && main.empty && main.head === from ? changes.mapPos(from, -1) : insert === '' ? (cuts[0][0]?.from ?? from) : places[0] + insert.length };
+      made = { changes, caret: isAside ? changes.mapPos(head < from ? head : head - insert.length + to - from, 1) : isBrought ? changes.mapPos(wordsAt(all, end), 1) : insert === '' && main.empty && main.head === from ? changes.mapPos(from, -1) : insert === '' ? (cuts[0][0]?.from ?? from) : places[0] + insert.length };
     }
     /** Words on an empty line right over others would be one paragraph with them, unless they are a line of it. */
     const line = doc.lineAt(from);

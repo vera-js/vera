@@ -650,6 +650,35 @@ test('each sign people write by hand turns when it is finished, and one undo bri
   }
 });
 
+/** As a keyboard corrects a word: the caret stays by the letters it was at. */
+const corrected = (from, to, insert, marked) => {
+  const view = open(marked);
+  const { head } = view.state.selection.main;
+  view.dispatch({ changes: { from, to, insert }, selection: { anchor: head < from ? head : head + insert.length - (to - from) }, userEvent: 'input.type' });
+  return show(view);
+};
+test('a word that a keyboard corrects away from the caret leaves the caret where it is', () => {
+  for (const [from, to, insert, marked, want] of [
+    [0, 3, 'the', 'teh |', 'the |'],
+    [1, 3, 'he', 'teh |', 'the |'],
+    [0, 2, 'its', 'it |', 'its |'],
+    [0, 4, 'the', 'thee |', 'the |'],
+    [2, 5, 'the', '**teh** a|', '**the** a|'],
+    [2, 5, 'the', '|a teh', '|a the'],
+    /** CONTROL: at the caret, the caret goes behind it. */
+    [0, 3, 'the', 'teh|', 'the|'],
+    [0, 3, 'the ', 'teh|', 'the |'],
+  ])
+    assert.equal(corrected(from, to, insert, marked), want, marked);
+});
+test('behind the end of a code block only what is typed at the caret goes under it: a word a keyboard corrects further up stays where it is', () => {
+  assert.equal(corrected(0, 3, 'the', 'teh\n\n~~~\na\n~~~|'), 'the\n\n~~~\na\n~~~|');
+  assert.equal(corrected(0, 2, 'its', 'it\n\n~~~\na\n~~~|'), 'its\n\n~~~\na\n~~~|');
+  assert.equal(corrected(4, 5, 'abc', '~~~\na\n~~~|'), '~~~\nabc\n~~~|');
+  /** CONTROL: at the caret it goes under the block. */
+  assert.equal(corrected(9, 9, 'x', '~~~\na\n~~~|'), '~~~\na\n~~~\nx|');
+});
+
 test('three stars are a line across, and stars again for a letter behind them, with no step of its own', () => {
   const view = written('***');
   assert.equal(seen(view).text, '―');
