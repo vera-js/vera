@@ -291,10 +291,37 @@ export const isStars = StateField.define<boolean>({
   update: (was, { effects, docChanged, selection }) => effects.some((each) => each.is(STARS)) || (was && !docChanged && selection === undefined),
 });
 
+const ENDED = StateEffect.define<number>();
+/** Where the line begins whose end, typed by hand, took the place of the one under it: while the caret is on it, and -1 with none. */
+const ended = StateField.define<number>({
+  create: () => -1,
+  update: (was, transaction) => {
+    const { changes, docChanged, effects, newDoc, newSelection, selection } = transaction;
+    for (const each of effects) if (each.is(ENDED)) return each.value;
+    if (was < 0 || (!docChanged && selection === undefined)) return was;
+    const at = changes.mapPos(was, -1);
+    return docChanged && !transaction.isUserEvent('undo') && newDoc.lineAt(newSelection.main.head).from === at ? at : -1;
+  },
+});
+/** An end of code typed right over the one that was there takes its place, or that one would open code anew. With a letter behind it, it is a line of the code, and the end comes back. */
+const endAt = (state: EditorState, head: number): TransactionSpec | null => {
+  const { doc } = state;
+  const { from, to, text } = doc.lineAt(head);
+  const [, sign, more = ''] = /^(`{3,}|~{3,})(.*)$/.exec(text) ?? [];
+  if (head !== to || sign === undefined) return null;
+  if (state.field(ended) === from) return more.trim() === '' ? null : { changes: { from: to, insert: `\n${sign}` }, effects: ENDED.of(-1) };
+  if (more !== '' || to === doc.length) return null;
+  const under = doc.lineAt(to + 1);
+  const code = under.text === sign ? has(syntaxTree(state), from, 'FencedCode') : null;
+  return code !== null && code.from < from && code.to === to ? { changes: { from: to, to: under.to }, effects: ENDED.of(from) } : null;
+};
+
 /** What was just finished at the caret, turned; null where it is no such thing, or would not read as one. */
 const turnAt = (state: EditorState, { parse, opens }: Given): TransactionSpec | null => {
   const { head, empty } = state.selection.main;
-  if (!empty || isCode(state, head)) return null;
+  if (!empty) return null;
+  const end = endAt(state, head);
+  if (end !== null || isCode(state, head)) return end;
   const { from, to } = state.doc.lineAt(head);
   const letter = state.sliceDoc(head - 1, head);
   if (letter === '|') return tableAt(state, parse, head);
@@ -394,6 +421,7 @@ export const typedSigns = (given: Given): Extension => [
   allWritten,
   PENDING,
   isStars,
+  ended,
   asked,
   stays(given.parse),
   composed(given),

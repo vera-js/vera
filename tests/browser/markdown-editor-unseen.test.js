@@ -198,6 +198,14 @@ for (const [keys, want] of [
   ['![a](/x.png) d', '![a](/x.png) d'],
   ['```js⏎a⏎*b*', '```js\na\n*b*\n```'],
   ['~~~⏎a', '~~~\na\n~~~'],
+  /** The end typed by hand too: one end is saved, and what is written under it is no code. */
+  ['```js⏎a*b*c⏎```', '```js\na*b*c\n```'],
+  ['```js⏎a*b*c⏎```⏎x', '```js\na*b*c\n```\nx'],
+  ['~~~⏎a⏎~~~⏎x', '~~~\na\n~~~\nx'],
+  ['````⏎a⏎```⏎b⏎````⏎x', '````\na\n```\nb\n````\nx'],
+  /** With a letter behind it, it is a line of the code, whose end is still there. */
+  ['```⏎a⏎```js⏎b', '```\na\n```js\nb\n```'],
+  ['```⏎a⏎``` js', '```\na\n``` js\n```'],
   ['| a | b |⏎| - | - |⏎| c | d |⏎| e | f |⏎x', '| a | b |\n| - | - |\n| c | d |\n| e | f |\n\nx'],
   ['| a | b |⇧| - | - |⇧| c | d |⇧| e | f |⇧x', '| a | b |\n| - | - |\n| c | d |\n| e | f |\n\nx'],
   ['<!-- note --> a', '\\<!-- note --> a'],
@@ -213,6 +221,22 @@ for (const [keys, want] of [
       }
       await until(() => view.state.doc.toString() === want, () => `${ON}: ${JSON.stringify(want)}, and it is ${JSON.stringify(view.state.doc.toString())}`, 2000);
     }));
+
+it('an end of code typed over the one there is a step of its own, what stands under it stays as it is, and one in the middle of the code takes nothing', () =>
+  over('```\na\n\n```\n\nb *c*', 6, async ({ view }) => {
+    const is = (want) => until(() => view.state.doc.toString() === want, () => `${ON}: ${JSON.stringify(want)}, and it is ${JSON.stringify(view.state.doc.toString())}`, 2000);
+    await sendKeys({ type: '```' });
+    await is('```\na\n```\n\nb *c*');
+    expect(view.state.selection.main.head, `${ON}: the caret is behind the end`).to.equal(9);
+    await sendKeys({ press: `${MOD}+z` });
+    await is('```\na\n```\n```\n\nb *c*');
+    /** Undone, a letter behind it brings no third one. */
+    await sendKeys({ type: 'x' });
+    await is('```\na\n```x\n```\n\nb *c*');
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '```\n\na\n```' }, selection: { anchor: 4 } });
+    await sendKeys({ type: '```' });
+    await is('```\n```\na\n```');
+  }));
 
 it('a table is typed in as one: rows and cells to a screen reader, an arrow goes from cell to cell, and a bar is a letter', () =>
   over('a\n\n| b | c |\n| - | - |\n| d | e |', 0, async ({ view }) => {

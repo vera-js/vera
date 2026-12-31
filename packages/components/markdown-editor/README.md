@@ -87,7 +87,7 @@ What follows is written with the tag's names, and holds for both.
     - in a line: `**bold**`, `*italic*`, `***both***`, each with `_` too, `~~struck~~`, code between backticks, two or more where one is in it, and `[words](address)` or `![words](address)`, a title behind the address or none.
       Only where a word begins: `my__init__x` and `list[0](x)` stay, and `__init__` by itself is bold. An address that opens no page, mail or call stays letters;
     - at a line's start: `- `, `* ` and `+ `, a number of one or two digits with `. ` or `) `, `- [ ] ` and `- [x] `, `> `, `# ` to `###### `, and `---` or `***` alone in the line. A letter right behind the `***` that turned makes it stars again;
-    - three backticks or `~~~`, a language behind them or none, with Enter: a block of code, its end written too. In a quote or an item they stay letters;
+    - three backticks or `~~~`, a language behind them or none, with Enter: a block of code, its end written too. An end you type yourself right over it takes its place. In a quote or an item they stay letters;
     - a table: `| a | b |`, then `| - | - |` on the next line or in the next paragraph, with as many cells. A row to write in comes with it, and `| c | d |` written right under a table is its next row.
   - **Its look** follows the text's size and direction. The parts `bullet` and `divider` are yours to style, and `.cm-line[data-vera-drawn="item"]` and `[data-vera-drawn="quote"]` are the lines; `.cm-line[data-vera-gap]`
     is a gap, whose height is its `line-height`.
