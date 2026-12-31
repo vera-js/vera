@@ -11,5 +11,6 @@ export { options } from './element.js';
 
 export const setup = (host: InputHost) => {
   giveValue(host);
-  return own(host);
+  /** Kept a call: with its one caller here it would be a new function for every input made. */
+  return /*@__NOINLINE__*/ own(host);
 };
