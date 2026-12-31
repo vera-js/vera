@@ -103,38 +103,44 @@ const outside = (compound) => {
 };
 
 /** One compound with the component's mark as `:host`. Beside a part's name the mark says nothing more; on a native control it is that control's own. */
-const hosted = (compound, marks) => {
+const hosted = (compound, marks, within) => {
   const always = new Set(marks.filter((each) => !each.endsWith('?')).map((each) => `[${each}]`));
   const names = marks.map((each) => each.replace('?', ''));
   /** One of several values of the mark: all of it is said of the tag. */
-  if (compound.startsWith(':is(') && closeOf(compound, 3) === compound.length - 1 && split(compound.slice(4, -1), ',').every((each) => names.some((name) => each.trim().startsWith(`[${name}=`)))) return `:host(${compound})`;
+  if (!within && compound.startsWith(':is(') && closeOf(compound, 3) === compound.length - 1 && split(compound.slice(4, -1), ',').every((each) => names.some((name) => each.trim().startsWith(`[${name}=`)))) return `:host(${compound})`;
   /** With a value it says more than that it is there: `[data-vera-otp-input-host="lit"]`. */
   const mark = names.map((each) => new RegExp(`\\[${each}(?:[~|^$*]?="[^"]*")?\\]`).exec(compound)?.[0]).find((each) => each !== undefined);
   if (mark === undefined) return compound;
   let bracketed = '';
   scan(compound, (c, i, depth) => void (c === '[' && depth === 0 && (bracketed += compound.slice(i, compound.indexOf(']', i) + 1))));
   if (bracketed.includes('[data-vera-part=')) return bracketed.includes(mark) ? compound.replace(mark, '') : compound;
-  if (!compound.startsWith(mark)) return compound;
+  if (within || !compound.startsWith(mark)) return compound;
   const rest = `${always.has(mark) ? '' : mark}${compound.slice(mark.length)}`;
   const drawn = rest.indexOf('::');
   const said = drawn < 0 ? rest : rest.slice(0, drawn);
   return `:host${said === '' ? '' : `(${said})`}${drawn < 0 ? '' : rest.slice(drawn)}`;
 };
-/** The same through every `:where()` of a selector, which stay. */
-const kept = (selector, marks) =>
-  joined(
+/**
+ * The same through every `:where()` of a selector, which stay. Only the first is the tag: a mark after it stands on a node inside, as a submenu's in its
+ * menu. Written `:host` there too, it never matches, and Chromium 159 hangs on `:scope[popover] :where(:scope > …)::after` once three are nested.
+ */
+const kept = (selector, marks, within = false) => {
+  let inside = within;
+  return joined(
     steps(selector).map((step) => {
       if (!isCompound(step)) return step;
-      let s = hosted(step, marks);
+      let s = hosted(step, marks, inside);
       for (let at = 0; (at = s.indexOf(':where(', at)) >= 0; ) {
         const end = closeOf(s, at + 6);
-        const inner = split(s.slice(at + 7, end), ',').map((each) => kept(each.trim(), marks)).join(', ');
+        const inner = split(s.slice(at + 7, end), ',').map((each) => kept(each.trim(), marks, inside)).join(', ');
         s = `${s.slice(0, at + 7)}${inner}${s.slice(end)}`;
         at += 8 + inner.length;
       }
+      inside ||= s.includes(':host');
       return s;
     }),
   );
+};
 /** The selector with `:where()` off: around the opening of a compound, or around what only narrows it; one that holds a list stays. */
 const opened = (selector) => {
   let s = selector;

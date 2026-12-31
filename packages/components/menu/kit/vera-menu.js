@@ -91,7 +91,7 @@ export class VeraMenu extends define({ ...options, shadow: false, register: fals
       content: "•";
       content: "•" / "";
     }
-    :host([popover]) :where(:host > [slot="trigger"], [popovertarget][aria-haspopup="menu"])::after,
+    :host([popover]) :where([data-vera-menu] > [slot="trigger"], [popovertarget][aria-haspopup="menu"])::after,
     :host [data-vera-menu][popover] :where([data-vera-menu] > [slot="trigger"], [popovertarget][aria-haspopup="menu"])::after {
       content: "";
       flex: none;
@@ -103,15 +103,15 @@ export class VeraMenu extends define({ ...options, shadow: false, register: fals
       border-width: 1.5px 1.5px 0 0;
       rotate: 45deg;
     }
-    :host([popover]) :where(:host > [slot="trigger"], [popovertarget][aria-haspopup="menu"]):dir(rtl)::after,
+    :host([popover]) :where([data-vera-menu] > [slot="trigger"], [popovertarget][aria-haspopup="menu"]):dir(rtl)::after,
     :host [data-vera-menu][popover] :where([data-vera-menu] > [slot="trigger"], [popovertarget][aria-haspopup="menu"]):dir(rtl)::after {
       rotate: 225deg;
     }
-    :where(:host([popover])) :where(:host > [slot="trigger"][data-vera-expanded], [popovertarget][data-vera-expanded]),
+    :where(:host([popover])) :where([data-vera-menu] > [slot="trigger"][data-vera-expanded], [popovertarget][data-vera-expanded]),
     :where(:host [data-vera-menu][popover]) :where([data-vera-menu] > [slot="trigger"][data-vera-expanded], [popovertarget][data-vera-expanded]) {
       background: var(--vera-hover,light-dark(#f2f2f6,#202028));
     }
-    :where(:host([popover])) :where(:host(:not([popover],[hidden]))),
+    :where(:host([popover])) :where([data-vera-menu]:not([popover],[hidden])),
     :where(:host [data-vera-menu][popover]) :where([data-vera-menu]:not([popover],[hidden])) {
       display: block;
     }

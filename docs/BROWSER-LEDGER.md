@@ -987,6 +987,11 @@ from another machine, or after that is undone, has a variable changed.
   under the scale. Consequence: the anchor hook's CSS path can put a layer off its target on Firefox under any
   transformed ancestor, which it cannot see without walking the ancestors (the work the path exists to avoid), so it
   is not the default where that is possible. (2026-12-18.)
+- **Chromium hangs on a drawn `::after` whose selector says `:scope` twice, the second in a list of `:where()`, once the scoped tag stands in itself three deep.** In `@scope (vera-menu)`,
+  `:scope[popover] :where(:scope > [slot="trigger"], [popovertarget])::after { content: "" }` took the page down as the first submenu opened, by keys and by a resting mouse, every time; two deep it did not. Each half of the
+  list alone, the second `:scope` written as the attribute it stood for, no `content`, or no rule: fine. Firefox 159 and WebKit 27.2 are fine with it (Playwright, headless, Windows 11, 2026-12-31: Chromium 159). A
+  small page without the menus did not show it, so what else it needs is not known. Consequence: `scripts/component-kit-css.mjs` writes a mark as `:host` once in a selector, which is also what it means, and
+  `tests/browser/kit-behavior.test.js` opens three menus in each other in each engine.
 
 ## Rendering, frames and timing
 

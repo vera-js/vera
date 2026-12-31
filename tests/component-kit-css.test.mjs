@@ -54,6 +54,14 @@ test('kit css: an at-rule with a name is no selector, and one that is not known 
   assert.throws(() => lines('@counter-style x{system:cyclic}'), /an at-rule this script doesn't know: @counter-style x/);
 });
 
+test('kit css: a mark is the tag once in a selector, and after that the same mark on a node inside', () => {
+  const said = (selector, both) => write(parse(`${selector}{top:0}`), ['data-x'], both).split('\n').filter((line) => /[,{]$/.test(line)).map((line) => line.slice(0, line.endsWith(',') ? -1 : -2));
+  assert.deepEqual(said('[data-x] :where([data-x] > a,b)::after'), [':host :where([data-x] > a, b)::after']);
+  assert.deepEqual(said(':where([data-x]) [data-x]'), [':host [data-x]']);
+  assert.deepEqual(said('[data-x]:hover > a'), [':host(:hover) > a'], 'CONTROL: the first is the tag');
+  assert.deepEqual(said(':where([data-x] > a) b'), [':host > a b'], 'CONTROL: and inside a :where()');
+});
+
 test('kit css: of two values the last alone stays where every engine knows it, and both where one may not', () => {
   assert.equal(lastValues('a {\n  inline-size: .9em;\n  color: red;\n  inline-size: .45em;\n}'), 'a {\n  color: red;\n  inline-size: .45em;\n}');
   assert.equal(lastValues('@media print {\n  a {\n    border-width: 0 2px 2px 0;\n    border-width: 0;\n  }\n}'), '@media print {\n  a {\n    border-width: 0;\n  }\n}');
