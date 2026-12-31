@@ -121,9 +121,6 @@
       "@vera-components/*/images": [
         "./packages/components/*/src/images/images.ts"
       ],
-      "@vera-components/*/pictures": [
-        "./packages/components/*/src/pictures/pictures.ts"
-      ],
       "@vera-components/*/uploads": [
         "./packages/components/*/src/uploads/uploads.ts"
       ],

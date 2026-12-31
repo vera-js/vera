@@ -11,10 +11,6 @@ export const PROSE: Record<string, Prose> = {
     `could not load, so a table shows its signs where the caret is in it (${why}).`,
     'With symbols="never" a text with a table asks for it: with no bundler, map @vera-components/markdown-editor/cells beside the other entries.',
   ],
-  'markdown-editor-pictures': () => [
-    'is called `images()` now, and its entry `@vera-components/markdown-editor/images`. The old ones go in the next minor version.',
-    "Write `import { images } from '@vera-components/markdown-editor/images'`; what it draws is marked `data-vera-part=\"image\"`.",
-  ],
   'markdown-editor-raw-end': () => [
     'was given an `end` that threw, so that stretch is read as Markdown.',
     'Answer null where the text at `from` is no whole stretch. It is said once; the error is beside this line.',

@@ -84,11 +84,6 @@
       "development": "./dist/development/vera-markdown-editor-images.js",
       "default": "./dist/vera-markdown-editor-images.min.js"
     },
-    "./pictures": {
-      "types": "./dist/development/vera-markdown-editor-pictures.d.ts",
-      "development": "./dist/development/vera-markdown-editor-pictures.js",
-      "default": "./dist/vera-markdown-editor-pictures.min.js"
-    },
     "./uploads": {
       "types": "./dist/development/vera-markdown-editor-uploads.d.ts",
       "development": "./dist/development/vera-markdown-editor-uploads.js",
