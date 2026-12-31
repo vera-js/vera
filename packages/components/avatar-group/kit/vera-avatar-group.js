@@ -8,9 +8,9 @@
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 
-const options = { tag: 'vera-avatar-group', attributes: ['shape'], foreignNodes: 'preserve', ownsChildren: true, shadow: false, register: false };
+const options = { tag: 'vera-avatar-group', attributes: ['shape'], foreignNodes: 'preserve', ownsChildren: true };
 
-export class VeraAvatarGroup extends define(options, () => undefined) {
+export class VeraAvatarGroup extends define({ ...options, shadow: false, register: false }, () => undefined) {
   static styles = css`
     :host {
       display: contents;

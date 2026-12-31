@@ -8,9 +8,9 @@
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 
-const options = { tag: 'vera-badge', attributes: ['variant', 'appearance'], foreignNodes: 'preserve', ownsChildren: true, shadow: false, register: false };
+const options = { tag: 'vera-badge', attributes: ['variant', 'appearance'], foreignNodes: 'preserve', ownsChildren: true };
 
-export class VeraBadge extends define(options, () => undefined) {
+export class VeraBadge extends define({ ...options, shadow: false, register: false }, () => undefined) {
   static styles = css`
     :host {
       --_vera-badge-tone: var(--vera-fg-muted,light-dark(#5f5f6b,#a1a1aa));

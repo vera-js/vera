@@ -361,9 +361,9 @@ export const kitOf = async (name) => {
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 
-const options = { tag: '${tag}', attributes: [${attributes.map((one) => `'${one}'`).join(', ')}], foreignNodes: 'preserve', ownsChildren: true, shadow: false, register: false };
+const options = { tag: '${tag}', attributes: [${attributes.map((one) => `'${one}'`).join(', ')}], foreignNodes: 'preserve', ownsChildren: true };
 
-export class ${Class} extends define(options, () => undefined) {
+export class ${Class} extends define({ ...options, shadow: false, register: false }, () => undefined) {
   static styles = css\`
 ${css}
   \`;

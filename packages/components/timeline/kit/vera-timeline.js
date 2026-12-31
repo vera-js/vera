@@ -8,9 +8,9 @@
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 
-const options = { tag: 'vera-timeline', attributes: ['align'], foreignNodes: 'preserve', ownsChildren: true, shadow: false, register: false };
+const options = { tag: 'vera-timeline', attributes: ['align'], foreignNodes: 'preserve', ownsChildren: true };
 
-export class VeraTimeline extends define(options, () => undefined) {
+export class VeraTimeline extends define({ ...options, shadow: false, register: false }, () => undefined) {
   static styles = css`
     :host {
       display: contents;

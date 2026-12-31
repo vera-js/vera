@@ -8,9 +8,9 @@
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 
-const options = { tag: 'vera-empty-state', attributes: [], foreignNodes: 'preserve', ownsChildren: true, shadow: false, register: false };
+const options = { tag: 'vera-empty-state', attributes: [], foreignNodes: 'preserve', ownsChildren: true };
 
-export class VeraEmptyState extends define(options, () => undefined) {
+export class VeraEmptyState extends define({ ...options, shadow: false, register: false }, () => undefined) {
   static styles = css`
     :host {
       display: flex;

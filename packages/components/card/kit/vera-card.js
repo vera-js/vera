@@ -8,9 +8,9 @@
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 
-const options = { tag: 'vera-card', attributes: ['variant'], foreignNodes: 'preserve', ownsChildren: true, shadow: false, register: false };
+const options = { tag: 'vera-card', attributes: ['variant'], foreignNodes: 'preserve', ownsChildren: true };
 
-export class VeraCard extends define(options, () => undefined) {
+export class VeraCard extends define({ ...options, shadow: false, register: false }, () => undefined) {
   static styles = css`
     :host {
       position: relative;

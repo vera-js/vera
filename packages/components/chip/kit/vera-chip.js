@@ -8,9 +8,9 @@
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 
-const options = { tag: 'vera-chip', attributes: [], foreignNodes: 'preserve', ownsChildren: true, shadow: false, register: false };
+const options = { tag: 'vera-chip', attributes: [], foreignNodes: 'preserve', ownsChildren: true };
 
-export class VeraChip extends define(options, () => undefined) {
+export class VeraChip extends define({ ...options, shadow: false, register: false }, () => undefined) {
   static styles = css`
     :host > label {
       display: contents;

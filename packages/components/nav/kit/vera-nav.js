@@ -8,9 +8,9 @@
 import { define } from '@verajs/core';
 import { css } from '@verajs/styles';
 
-const options = { tag: 'vera-nav', attributes: ['orientation'], foreignNodes: 'preserve', ownsChildren: true, shadow: false, register: false };
+const options = { tag: 'vera-nav', attributes: ['orientation'], foreignNodes: 'preserve', ownsChildren: true };
 
-export class VeraNav extends define(options, () => undefined) {
+export class VeraNav extends define({ ...options, shadow: false, register: false }, () => undefined) {
   static styles = css`
     :host {
       display: contents;
