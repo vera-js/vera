@@ -110,7 +110,7 @@ directions.
 
 The renderer still earns its place on speed rather than bytes; see
 [performance.md](performance.md). An app that uses `static styles` adds `@verajs/styles`
-(<!--size:styles.gzip-->1.53 KB<!--/size:styles.gzip--> gzipped) back, so the win belongs to apps that do not.
+(<!--size:styles.gzip-->1.56 KB<!--/size:styles.gzip--> gzipped) back, so the win belongs to apps that do not.
 
 *(Size grew as the renderer was rebuilt for template identity and keying, and again when reactive
 Map/Set moved into core and `@verajs/map-support` was retired. Both were deliberate trades. Whether
@@ -128,7 +128,7 @@ describing the bytes honestly.)*
 | `@verajs/renderer` | 6 841 B | keyed template renderer, refs, `hold` |
 | `@verajs/router` | 4 900 B | nested routes, params, wildcards, redirects, scroll memory |
 | `@verajs/autoloader` | 1 911 B | lazy component discovery |
-| `@verajs/styles` | 1 570 B | `static styles` adoption, shadow and light DOM |
+| `@verajs/styles` | 1 601 B | `static styles` adoption, shadow and light DOM |
 | `@verajs/styles/css` | 4 094 B | `data-vd-css`: scoped CSS written in markup, sanitized, hashed and delivered once per tree |
 | `@verajs/styles/css-served` | 916 B | `data-vd-css` for rules a server wrote: counted and removed after the last user |
 | `@verajs/renderer/spread` | 1 823 B | `${spread(props)}` — runtime-named bindings |
