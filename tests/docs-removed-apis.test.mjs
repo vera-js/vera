@@ -25,7 +25,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { walkFiles, readIfPresent } from './walk.mjs';
 import { fsPath } from '../scripts/fs-path.mjs';
 
@@ -532,6 +532,7 @@ test('no component says that its tag goes away', () => {
   const root = fsPath(new URL('../packages/components', import.meta.url));
   const files = walkFiles(root, /(^|[\\/])(README\.md|diagnostics\.json|diagnostics\.ts)$/);
   const texts = files.map((file) => [relative(root, file), readIfPresent(file) ?? '']);
-  assert.equal(texts.filter(([, text]) => /^## The tag, `<vera-[a-z-]+>`$/m.test(text)).length, 39, 'the READMEs with both forms');
+  const isBoth = (file) => JSON.parse(readIfPresent(join(root, dirname(file), 'package.json')) ?? '{}').exports?.['./plain'] !== undefined;
+  assert.equal(texts.filter(([file, text]) => /^## The tag, `<vera-[a-z-]+>`$/m.test(text) && isBoth(file)).length, 39, 'the READMEs with both forms');
   assert.deepEqual(texts.filter(([, text]) => GOES.test(text)).map(([file]) => file), []);
 });
