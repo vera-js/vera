@@ -137,7 +137,7 @@ const PINS = {
   'packages/components/image-cropper/dist/vera-image-cropper-element.min.js': 11, // 9 → 11 (2026-12-23): a quarter turn, once a press; 8 → 10: the turn's arithmetic, at a press alone; 10 → 9: zoomTo has a second caller, the pinch
   'packages/components/image-cropper/dist/vera-image-cropper-export.min.js': 7, // 6 → 7 (2026-12-23): one toFile() call; 5 → 6: the same arithmetic, once a file
   'packages/components/image-cropper/dist/vera-image-cropper.min.js': 11, // 9 → 11 (2026-12-23): a quarter turn, once a press
-  'packages/components/image/dist/vera-image.min.js': 1,
+  'packages/components/image/dist/vera-image.min.js': 2, // 1 → 2 (2026-12-31), read in the bundle, not raced: the two listeners of a root, a module's function now that ./behavior has it too, once a root
   'packages/components/inline-edit/dist/vera-inline-edit-element.min.js': 8, // 7 → 8 (2026-12-25), read in the bundle, not raced: the reset it follows, once per element
   'packages/components/inline-edit/dist/vera-inline-edit.min.js': 8, // 7 → 8 (2026-12-25), read in the bundle, not raced: the reset it follows, once per element
   'packages/components/markdown-editor/dist/vera-markdown-editor-element.min.js': 27, // 18 → 27 (2026-12-25), read in the bundle, not raced: its serving, taken apart for the plain form, once per editor, its reset, and the functions of a page (format, insert, select, reveal), a call each; 22 → 18 (2026-12-23): a helper left, or got a second caller; 20 → 22 (2026-12-23: receive()'s answer before the editor is there, and the write of a text into the textarea, each with one caller and run once per text a page hands in)
@@ -217,6 +217,15 @@ const PINS = {
   /** New (2026-12-23): one-caller helpers of a press, a key or a focus on a handle; none runs in a move of a drag. */
   'packages/components/table/dist/vera-table-resize.min.js': 8, // 6 → 8 (2026-12-26), read in the bundle, not raced: the words of a width by the two names of their option, once a step of a resize; the stacked option in the sheet, once as the module loads; 5 → 6 (2026-12-23): focus of a scrolling table's name, once per table
   /** New (2026-12-23): one-caller helpers of a press, a key, a drag's start or its end; the two a drag's move calls are kept calls by annotation. */
+  /** New (2026-12-31), counted: what the component's own bundle has, and the tag's setup, once a tag. */
+  'packages/components/button-group/dist/vera-button-group-behavior.min.js': 4,
+  'packages/components/copy-button/dist/vera-copy-button-behavior.min.js': 7,
+  'packages/components/error-summary/dist/vera-error-summary-behavior.min.js': 8,
+  'packages/components/hover-card/dist/vera-hover-card-behavior.min.js': 7,
+  'packages/components/image/dist/vera-image-behavior.min.js': 2,
+  'packages/components/popover/dist/vera-popover-behavior.min.js': 5,
+  'packages/components/resizer/dist/vera-resizer-behavior.min.js': 8,
+  'packages/components/tooltip/dist/vera-tooltip-behavior.min.js': 7,
   'packages/components/table/dist/vera-table-behavior.min.js': 8, // new (2026-12-30), counted: vera-table's six and the tag's setup, once a tag
   'packages/components/table/dist/vera-table-move.min.js': 8, // 7 → 8 (2026-12-26), read in the bundle, not raced: the words of a moved column by the two names of their option, once a move; 8 → 7 (2026-12-23): a helper left, or got a second caller
   'packages/components/tag-input/dist/vera-tag-input-element.min.js': 6, // 4 → 6 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per field
@@ -398,7 +407,7 @@ const PINS = {
   'packages/components/markdown-editor/dist/vera-markdown-editor-suggest.min.js': 14, // new (2026-12-23): an open list's draw; a typed letter runs the two that say where it is
   'packages/components/markdown-editor/dist/vera-markdown-editor-tables.min.js': 8, // 7 → 8 (2026-12-25), read in the bundle, not raced: one card, picture or table command; new (2026-12-23): one press of a table tool; the width of a cell once a cell in it
   'packages/components/markdown-editor/dist/vera-markdown-editor-typography.min.js': 4, // new (2026-12-23): a typed letter, in the entry a page asks for
-  'packages/components/markdown-editor/dist/vera-markdown-editor-unseen.min.js': 21, // 20 → 21 (2026-12-31), read in the bundle, not raced: whether the caret's line is an end of code typed over the one that is there, once for each typed letter: one match on its line, no loop over the text; 16 → 20 (2026-12-30), read in the bundle, not raced: a row of a table, at a typed bar; the paragraph and the code block, at Enter; and the run of backticks, once for each place tried, for a letter that needs a `\\` alone, beside a parse; 5 → 16 (2026-12-26), read in the bundle, not raced: whether the text has a table, once as the editor loads, and the parts of one edit, one letter typed after a look was asked for, and one copy, none of them in a loop over the text; new (2026-12-23): one deletion or one typed letter with symbols="never"
+  'packages/components/markdown-editor/dist/vera-markdown-editor-unseen.min.js': 22, // 21 → 22 (2026-12-31), read in the bundle, not raced: a composed word moved under the end of a code block, once such a word; 20 → 21 (2026-12-31), read in the bundle, not raced: whether the caret's line is an end of code typed over the one that is there, once for each typed letter: one match on its line, no loop over the text; 16 → 20 (2026-12-30), read in the bundle, not raced: a row of a table, at a typed bar; the paragraph and the code block, at Enter; and the run of backticks, once for each place tried, for a letter that needs a `\\` alone, beside a parse; 5 → 16 (2026-12-26), read in the bundle, not raced: whether the text has a table, once as the editor loads, and the parts of one edit, one letter typed after a look was asked for, and one copy, none of them in a loop over the text; new (2026-12-23): one deletion or one typed letter with symbols="never"
   'packages/components/markdown-editor/dist/vera-markdown-editor-uploads.min.js': 6, // new (2026-12-23): one file, or a press on its button
   'packages/field-editor/dist/vera-field-editor-marks.min.js': 5, // new (2026-12-23): its state field, and the difference of two texts and a place's bounds: a script's write of marks, never a key
   'packages/field-editor/dist/vera-field-editor-place.min.js': 1, // new (2026-12-23): the reading of a kept undo, once per editor
