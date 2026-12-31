@@ -11,7 +11,7 @@
           "customElement": true,
           "tagName": "vera-image-cropper",
           "name": "VeraImageCropper",
-          "description": "Choosing a part of a picture: your picture and four number fields, with a frame to drag over them, and a turn by quarters.",
+          "description": "Choosing a part of an image: your image and four number fields, with a frame to drag over them, and a turn by quarters.",
           "attributes": [
             {
               "name": "ratio",
@@ -19,7 +19,7 @@
             },
             {
               "name": "min-width",
-              "description": "The least width of the crop, in pixels of the picture. Observed."
+              "description": "The least width of the crop, in pixels of the image. Observed."
             },
             {
               "name": "turned-text",
@@ -36,7 +36,7 @@
           "cssParts": [
             {
               "name": "picture",
-              "description": "Yours: the box around the <img>, as large as the picture. Two fingers on it zoom the crop."
+              "description": "Yours: the box around the <img>, as large as the image. Two fingers on it zoom the crop."
             },
             {
               "name": "left",
@@ -60,7 +60,7 @@
             },
             {
               "name": "turn",
-              "description": "Yours, not needed: a number field for the turn, clockwise in degrees: 0, 90, 180 or 270. With it the four numbers are of the picture as it is turned."
+              "description": "Yours, not needed: a number field for the turn, clockwise in degrees: 0, 90, 180 or 270. With it the four numbers are of the image as it is turned."
             },
             {
               "name": "turn-left",
@@ -76,11 +76,11 @@
             },
             {
               "name": "preview",
-              "description": "Yours: a box with an <img> of the same picture, which shows the crop alone."
+              "description": "Yours: a box with an <img> of the same image, which shows the crop alone."
             },
             {
               "name": "frame",
-              "description": "Made over the picture: the crop. Hidden from a screen reader, since the fields say the same."
+              "description": "Made over the image: the crop. Hidden from a screen reader, since the fields say the same."
             }
           ],
           "cssProperties": [

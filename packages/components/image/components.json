@@ -15,7 +15,7 @@
         {
           "name": "data-vera-image",
           "on": "the box around the <img>",
-          "description": "Marks the box, whose first <img> is its picture. Its value is written: see the states."
+          "description": "Marks the box, whose first <img> is its image. Its value is written: see the states."
         },
         {
           "name": "data-vera-look",

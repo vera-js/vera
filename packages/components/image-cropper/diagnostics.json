@@ -4,7 +4,7 @@
     {
       "code": "image-cropper-no-file",
       "params": [],
-      "message": "got no file of that type from the engine: it cannot write the type, or the picture is too large for it.",
+      "message": "got no file of that type from the engine: it cannot write the type, or the image is too large for it.",
       "fix": "Ask for image/png or image/jpeg, with a max."
     },
     {
@@ -16,14 +16,14 @@
     {
       "code": "image-cropper-no-size",
       "params": [],
-      "message": "cannot crop a picture with no size of its own, as an SVG without width and height.",
+      "message": "cannot crop an image with no size of its own, as an SVG without width and height.",
       "fix": "Give the SVG both."
     },
     {
       "code": "image-cropper-no-turn",
       "params": [],
-      "message": "has a button that turns the picture and no field for the turn, so the button does nothing.",
-      "fix": "Write <input type=\"number\" name=\"turn\" data-vera-part=\"turn\" min=\"0\" max=\"270\" step=\"90\" value=\"0\">: the crop's numbers are of the turned picture."
+      "message": "has a button that turns the image and no field for the turn, so the button does nothing.",
+      "fix": "Write <input type=\"number\" name=\"turn\" data-vera-part=\"turn\" min=\"0\" max=\"270\" step=\"90\" value=\"0\">: the crop's numbers are of the turned image."
     },
     {
       "code": "image-cropper-parts",

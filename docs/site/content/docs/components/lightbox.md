@@ -3,12 +3,12 @@ title: Lightbox
 entry-id: verblightb
 entry-type: component
 status: published
-summary: Opens your pictures full screen, to swipe through and zoom.
+summary: Opens your images full screen, to swipe through and zoom.
 package: lightbox
 ---
 ## Write it
 
-Put links to your large pictures inside `<vera-lightbox>`, each around its small one.
+Put links to your large images inside `<vera-lightbox>`, each around its small one.
 
 ```html
 <vera-lightbox>
@@ -17,19 +17,19 @@ Put links to your large pictures inside `<vera-lightbox>`, each around its small
 </vera-lightbox>
 ```
 
-- A press on a link opens its picture over the page. With no script, the link goes to the picture.
-- The `alt` of the small picture names the large one too.
-- Every link inside is taken as a picture, so keep other links outside.
+- A press on a link opens its image over the page. With no script, the link goes to the image.
+- The `alt` of the small image names the large one too.
+- Every link inside is taken as an image, so keep other links outside.
 
 ## Know how people move
 
 - Swipe, press the buttons, or use the arrow keys, Home and End.
 - Zoom with two fingers, a double tap, the button, or `+` and `-`.
-- Escape closes it. The focus goes to the link of the picture last seen.
+- Escape closes it. The focus goes to the link of the image last seen.
 
 ## Add captions
 
-Put a link in a `<figure>`, and its `<figcaption>` shows under the picture. Only its text is used.
+Put a link in a `<figure>`, and its `<figcaption>` shows under the image. Only its text is used.
 
 ```html
 <figure>
@@ -40,7 +40,7 @@ Put a link in a `<figure>`, and its `<figcaption>` shows under the picture. Only
 
 ## Add a button of your own
 
-Write it in a `<template>` directly inside the element. This one downloads the picture that shows.
+Write it in a `<template>` directly inside the element. This one downloads the image that shows.
 
 ```html
 <template data-vera-part="actions"><a data-vera-href="picture" download>Download</a></template>
@@ -50,7 +50,7 @@ A press sends `lightboxaction` from the element, with `value`, `index` and `item
 
 ## Use it from your code
 
-`open(2)` opens the third picture. `index` is the one that shows, and -1 while it is closed. `lightboxchange` comes when another picture has settled.
+`open(2)` opens the third image. `index` is the one that shows, and -1 while it is closed. `lightboxchange` comes when another image has settled.
 
 ```js
 lightbox.addEventListener('lightboxchange', ({ detail }) => {

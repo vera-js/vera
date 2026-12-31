@@ -1,6 +1,6 @@
 # @vera-components/avatar
 
-Your own `<img>`, with initials in a color from the name when there is no picture or it fails to load, by a mark on the element around it. The name is announced exactly once. The tag,
+Your own `<img>`, with initials in a color from the name when there is no image or it fails to load, by a mark on the element around it. The name is announced exactly once. The tag,
 `<vera-avatar>`, does the same.
 
 <!-- recipe -->
@@ -17,8 +17,8 @@ document.body.innerHTML = `
 
 ## On your own element
 
-The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/avatar/dist/vera-avatar.css" />`, or import `@vera-components/avatar/avatar.css` with a bundler. With it a
-picture has its size and crop before any script runs. The import adds the initials, and needs no core.
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/avatar/dist/vera-avatar.css" />`, or import `@vera-components/avatar/avatar.css` with a bundler. With it an
+image has its size and crop before any script runs. The import adds the initials, and needs no core.
 
 | `<vera-avatar>` | On your own element |
 | --- | --- |
@@ -31,11 +31,11 @@ picture has its size and crop before any script runs. The import adds the initia
 | works in any shadow root | link `avatar.css` in it, and call `adopt(root)` from the same import, once for each root |
 
 One that stands in the page at the import is served at once. One that is added later is heard a frame after it, by the start of an animation of nothing on it; an `animation` of your own on
-it, or `animation: none !important`, takes that away. From then on its picture and its name are followed.
+it, or `animation: none !important`, takes that away. From then on its image and its name are followed.
 
 ## The tag, `<vera-avatar>`
 
-What follows is of the tag. What it says of the picture, the initials, the name, the status and the look holds for a marked element too.
+What follows is of the tag. What it says of the image, the initials, the name, the status and the look holds for a marked element too.
 
 ```js
 import { wire } from '@verajs/core';
@@ -49,21 +49,21 @@ document.body.innerHTML = '<vera-avatar name="Grace Hopper"></vera-avatar>';
 This element draws, so it needs the renderer. Where `<vera-avatar>` is in the page's HTML already, put the `wire` line in a file
 of its own and import that file first: imports run before the lines under them.
 
-### Your picture
+### Your image
 
 Write the `<img>` inside the element, in a `<picture>` or a link if you like. It is never made, moved or copied, so
 it shows before the script runs, and `srcset`, `loading="lazy"` and caching are the platform's. The element writes one
-mark onto it, `data-vera-avatar`, valued `loading`, `loaded` or `failed`, and takes it off when the picture leaves.
+mark onto it, `data-vera-avatar`, valued `loading`, `loaded` or `failed`, and takes it off when the image leaves.
 
-While the picture loads, nothing is drawn over it, so no initials flash. When it fails, or had failed before the
+While the image loads, nothing is drawn over it, so no initials flash. When it fails, or had failed before the
 script ran, or has no `src`, the initials show. Give it a new `src` and it is tried again.
 
-On a slow network, `fallback-delay="600"` shows the initials over a picture still loading after 600 milliseconds,
-until it loads or fails; a new picture or `src` waits again. A fast load never shows them, so nothing flashes.
+On a slow network, `fallback-delay="600"` shows the initials over an image still loading after 600 milliseconds,
+until it loads or fails; a new image or `src` waits again. A fast load never shows them, so nothing flashes.
 
 ### Initials
 
-From `name`, else from the picture's `alt`. Write `name` when the `alt` is a sentence ("Portrait of Ada").
+From `name`, else from the image's `alt`. Write `name` when the `alt` is a sentence ("Portrait of Ada").
 
 - The first and last words give one letter each; one word gives one. A note in brackets at the end is left out.
 - A script without capitals (Chinese, Japanese, Korean, Arabic, Hindi and others) gives one character.
@@ -96,14 +96,14 @@ alone: `online` is a disc, `away` a crescent, `busy` has a bar, `offline` is a r
   `--vera-fg-muted`, `--vera-hover`, `--vera-radius` and `--vera-surface`.
 - In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. In forced colors the initials get an edge and the dot
   system colors.
-- `data-vera-look="none"` on the element drops all of it, placement included: a failed picture then shows the
+- `data-vera-look="none"` on the element drops all of it, placement included: a failed image then shows the
   browser's own `alt` text beside the initials, until you hide one (`img[data-vera-avatar="failed"]`). On the `<img>`
   or the status it drops that node's alone.
 
 ### Before the script, and on a server
 
-Your `<img>` shows as the page styles it; a failed one shows its `alt`, as any picture does. `@verajs/ssr` renders the
-initials of an avatar that has no picture. It cannot know whether a picture will fail, so those initials come with the
+Your `<img>` shows as the page styles it; a failed one shows its `alt`, as any image does. `@verajs/ssr` renders the
+initials of an avatar that has no image. It cannot know whether an image will fail, so those initials come with the
 script, and so does the look.
 
 ### Your own tag

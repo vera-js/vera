@@ -12,7 +12,7 @@ export const PROSE: Record<string, Prose> = {
     `Give it ${name}="Ada Lovelace", or aria-hidden="true" when the name is written beside it.`,
   ],
   'avatar-no-alt': () => [
-    "holds an <img> with no alt, so the picture has no name while it shows, and before the script runs.",
+    "holds an <img> with no alt, so the image has no name while it shows, and before the script runs.",
     'Write alt="Ada Lovelace" on the <img>, or alt="" when the name is written beside it.',
   ],
   'avatar-status-silent': () => [

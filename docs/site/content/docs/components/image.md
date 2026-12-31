@@ -3,12 +3,12 @@ title: Image
 entry-id: verbimage1
 entry-type: component
 status: published
-summary: Shows something in place of a picture while it loads, and when it fails.
+summary: Shows something in place of an image while it loads, and when it fails.
 package: image
 ---
 ## Write it
 
-Put your own `<img>` in a `<span data-vera-image>`, with a fallback beside it. The picture here is broken on purpose, so you can see the fallback.
+Put your own `<img>` in a `<span data-vera-image>`, with a fallback beside it. The image here is broken on purpose, so you can see the fallback.
 
 ```html
 <span data-vera-image>
@@ -17,7 +17,7 @@ Put your own `<img>` in a `<span data-vera-image>`, with a fallback beside it. T
 </span>
 ```
 
-- Write the fallback `hidden`. It shows only if the picture fails.
+- Write the fallback `hidden`. It shows only if the image fails.
 - Give the image its `width` and `height`, so the page doesn't move when it loads.
 - The image keeps its `alt`, so a screen reader still says it. That is why the fallback has `aria-hidden="true"`.
 
@@ -25,13 +25,13 @@ If the fallback holds a button, such as one to try again, leave `aria-hidden` ou
 
 ## Show something while it loads
 
-A plain color shows until the picture is there. To show a tiny copy of it instead, set `--vera-image-placeholder` in your CSS.
+A plain color shows until the image is there. To show a tiny copy of it instead, set `--vera-image-placeholder` in your CSS.
 
 ```css
 .harbor { --vera-image-placeholder: url(tiny.webp); }
 ```
 
-Put the class on the `<span data-vera-image>`. The placeholder goes away once the picture has loaded.
+Put the class on the `<span data-vera-image>`. The placeholder goes away once the image has loaded.
 
 ## Know how it went
 
@@ -39,7 +39,7 @@ The value of `data-vera-image` becomes `loaded` or `failed`. You can use it in y
 
 There is no event of its own. Listen for `load` and `error` on the `<img>`, as usual.
 
-## Try another picture
+## Try another image
 
 Set a new `src` on the image. If it loads, the fallback goes away.
 
@@ -50,4 +50,4 @@ Set a new `src` on the image. If it loads, the fallback goes away.
 - In a shadow root, call `adopt(root)` from the package once.
 - `data-vera-look="none"` drops the look. The fallback still works.
 
-For a person's picture, use an [avatar](/docs/components/avatar).
+For a person's image, use an [avatar](/docs/components/avatar).

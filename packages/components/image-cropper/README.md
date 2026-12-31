@@ -1,6 +1,6 @@
 # @vera-components/image-cropper
 
-`<vera-image-cropper>`: a part of a picture, chosen in four number fields or with a frame over it. The picture and the fields are yours.
+`<vera-image-cropper>`: a part of an image, chosen in four number fields or with a frame over it. The image and the fields are yours.
 
 <!-- recipe -->
 ```js
@@ -21,17 +21,17 @@ document.body.innerHTML = `
   </form>`;
 ```
 
-- **The value** is the four numbers, in percent of the upright picture. They are sent with the form, and work with no script where your server crops.
+- **The value** is the four numbers, in percent of the upright image. They are sent with the form, and work with no script where your server crops.
   **A server turns the photo upright by its EXIF data first:** a browser shows it turned, and the numbers are of what it shows.
 - **`step="any"`** on each field: a drag gives two decimals, which a field in whole steps calls invalid.
 - **The keyboard way is the fields.** The frame is another way to set them, so it is no tab stop and a screen reader does not meet it.
-- **The frame:** drag it to move, its eight handles to size. Escape puts the crop back. While it is the whole picture there is nothing to move, and
+- **The frame:** drag it to move, its eight handles to size. Escape puts the crop back. While it is the whole image there is nothing to move, and
   a phone scrolls past it. A disabled or read-only field stops it.
-- **`ratio`** is width over height, `1` or `1.5`. **`min-width`** is in pixels of the picture: the crop is never narrower, unless the picture is.
-  Numbers that break either are put right once the picture has loaded, with an `input` event, and when a typed one is done.
+- **`ratio`** is width over height, `1` or `1.5`. **`min-width`** is in pixels of the image: the crop is never narrower, unless the image is.
+  Numbers that break either are put right once the image has loaded, with an `input` event, and when a typed one is done.
 - **Zoom:** a closer crop is a smaller one, about its middle, its shape kept. Give a range `data-vera-part="zoom"`, `min="1"`, a `max` and
-  `step="any"`: 2 is half the picture's width or height, whichever the crop is longer in. It follows the crop as it is dragged or typed, and is the
-  keyboard's way to zoom. Ctrl with the wheel over the picture zooms too, which is what a trackpad's pinch sends in Chromium and
+  `step="any"`: 2 is half the image's width or height, whichever the crop is longer in. It follows the crop as it is dragged or typed, and is the
+  keyboard's way to zoom. Ctrl with the wheel over the image zooms too, which is what a trackpad's pinch sends in Chromium and
   Firefox; the wheel alone scrolls the page. Safari's pinch is not heard yet: it has not been tried on a Mac.
   `min-width` is the nearest it goes.
 - **Turning**, by quarters. The turn is a field too, so it is sent with the crop:
@@ -43,26 +43,26 @@ document.body.innerHTML = `
   <p role="status" data-vera-part="turned"></p>
   ```
 
-  The turn is clockwise, and the four numbers are then **of the picture as it is turned**, as you see it. So a server works in this order: upright by
+  The turn is clockwise, and the four numbers are then **of the image as it is turned**, as you see it. So a server works in this order: upright by
   the EXIF data, turned by `turn`, cropped by the four. The five numbers served again show the same crop.
-  A turn keeps the same part of the picture. Under a `ratio` it cannot, so the crop keeps its middle and its share of the largest there can be, and a
+  A turn keeps the same part of the image. Under a `ratio` it cannot, so the crop keeps its middle and its share of the largest there can be, and a
   turn back gives the size back. `min-width` and `ratio` are of what is seen.
   The buttons are shown once they work. After a press the `turned` part says "Turned to 90 degrees", which `turned-text` changes; without that part a
   screen reader is told nothing. A typed turn goes to the nearest quarter. Write the field as a number field: a form reset does not put a hidden one back.
-  A picture on its side is as wide as it is high upright, or as its container. To keep a tall one short, give the picture box a `max-inline-size`.
-- **On a touch screen** two fingers on the picture zoom about the point between them and take the crop along as they move: apart is closer, so the crop gets
-  smaller, as with the range. It ends in one `change`. The page's own pinch zoom is off over the picture and works beside it. Not tried by hand
+  An image on its side is as wide as it is high upright, or as its container. To keep a tall one short, give the image box a `max-inline-size`.
+- **On a touch screen** two fingers on the image zoom about the point between them and take the crop along as they move: apart is closer, so the crop gets
+  smaller, as with the range. It ends in one `change`. The page's own pinch zoom is off over the image and works beside it. Not tried by hand
   on a phone yet.
 - **Events are the fields' own:** `input` while it moves, `change` when it is let go. Listen on the element.
-- **Preview:** an `<img>` of the same picture in `data-vera-part="preview"`. Give that box a width; CSS does the rest. The numbers are on the element
+- **Preview:** an `<img>` of the same image in `data-vera-part="preview"`. Give that box a width; CSS does the rest. The numbers are on the element
   as `--vera-image-cropper-left`, `-top`, `-width`, `-height` and `-ratio`, and as `-turn` where there is that field; it writes them, the page reads them. Yours to set are
   `--vera-image-cropper-shade`, over what is cut away, and `--vera-image-cropper-edge`, around a handle.
 - **A file in the page:** `toFile(element, { type, quality, max, name })` from `@vera-components/image-cropper/export`. Turned as you see it, in whole pixels, rounded inward, never larger
-  than in the picture. It rejects where the engine cannot write the type, where others give a PNG under that name. A picture of another
+  than in the image. It rejects where the engine cannot write the type, where others give a PNG under that name. An image of another
   origin needs `crossorigin`.
 - **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops it. What places the frame stays.
-- **With no look of ours.** `import '@vera-components/image-cropper/structure'` in place of `@vera-components/image-cropper` registers the same element with the numbers, the frame by hand and by keys, the zoom, the turns, the words and the preview, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/image-cropper/image-cropper.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the frame: it is there and can be taken, but nothing shows it. Give `[data-vera-part="frame"]` an edge that is seen on a light picture and on a dark one, such as two lines beside each other, a shade around it by a wide `box-shadow`, and a mark for `:focus-visible`. Each `[data-handle]` is an empty box of 24 × 24 CSS px: draw its mark in a `::before`. Under forced colors a shadow is not drawn, so keep an edge.
-- **Not in this version:** turning by any angle (the numbers would be of a box larger than the picture, with empty corners), a round frame (use `border-radius` on the frame and the preview), moving the frame itself by keys.
+- **With no look of ours.** `import '@vera-components/image-cropper/structure'` in place of `@vera-components/image-cropper` registers the same element with the numbers, the frame by hand and by keys, the zoom, the turns, the words and the preview, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/image-cropper/image-cropper.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the frame: it is there and can be taken, but nothing shows it. Give `[data-vera-part="frame"]` an edge that is seen on a light image and on a dark one, such as two lines beside each other, a shade around it by a wide `box-shadow`, and a mark for `:focus-visible`. Each `[data-handle]` is an empty box of 24 × 24 CSS px: draw its mark in a `::before`. Under forced colors a shadow is not drawn, so keep an edge.
+- **Not in this version:** turning by any angle (the numbers would be of a box larger than the image, with empty corners), a round frame (use `border-radius` on the frame and the preview), moving the frame itself by keys.
 
 ## As one file you can edit
 

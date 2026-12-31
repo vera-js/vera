@@ -4,7 +4,7 @@
     {
       "code": "avatar-no-alt",
       "params": [],
-      "message": "holds an <img> with no alt, so the picture has no name while it shows, and before the script runs.",
+      "message": "holds an <img> with no alt, so the image has no name while it shows, and before the script runs.",
       "fix": "Write alt=\"Ada Lovelace\" on the <img>, or alt=\"\" when the name is written beside it."
     },
     {

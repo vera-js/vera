@@ -212,7 +212,7 @@ const serve = (host: LightboxHost): (() => void) => {
     const note = slide.appendChild(doc.createElement('p'));
     note.setAttribute(`${MARK}-failed`, '');
     note.setAttribute('data-vera-part', 'failed');
-    note.append(words(host, 'failed-text', 'This picture did not load.'), ' ');
+    note.append(words(host, 'failed-text', 'This image did not load.'), ' ');
     const link = note.appendChild(doc.createElement('a'));
     link.href = links[n]!.href;
     link.textContent = words(host, 'failed-link-text', 'Open it');
@@ -469,7 +469,7 @@ const serve = (host: LightboxHost): (() => void) => {
   /** One slide a link, made again only where there are more or fewer. */
   const fill = (): void => {
     links = linksOf(host);
-    viewer!.setAttribute('aria-label', words(host, 'label', 'Pictures'));
+    viewer!.setAttribute('aria-label', words(host, 'label', 'Images'));
     for (const [part, text] of Object.entries(BUTTONS)) viewer!.querySelector(`[data-vera-part="${part}"]`)!.textContent = words(host, `${part}-text`, text);
     const all = slides;
     for (let n = all.length; n < links.length; n++) {

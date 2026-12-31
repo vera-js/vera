@@ -3,12 +3,12 @@ title: Image cropper
 entry-id: verbcroppr
 entry-type: component
 status: published
-summary: Lets people choose which part of a picture to keep.
+summary: Lets people choose which part of an image to keep.
 package: image-cropper
 ---
 ## Write it
 
-Put your picture and four number fields inside `<vera-image-cropper>`. It adds a frame that people drag over the picture.
+Put your image and four number fields inside `<vera-image-cropper>`. It adds a frame that people drag over the image.
 
 ```html
 <form>
@@ -24,17 +24,17 @@ Put your picture and four number fields inside `<vera-image-cropper>`. It adds a
 </form>
 ```
 
-- The four numbers are the result, in percent of the picture. Your form sends them, and your server cuts the picture.
+- The four numbers are the result, in percent of the image. Your form sends them, and your server cuts the image.
 - Keep the fields in sight. They are the way to do it from the keyboard and with a screen reader.
 - `step="any"` is needed, because a drag writes decimals.
 
 Some photos are stored on their side. Turn the photo upright on your server before you cut it.
 
-Ctrl with the wheel over the picture zooms, and so do two fingers on a touch screen. One finger scrolls the page.
+Ctrl with the wheel over the image zooms, and so do two fingers on a touch screen. One finger scrolls the page.
 
 ## Set the shape and the size
 
-`ratio` is the width divided by the height, such as `1` or `1.5`. `min-width` is the smallest width, in pixels of the picture.
+`ratio` is the width divided by the height, such as `1` or `1.5`. `min-width` is the smallest width, in pixels of the image.
 
 ## Add a zoom and a preview
 
@@ -43,9 +43,9 @@ Ctrl with the wheel over the picture zooms, and so do two fingers on a touch scr
 <div data-vera-part="preview" style="width:120px"><img src="face.jpg" alt=""></div>
 ```
 
-Both go inside the element. The preview is the same picture again, and needs a width.
+Both go inside the element. The preview is the same image again, and needs a width.
 
-## Let people turn the picture
+## Let people turn the image
 
 Add a number field for the turn, and a button for each way. The `turned` element tells a screen reader what a press did.
 
@@ -57,7 +57,7 @@ Add a number field for the turn, and a button for each way. The `turned` element
 ```
 
 - The turn is clockwise: 0, 90, 180 or 270. A typed number goes to the nearest of these.
-- The four numbers are then of the picture as people see it. On your server, turn the photo upright first, then by `turn`, and then cut it.
+- The four numbers are then of the image as people see it. On your server, turn the photo upright first, then by `turn`, and then cut it.
 - `turned-text="Turned to {degrees} degrees"` changes what is said.
 
 ## Know what changed
@@ -72,8 +72,8 @@ import { toFile } from '@vera-components/image-cropper/export';
 const file = await toFile(cropper, { type: 'image/jpeg', max: 800 });
 ```
 
-The file is turned and cut as people see it. A picture from another site needs `crossorigin` for this.
+The file is turned and cut as people see it. An image from another site needs `crossorigin` for this.
 
 ## Know what it can't do
 
-It turns a picture by quarters only. It has no round frame: use `border-radius` on the frame and the preview.
+It turns an image by quarters only. It has no round frame: use `border-radius` on the frame and the preview.

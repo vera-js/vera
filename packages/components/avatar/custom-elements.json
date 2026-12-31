@@ -11,7 +11,7 @@
           "customElement": true,
           "tagName": "vera-avatar",
           "name": "VeraAvatar",
-          "description": "Wraps the author's own <img>, which it never makes, moves or copies, and shows initials in a color from the name when there is no picture or it fails to load, including one that failed before the script ran. The name is announced exactly once: by the <img>'s alt when it has one, else by the fallback. The <img> carries data-vera-avatar, valued loading, loaded or failed, while it is served.",
+          "description": "Wraps the author's own <img>, which it never makes, moves or copies, and shows initials in a color from the name when there is no image or it fails to load, including one that failed before the script ran. The name is announced exactly once: by the <img>'s alt when it has one, else by the fallback. The <img> carries data-vera-avatar, valued loading, loaded or failed, while it is served.",
           "attributes": [
             {
               "name": "name",
@@ -19,7 +19,7 @@
             },
             {
               "name": "fallback-delay",
-              "description": "Milliseconds a picture may load before the fallback shows over it, until it loads or fails. Absent, nothing shows while it loads."
+              "description": "Milliseconds an image may load before the fallback shows over it, until it loads or fails. Absent, nothing shows while it loads."
             },
             {
               "name": "scale",
@@ -40,7 +40,7 @@
           "cssParts": [
             {
               "name": "fallback",
-              "description": "The initials, or a person when there is no name, rendered only while there is no picture to show. aria-hidden, or role=\"img\" with the name when no alt speaks."
+              "description": "The initials, or a person when there is no name, rendered only while there is no image to show. aria-hidden, or role=\"img\" with the name when no alt speaks."
             },
             {
               "name": "status",
@@ -107,7 +107,7 @@
     "components": [
       {
         "name": "data-vera-avatar",
-        "description": "Your own element around a picture: initials and a color from the name while there is none to show, and a status dot.",
+        "description": "Your own element around an image: initials and a color from the name while there is none to show, and a status dot.",
         "attributes": [
           {
             "name": "data-vera-avatar",
@@ -121,7 +121,7 @@
           {
             "name": "data-vera-name",
             "on": "the avatar",
-            "description": "Whose it is: any text. Without it, the picture's alt."
+            "description": "Whose it is: any text. Without it, the image's alt."
           },
           {
             "name": "data-vera-shape",
@@ -136,7 +136,7 @@
           {
             "name": "data-vera-fallback-delay",
             "on": "the avatar",
-            "description": "How long a picture may load before the initials show: a number of milliseconds. Without it nothing shows while it loads."
+            "description": "How long an image may load before the initials show: a number of milliseconds. Without it nothing shows while it loads."
           },
           {
             "name": "data-vera-status",
@@ -169,7 +169,7 @@
         "parts": [
           {
             "name": "fallback",
-            "description": "The initials, or a person, there while there is no picture to show."
+            "description": "The initials, or a person, there while there is no image to show."
           },
           {
             "name": "status",

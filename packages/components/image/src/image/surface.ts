@@ -4,7 +4,7 @@ import type { AttributeSurface } from '@verajs/shared-types';
 export const imageSurface = {
   description: 'A placeholder behind the <img> you write, and your own fallback over it when it fails.',
   attributes: [
-    { name: 'data-vera-image', on: 'the box around the <img>', description: 'Marks the box, whose first <img> is its picture. Its value is written: see the states.' },
+    { name: 'data-vera-image', on: 'the box around the <img>', description: 'Marks the box, whose first <img> is its image. Its value is written: see the states.' },
     { name: 'data-vera-look', on: 'the box', values: ['none'], description: 'Drops the look. The fallback still shows and hides.' },
   ],
   functions: [{ name: 'adopt', description: 'Adopts the look into a shadow root and listens there, once. Called again, it reads the images there again: one that ended elsewhere and was then put in.' }],

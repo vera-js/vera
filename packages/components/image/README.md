@@ -15,13 +15,13 @@ document.body.innerHTML = `
 ```
 
 - **The placeholder** is `--vera-image-placeholder`, or a plain fill without it. A strict Content-Security-Policy refuses a
-  `style` attribute: set the property in a class. It goes once the image has loaded, so a transparent picture has nothing
+  `style` attribute: set the property in a class. It goes once the image has loaded, so a transparent image has nothing
   behind it. Before the script runs it shows while the image loads.
 - **Give the image `width` and `height`**, so the box has its size from the start.
 - **When it fails**, the box's `data-vera-image` is `failed` (`loaded` when it works) and `data-vera-part="fallback"` is shown
   over it. The image keeps its `alt` as its name, so give the fallback `aria-hidden="true"` unless it holds a control. With no
   fallback the browser shows the `alt`. A new `src` that loads takes the fallback away; while it
-  loads, the state stays as it was, with no placeholder after a picture that had loaded.
+  loads, the state stays as it was, with no placeholder after an image that had loaded.
 - **Images that ended before the script** are read when it loads. One that loaded or failed outside the page and was then put in
   it fires nothing there: call `adopt(root)` again to read it.
 - **Rounding the corners** is yours: round the image, and the box if it has a placeholder. The box clips nothing, so a link inside

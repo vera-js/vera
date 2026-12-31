@@ -4,7 +4,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "Your own links to pictures, opened in a full-screen modal dialog: the browser's own swipe between them, pinch, double tap and keys to zoom.",
+  "description": "Your own links to images, opened in a full-screen modal dialog: the browser's own swipe between them, pinch, double tap and keys to zoom.",
   "keywords": [
     "verajs",
     "vera",
