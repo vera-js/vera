@@ -38,6 +38,8 @@ const closeOf = (text, open) => {
 };
 
 const GROUP = /^@(media|supports|container|layer|keyframes|starting-style)\b/;
+/** Those that hold declarations and no selector. */
+const NAMED = /^@(?:keyframes|font-face|property|position-try)\b/;
 /** The text as rules, `{ head, body }`: a body is declarations (texts), or rules, or null for a statement. */
 export const parse = (text) => {
   const rules = [];
@@ -318,8 +320,10 @@ export const write = (rules, marks, both, pad = '', apart = undefined) => {
   const hides = new Set();
   const collect = (list) => {
     for (const rule of list) {
-      if (rule.body === null || /^@(?:keyframes|font-face|property)/.test(rule.head)) continue;
+      if (rule.body === null || NAMED.test(rule.head)) continue;
       if (GROUP.test(rule.head)) collect(rule.body);
+      /** Read as a selector it would stand behind `:host`, where a browser drops it. */
+      else if (rule.head.startsWith('@')) throw new Error(`an at-rule this script doesn't know: ${rule.head}`);
       else
         rule.selectors = split(rule.head, ',').flatMap((each) => apartIn(each.trim())).flatMap((each) => {
           const [selector, hide] = usual(unguarded(each.trim())) ?? [unguarded(each.trim())];

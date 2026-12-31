@@ -145,7 +145,7 @@ export class VeraNotificationCenter extends define({ ...options, shadow: false, 
         position-area: self-block-end span-self-inline-start;
         position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
       }
-      :where(:host) @position-try --vera-slide {
+      @position-try --vera-slide {
         top: auto;
         bottom: 0;
       }

@@ -125,7 +125,7 @@ export class VeraTimePicker extends define({ ...options, shadow: false, register
       }
     }
     @supports (position-anchor: --a) {
-      :where(:host [data-vera-time-picker-part="popup"]) {
+      :host [data-vera-time-picker-part="popup"] {
         position: fixed;
         inset: auto;
         margin: 4px 0;
@@ -136,7 +136,7 @@ export class VeraTimePicker extends define({ ...options, shadow: false, register
         position-area: self-block-end span-self-inline-end;
         position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
       }
-      :where(:host) @position-try --vera-slide {
+      @position-try --vera-slide {
         top: auto;
         bottom: 0;
       }

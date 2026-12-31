@@ -48,6 +48,12 @@ test('kit css: a property that sets another is in the way of it, each way round'
   for (const [a, b] of OTHER) assert.deepEqual([count(a, b), count(b, a)], [2, 2], `${a} and ${b}`);
 });
 
+test('kit css: an at-rule with a name is no selector, and one that is not known is refused', () => {
+  const slide = '@position-try --slide{position-area:none;inset-block-start:0}';
+  assert.deepEqual(lines(`:host{top:0}@supports (top:0){${slide}:host > a{top:1px}}`), [':host {', '  top: 0;', '}', '@supports (top: 0) {', '  @position-try --slide {', '    position-area: none;', '    inset-block-start: 0;', '  }', '  :host > a {', '    top: 1px;', '  }', '}']);
+  assert.throws(() => lines('@counter-style x{system:cyclic}'), /an at-rule this script doesn't know: @counter-style x/);
+});
+
 test('kit css: of two values the last alone stays where every engine knows it, and both where one may not', () => {
   assert.equal(lastValues('a {\n  inline-size: .9em;\n  color: red;\n  inline-size: .45em;\n}'), 'a {\n  color: red;\n  inline-size: .45em;\n}');
   assert.equal(lastValues('@media print {\n  a {\n    border-width: 0 2px 2px 0;\n    border-width: 0;\n  }\n}'), '@media print {\n  a {\n    border-width: 0;\n  }\n}');

@@ -181,7 +181,7 @@ export class VeraMenu extends define({ ...options, shadow: false, register: fals
         position-area: inline-end span-block-end;
         position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline, block-end span-inline-end;
       }
-      :host @position-try --vera-slide {
+      @position-try --vera-slide {
         top: auto;
         bottom: 0;
       }
