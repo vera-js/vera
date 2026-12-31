@@ -461,10 +461,11 @@ const PINS = {
 
 /**
  * **`./behavior` is the element's own source with the call that adopts its sheet taken out**, so its count is its element's: that pin is both files'. Here are the
- * eight where the call's going takes a pasted function with it, or leaves another with one caller. Counted when the files were new, so none is a loss of theirs.
+ * seven where the call's going takes a pasted function with it, or leaves another with one caller. Counted when the files were new, so none is a loss of theirs.
  * Alert's was a ninth, -1, until its entry took in `upgrading` (2026-12-31), read in the bundle, not raced: called once, as the module loads.
+ * Input's was another, 1, until its entry gave `giveWaiting` a second caller (2026-12-31).
  */
-const WITHOUT_SHEET = { checkbox: -1, combobox: -1, input: 1, kbd: 1, listbox: -1, 'mention-input': -1, menu: -1, 'otp-input': -2 };
+const WITHOUT_SHEET = { checkbox: -1, combobox: -1, kbd: 1, listbox: -1, 'mention-input': -1, menu: -1, 'otp-input': -2 };
 for (const dir of packageDirs()) {
   const name = dir.split('/').at(-1);
   const element = PINS[`${dir}/dist/vera-${name}-element.min.js`];

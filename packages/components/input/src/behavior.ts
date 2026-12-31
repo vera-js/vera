@@ -10,7 +10,7 @@ import type { InputHost } from './types.js';
 export { options } from './element.js';
 
 export const setup = (host: InputHost) => {
-  giveValue(host);
-  /** Kept a call: with its one caller here it would be a new function for every input made. */
+  /** Both kept calls: with its one caller here each would be a new function for every input made. */
+  /*@__NOINLINE__*/ giveValue(host);
   return /*@__NOINLINE__*/ own(host);
 };
