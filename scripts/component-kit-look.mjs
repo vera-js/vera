@@ -10,7 +10,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { buildSync } from 'esbuild';
-import { ROOT } from './packages.mjs';
+import { ROOT, packageDirs } from './packages.mjs';
 import { parse, split } from './component-kit-css.mjs';
 
 const GONE = '[hidden]:not([hidden="until-found"])';
@@ -361,6 +361,12 @@ if (!customElements.get('${tag}')) customElements.define('${tag}', ${Class});
 if (process.argv[1] && import.meta.filename === process.argv[1]) {
   const check = process.argv.includes('--check');
   const stale = [];
+  /** `component-kit.mjs` leaves a look alone to this script, so one with the entry and no line in `LOOKS` would be read by neither. */
+  const asked = packageDirs().filter((dir) => dir.startsWith('packages/components/')).filter((dir) => {
+    const { exports, vera } = JSON.parse(readFileSync(join(ROOT, dir, 'package.json'), 'utf8'));
+    return exports?.['./kit'] && vera?.kind === 'attribute';
+  }).map((dir) => dir.slice('packages/components/'.length));
+  if (asked.sort().join() !== Object.keys(LOOKS).sort().join()) throw new Error(`packages with a look alone and a ./kit entry: ${asked}; in LOOKS: ${Object.keys(LOOKS).sort()}`);
   for (const name of Object.keys(LOOKS))
     for (const [as, text] of [[`vera-${name}.js`, await kitOf(name)], ['custom-elements.json', await manifestOf(name)]]) {
       const file = join(ROOT, 'packages/components', name, 'kit', as);

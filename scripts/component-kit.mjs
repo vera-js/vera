@@ -2,7 +2,7 @@
  * **A component as one file a person edits** (`@vera-components/<name>/kit`): its tag, its look as readable `static styles`, and what it does from the
  * package's `./behavior`, which is the tag's own code. Written from the sheet the tag adopts, so the two have one source.
  *
- *   node scripts/component-kit.mjs            → kit/vera-<name>.js of every package that has the entry
+ *   node scripts/component-kit.mjs            → kit/vera-<name>.js of every package that has the entry and a tag of its own (a look alone: component-kit-look.mjs)
  *   node scripts/component-kit.mjs --check    → fails, naming each file that is not what its source gives
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -13,8 +13,8 @@ import { parse, write } from './component-kit-css.mjs';
 
 const manifestOf = (dir) => JSON.parse(readFileSync(join(ROOT, dir, 'package.json'), 'utf8'));
 
-/** The packages with a `./kit` entry. */
-export const kits = () => packageDirs().filter((dir) => dir.startsWith('packages/components/') && manifestOf(dir).exports?.['./kit']);
+/** The packages with a `./kit` entry whose tag has a source here: a look alone (`vera.kind: attribute`) has its file from `component-kit-look.mjs`. */
+export const kits = () => packageDirs().filter((dir) => dir.startsWith('packages/components/') && manifestOf(dir).exports?.['./kit'] && manifestOf(dir).vera?.kind !== 'attribute');
 
 const CALL = /adoptOwnSheet\(host, SHEET, (\w+)(?:, (\w+))?\)/;
 
