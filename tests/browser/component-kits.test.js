@@ -5,7 +5,7 @@
  *
  * So the states of every component's demos stand in two frames, one with the package's own modules and one with the kit files of all it uses, and
  * every computed value of every node is read in both: the tag's too, with its `::before` and `::after`, whichever side draws them. Each state is
- * read at rest, the first two again after a press on each of their first controls, and the first with the tag and all its parts hidden. PLANTS on every component: a rule on all it holds, and a box
+ * read at rest, the first two again after a press on each of their first controls, and tabs inside tabs, and the first with the tag and all its parts hidden. PLANTS on every component: a rule on all it holds, and a box
  * drawn before the tag, in the kit's frame alone.
  */
 import { expect } from '@esm-bundle/chai';
@@ -82,6 +82,9 @@ const controls = (stage) => [...stage.querySelectorAll(':is(button,input,select,
 const FOUND_APART = new Set(['alert', 'avatar', 'button', 'color-picker', 'field', 'gradient-editor', 'input', 'tag-input', 'toast']);
 /** The tags, and what they mark or hold directly. */
 const marked = (stage) => [...stage.querySelectorAll('*')].filter((node) => /^vera-/.test(node.localName) || /^vera-/.test(node.parentElement.localName) || [...node.attributes].some(({ name }) => name.startsWith('data-vera-')));
+/** One inside another, which no demo shows: the outer's rules must leave the inner's parts alone. */
+const TABS = (values, first) => `<vera-tabs${first === undefined ? ' orientation="vertical"' : ''}><div slot="tabs">${values.map((value) => `<button type="button" value="${value}">${value}</button>`).join('')}</div>${values.map((value) => `<section data-value="${value}">${first ?? value}</section>`).join('')}</vera-tabs>`;
+const WITHIN = { tabs: [TABS(['a'], TABS(['x', 'y']))] };
 const press = (node) => {
   node.focus();
   node.click();
@@ -98,14 +101,15 @@ describe('each kit file beside its tag', () => {
       const [tag, kit] = await Promise.all([pageOf(modules), pageOf(kits)]);
       try {
         /** A kit file has no switch for no look: its look is edited. */
-        const shown = states.filter((markup) => !markup.includes('data-vera-look="none"'));
+        const within = WITHIN[name] ?? [];
+        const shown = [...states.filter((markup) => !markup.includes('data-vera-look="none"')), ...within];
         expect(shown.length, 'states').to.be.above(0);
         for (const [i, markup] of shown.entries()) {
           for (const { stage } of [tag, kit]) stage.innerHTML = markup;
           const rest = await compare(tag, kit);
           expect(rest.values, 'values read').to.be.above(200);
           expect(rest.differ, `${ON}: state ${i + 1}`).to.deep.equal([]);
-          if (i < 2)
+          if (i < 2 || within.includes(markup))
             for (let at = 0; at < controls(tag.stage).length; at++) {
               for (const { win, stage } of [tag, kit]) {
                 win.focus();
