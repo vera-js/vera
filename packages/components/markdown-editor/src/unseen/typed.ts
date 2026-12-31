@@ -174,7 +174,7 @@ const allWritten = StateField.define<number[]>({
   },
 });
 
-type Pending = { doc: Text; changes: ChangeSet };
+type Pending = { state: EditorState; changes: ChangeSet };
 const LOOKED = StateEffect.define<null>();
 /** The text before an input method began, and what changed since. */
 const PENDING = StateField.define<Pending | null>({
@@ -184,13 +184,28 @@ const PENDING = StateField.define<Pending | null>({
     if (effects.some((each) => each.is(LOOKED))) return null;
     /** Signs that a rule wrote since, as those of a look that was asked for before the word, are not the person's: it stays as it is. */
     const own = transaction.annotation(OWN);
-    if (was !== null) return !docChanged ? was : /^(?:input\.type|delete)/.test(transaction.annotation(Transaction.userEvent) ?? '') && (own === undefined || own === changes) ? { doc: was.doc, changes: was.changes.compose(changes) } : null;
-    return docChanged && transaction.isUserEvent('input.type.compose') && !isCode(startState, startState.selection.main.head) ? { doc: startState.doc, changes } : null;
+    if (was !== null) return !docChanged ? was : /^(?:input\.type|delete)/.test(transaction.annotation(Transaction.userEvent) ?? '') && (own === undefined || own === changes) ? { state: was.state, changes: was.changes.compose(changes) } : null;
+    return docChanged && transaction.isUserEvent('input.type.compose') && !isCode(startState, startState.selection.main.head) ? { state: startState, changes } : null;
   },
 });
 
-const stays = (parse: Parse): Extension =>
-  EditorState.transactionFilter.of((transaction): TransactionSpec | readonly TransactionSpec[] => {
+/** Behind the end of code that stands there a letter would make a line of the code of it: the way to a paragraph under it. Null elsewhere, and behind an end just typed by hand. */
+const belowEnd = (state: EditorState): { changes: { from: number; to: number; insert: string }; selection: { anchor: number } } | null => {
+  const { doc, selection: { main: { empty, head } } } = state;
+  const { from, to, text } = doc.lineAt(head);
+  const [, lead = '', sign] = /^([\s>]*)(`{3,}|~{3,})\s*$/.exec(text) ?? [];
+  if (!empty || head !== to || sign === undefined || state.field(ended)?.from === from) return null;
+  const start = from + lead.length;
+  const code = has(syntaxTree(state), start, 'FencedCode');
+  if (code === null || code.from === start || code.lastChild?.from !== start) return null;
+  const at = start + sign.length;
+  /** What stands right under it stays a paragraph of its own. */
+  const isClose = to < doc.length && /[^\s>]/.test(doc.lineAt(to + 1).text);
+  return { changes: { from: at, to, insert: `\n${lead}${isClose ? `\n${lead.trimEnd()}` : ''}` }, selection: { anchor: at + 1 + lead.length } };
+};
+
+const stays = (parse: Parse): Extension => {
+  const kept = (transaction: Transaction): TransactionSpec | readonly TransactionSpec[] => {
     const { startState: state, docChanged, newSelection } = transaction;
     let { changes, newDoc } = transaction;
     let made: TransactionSpec = transaction;
@@ -199,6 +214,18 @@ const stays = (parse: Parse): Extension =>
     const { main } = state.selection;
     /** A word that was composed is looked at when it is done, with what came since. */
     if (state.field(PENDING) !== null || (state.field(isStars) && newDoc.sliceString(main.head, newSelection.main.head).trim() !== '')) return transaction;
+    const below = event === 'input.type' ? belowEnd(state) : null;
+    const letters = below === null ? '' : newDoc.sliceString(main.head, newSelection.main.head);
+    if (below !== null && letters.trim() !== '') {
+      /** As if it was typed there. */
+      const { state: under } = state.update({ ...below, filter: false });
+      const { anchor } = below.selection;
+      const typedThere = under.changes({ from: anchor, insert: letters });
+      const spec = { changes: typedThere, selection: { anchor: anchor + letters.length }, annotations: OWN.of(typedThere), scrollIntoView: true, userEvent: event };
+      const next = under.update({ ...spec, filter: false });
+      const all = [kept(next)].flat();
+      return [below, ...all.map((each) => ({ ...(each === next ? spec : each), sequential: true }))];
+    }
     if (isCode(state, main.head)) {
       const code = codeAt(state, main.head);
       let isTick = false;
@@ -245,7 +272,9 @@ const stays = (parse: Parse): Extension =>
       if (reading[at - low] === null && without.every((each, index) => each === reading[index < at - low ? index : index + 1])) return [made, { changes: { from: at, to: at + 1 }, sequential: true }];
     }
     return made;
-  });
+  };
+  return EditorState.transactionFilter.of(kept);
+};
 
 /** The signs of another look may stand right before one: `**_both_**`. */
 const WORDS = /(?:^|[\s([{"'“‘«])([*_~]*?)(\*{1,3}|_{1,3}|~~|`)((?:(?!\2)[^\s]|[^\s](?:(?!\2).)*[^\s]))\2$/;
@@ -291,16 +320,20 @@ export const isStars = StateField.define<boolean>({
   update: (was, { effects, docChanged, selection }) => effects.some((each) => each.is(STARS)) || (was && !docChanged && selection === undefined),
 });
 
-const ENDED = StateEffect.define<number>();
-/** Where the line begins whose end, typed by hand, took the place of the one under it: while the caret is on it, and -1 with none. */
-const ended = StateField.define<number>({
-  create: () => -1,
+/** An end of code that was typed by hand: where its line begins, and whether it took the place of the one under it. */
+type End = { from: number; took: boolean } | null;
+const ENDED = StateEffect.define<End>();
+/** The end typed last, while the caret is on its line. */
+const ended = StateField.define<End>({
+  create: () => null,
   update: (was, transaction) => {
     const { changes, docChanged, effects, newDoc, newSelection, selection } = transaction;
     for (const each of effects) if (each.is(ENDED)) return each.value;
-    if (was < 0 || (!docChanged && selection === undefined)) return was;
-    const at = changes.mapPos(was, -1);
-    return docChanged && !transaction.isUserEvent('undo') && newDoc.lineAt(newSelection.main.head).from === at ? at : -1;
+    if (!docChanged) return selection === undefined ? was : null;
+    const { head } = newSelection.main;
+    const { from, to, text } = newDoc.lineAt(head);
+    if (was !== null && changes.mapPos(was.from, -1) === from) return { from, took: was.took && !transaction.isUserEvent('undo') };
+    return head === to && transaction.isUserEvent('input.type') && /^[\s>]*(?:`{3,}|~{3,})$/.test(text) ? { from, took: false } : null;
   },
 });
 /** An end of code typed right over the one that was there takes its place, or that one would open code anew. With a letter behind it, it is a line of the code, and the end comes back. */
@@ -309,11 +342,12 @@ const endAt = (state: EditorState, head: number): TransactionSpec | null => {
   const { from, to, text } = doc.lineAt(head);
   const [, sign, more = ''] = /^(`{3,}|~{3,})(.*)$/.exec(text) ?? [];
   if (head !== to || sign === undefined) return null;
-  if (state.field(ended) === from) return more.trim() === '' ? null : { changes: { from: to, insert: `\n${sign}` }, effects: ENDED.of(-1) };
+  const own = state.field(ended);
+  if (own?.from === from && own.took) return more.trim() === '' ? null : { changes: { from: to, insert: `\n${sign}` }, effects: ENDED.of(null) };
   if (more !== '' || to === doc.length) return null;
   const under = doc.lineAt(to + 1);
   const code = under.text === sign ? has(syntaxTree(state), from, 'FencedCode') : null;
-  return code !== null && code.from < from && code.to === to ? { changes: { from: to, to: under.to }, effects: ENDED.of(from) } : null;
+  return code !== null && code.from < from && code.to === to ? { changes: { from: to, to: under.to }, effects: ENDED.of({ from, took: true }) } : null;
 };
 
 /** What was just finished at the caret, turned; null where it is no such thing, or would not read as one. */
@@ -393,6 +427,29 @@ export const fenced = (view: EditorView, parse: Parse): boolean => {
   return true;
 };
 
+/** A word that an input method wrote behind an end of code (`at`), taken out and typed anew under it, in one step. Its place is that of the change: the caret may be elsewhere by now, and stays there. Null where anything else changed. */
+const goneBelow = (state: EditorState, changes: ChangeSet, at: { from: number; to: number }): TransactionSpec | null => {
+  const { doc, selection } = state;
+  const all: number[][] = [];
+  changes.iterChangedRanges((...range) => all.push(range));
+  if (all.length !== 1) return null;
+  const [[was, wasTo, start, end]] = all;
+  const insert = doc.sliceString(start, end).trim();
+  if (was < at.from || wasTo > at.to || insert === '') return null;
+  const { from } = at;
+  const out = state.update({ changes: { from, to: end + at.to - wasTo }, selection: { anchor: from }, effects: LOOKED.of(null), filter: false });
+  const typed = out.state.update({ changes: { from, insert }, selection: { anchor: from + insert.length }, userEvent: 'input.type' });
+  const { main, ranges } = selection;
+  const isThere = ranges.length === 1 && main.empty && main.head >= start && main.head <= end;
+  return {
+    changes: out.changes.compose(typed.changes),
+    selection: isThere ? typed.newSelection : selection.map(out.changes).map(typed.changes),
+    effects: [LOOKED.of(null), ...typed.effects],
+    scrollIntoView: isThere,
+    userEvent: 'input.type.signs',
+  };
+};
+
 /** What an input method wrote is looked at once, when it is done: a word it is writing is not to be touched. */
 const composed = (given: Given): Extension =>
   EditorView.domEventHandlers({
@@ -401,10 +458,17 @@ const composed = (given: Given): Extension =>
         const pending = view.state.field(PENDING, false);
         if (pending == null || view.composing) return;
         const { doc } = view.state;
+        const below = belowEnd(pending.state);
+        if (below !== null) {
+          const moved = goneBelow(view.state, pending.changes, below.changes);
+          view.dispatch(moved ?? { effects: LOOKED.of(null), userEvent: 'input.type.signs' });
+          if (moved?.scrollIntoView === true) turn(view, given);
+          return;
+        }
         let [from, to] = [doc.length, 0];
         pending.changes.iterChangedRanges((_a, _b, start, end) => ([from, to] = [Math.min(from, start), Math.max(to, end)]));
         const isLeft = from > to;
-        const escapes = isLeft ? [] : escapesFor(given.parse, view.state, pending.doc, doc, pending.changes, [from, to]);
+        const escapes = isLeft ? [] : escapesFor(given.parse, view.state, pending.state.doc, doc, pending.changes, [from, to]);
         view.dispatch({ changes: escapes.map((at) => ({ from: at, insert: '\\' })), effects: LOOKED.of(null), userEvent: 'input.type.signs' });
         turn(view, given);
       }, 100);

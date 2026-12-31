@@ -4,6 +4,7 @@
  */
 import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
+import { StateEffect, Transaction } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import '../../packages/components/markdown-editor/dist/development/vera-markdown-editor.js';
@@ -236,6 +237,82 @@ it('an end of code typed over the one there is a step of its own, what stands un
     view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '```\n\na\n```' }, selection: { anchor: 4 } });
     await sendKeys({ type: '```' });
     await is('```\n```\na\n```');
+  }));
+
+for (const [value, at, keys, want, caret] of [
+  /** Behind the end of code that is there, a letter begins a paragraph under it; what stands right under it stays one of its own. */
+  ['~~~js\na\n~~~', 11, 'xy', '~~~js\na\n~~~\nxy', 14],
+  ['~~~\na\n~~~\nb *c*', 9, 'x', '~~~\na\n~~~\nx\n\nb *c*', 11],
+  ['~~~\na\n~~~\n\nb', 9, 'x', '~~~\na\n~~~\nx\n\nb', 11],
+  ['~~~\na\n~~~', 9, ' x', '~~~\na\n~~~\nx', 11],
+  ['> ~~~\n> a\n> ~~~', 15, 'x', '> ~~~\n> a\n> ~~~\n> x', 19],
+  ['- ~~~\n  a\n  ~~~', 15, 'x', '- ~~~\n  a\n  ~~~\n  x', 19],
+  /** A line of the code, the line that begins it, and an end in the middle of a longer one are no such end. */
+  ['~~~~\na\n~~~\nb\n~~~~', 10, 'x', '~~~~\na\n~~~x\nb\n~~~~', 11],
+  ['~~~\na\n~~~', 3, 'js', '~~~js\na\n~~~', 5],
+  ['~~~\na\n    ~~~\n~~~', 13, 'x', '~~~\na\n    ~~~x\n~~~', 14],
+  /** An end just typed by hand, over none: as typed. */
+  ['~~~\na\n\nb\n~~~', 6, '~~~js', '~~~\na\n~~~js\nb\n~~~', 11],
+])
+  it(`typed at ${at} of ${JSON.stringify(value)}: ${keys}`, () =>
+    over(value, at, async ({ view }) => {
+      await sendKeys({ type: keys });
+      await until(() => view.state.doc.toString() === want, () => `${ON}: ${JSON.stringify(want)}, and it is ${JSON.stringify(view.state.doc.toString())}`, 2000);
+      expect(view.state.selection.main.head, `${ON}: the caret`).to.equal(caret);
+    }));
+
+/** What the same keys give in an empty line under the block, so a sign as the first letter is a letter there or begins a heading, a quote or a look, as it would. */
+for (const keys of ['# b', '#b', '> b', '>b', '- b', '1. b', '*b* c', '**b** c', '|b', '\\b'])
+  it(`typed behind an end of code, and in an empty line under it, the same: ${keys}`, async () => {
+    const came = [];
+    for (const [value, at] of [['~~~\na\n~~~', 9], ['~~~\na\n~~~\n', 10]])
+      await over(value, at, async ({ view }) => {
+        await sendKeys({ type: keys });
+        await until(() => view.state.doc.toString().endsWith(keys.at(-1)), () => `${ON}: ${JSON.stringify(view.state.doc.toString())}`, 2000);
+        came.push([view.state.doc.toString(), view.state.selection.main.head]);
+      });
+    expect(came[0], ON).to.deep.equal(came[1]);
+    expect(came[0][0].startsWith('~~~\na\n~~~\n'), `${ON}: ${JSON.stringify(came[0][0])}`).to.equal(true);
+  });
+
+/** CodeMirror takes a made composition by its own event's name; the word is looked at a moment after its end, and the caret can be elsewhere by then. */
+const composed = (value, at, words, after, want, caret, then = async () => {}) =>
+  over(value, at, async ({ view }) => {
+    let looked = false;
+    view.dispatch({ effects: StateEffect.appendConfig.of(EditorView.updateListener.of(({ transactions }) => (looked ||= transactions.some((each) => each.annotation(Transaction.userEvent) === 'input.type.signs')))) });
+    let to = at;
+    for (const insert of words) {
+      view.dispatch({ changes: { from: at, to, insert }, selection: { anchor: at + insert.length }, userEvent: 'input.type.compose' });
+      to = at + insert.length;
+    }
+    const written = value.slice(0, at) + words.at(-1) + value.slice(at);
+    expect(view.state.doc.toString(), `${ON}: while it is written nothing moves`).to.equal(written);
+    view.contentDOM.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: words.at(-1) }));
+    after(view);
+    await until(() => looked, `${ON}: the word was looked at`, 2000);
+    expect([view.state.doc.toString(), view.state.selection.main.head], ON).to.deep.equal([want, caret]);
+    await then(view);
+  });
+const BLOCK = '~~~\na\n~~~';
+for (const [name, ...row] of [
+  ['goes under it when it is done, and one undo takes it back', BLOCK, 9, ['n', 'に'], () => {}, `${BLOCK}\nに`, 11, async (view) => {
+    await sendKeys({ press: `${MOD}+z` });
+    await until(() => view.state.doc.toString() === BLOCK, () => `${ON}: undone, and it is ${JSON.stringify(view.state.doc.toString())}`, 2000);
+  }],
+  ['goes under it alone, with the caret put further down meanwhile', `${BLOCK}\n\nb c`, 9, ['に'], (view) => view.dispatch({ selection: { anchor: 14 } }), `${BLOCK}\nに\n\nb c`, 15],
+  ['goes under it, with the caret put further up meanwhile', BLOCK, 9, ['に'], (view) => view.dispatch({ selection: { anchor: 5 } }), `${BLOCK}\nに`, 5],
+  ['given up again leaves the text as it was', BLOCK, 9, ['n', ''], () => {}, BLOCK, 9],
+  ['stays where it is when the end before it was taken out meanwhile', BLOCK, 9, ['に'], (view) => view.dispatch({ changes: { from: 8, to: 10 }, userEvent: 'delete.backward' }), '~~~\na\n~~', 8],
+])
+  it(`a word that an input method wrote behind an end of code ${name}`, () => composed(...row));
+
+it('one undo takes a letter typed behind an end of code back, and its line with it', () =>
+  over('~~~\na\n~~~', 9, async ({ view }) => {
+    const is = (want) => until(() => view.state.doc.toString() === want, () => `${ON}: ${JSON.stringify(want)}, and it is ${JSON.stringify(view.state.doc.toString())}`, 2000);
+    await sendKeys({ type: 'x' });
+    await is('~~~\na\n~~~\nx');
+    await sendKeys({ press: `${MOD}+z` });
+    await is('~~~\na\n~~~');
   }));
 
 it('a table is typed in as one: rows and cells to a screen reader, an arrow goes from cell to cell, and a bar is a letter', () =>
