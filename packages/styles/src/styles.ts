@@ -72,7 +72,8 @@ const escapeStyleText = (value: string) => value.replace(/<\/(style)/gi, '<\\/$1
  * JavaScript (25–46% on Chromium) than the few percent it saved.
  *
  * `host` is what it becomes: `:scope`, or the tag where the engine has no `@scope`. There `:scope` is the page's own root, so a
- * component's `:host { color: transparent }` made the whole page unseen.
+ * component's `:host { color: transparent }` made the whole page unseen. The tag is written to weigh what `:scope` weighs, a class
+ * (`:nth-child(n)` is every element), or a sheet's own rules would change places there.
  */
 const forLightDom = (css: string, host: string): string =>
   css
@@ -332,7 +333,7 @@ export const applyStyles = (styles: CSSResultGroup | CSSResultGroup[] | string, 
      * root's own CSS still overrides a default by specificity, as it always has.
      */
     const tag = element.localName.replace(/[^\w\-\x80-\uffff]/g, '\\$&');
-    const cssText = forLightDom(list.map((style) => (typeof style === 'string' ? style : style.cssText)).join('\n'), supported ? ':scope' : `:is(${tag})`);
+    const cssText = forLightDom(list.map((style) => (typeof style === 'string' ? style : style.cssText)).join('\n'), supported ? ':scope' : `:where(${tag}):nth-child(n)`);
     const text = supported ? `@scope (${tag}) {\n${cssText}\n}` : cssText;
     const layered = `@layer vera {\n${text}\n}`;
     memo[SCOPED] = known = [supported, element.localName, text, escapeStyleText(text), layered, escapeStyleText(layered)];

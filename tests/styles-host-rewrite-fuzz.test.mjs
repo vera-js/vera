@@ -59,7 +59,7 @@ const hoisted = async (source, asWritten = false) => {
   doc.body.append(doc.createElement(tag));
   await frame();
   const text = [...doc.head.querySelectorAll('style')].pop()?.textContent ?? '';
-  return asWritten ? text : text.replaceAll(`:is(${tag})`, ':scope');
+  return asWritten ? text : text.replaceAll(`:where(${tag}):nth-child(n)`, ':scope');
 };
 
 test('with no `@scope`, `:host` is the component\'s own tag: `:scope` is the root of the page there', async () => {
@@ -67,7 +67,7 @@ test('with no `@scope`, `:host` is the component\'s own tag: `:scope` is the roo
   console.warn = () => {};
   try {
     const out = await hoisted(':host { color: transparent }\n:host([on]) { margin: 0 }\na > :host > ol { padding: 0 }\np { content: ":host" }', true);
-    const tag = `:is(host-row-${made - 1})`;
+    const tag = `:where(host-row-${made - 1}):nth-child(n)`;
     for (const rule of [`${tag} { color: transparent }`, `${tag}[on] { margin: 0 }`, `a > ${tag} > ol { padding: 0 }`, 'p { content: ":host" }']) assert.ok(out.includes(rule), `${rule}\n${out}`);
     assert.equal(out.includes(':scope'), false, out);
   } finally {

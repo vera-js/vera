@@ -298,7 +298,7 @@ test('the light-DOM rewrite translates selectors and leaves values alone', async
     D.body.append(D.createElement(name));
     await frame();
     /** jsdom has no `@scope`, where the tag stands for `:host`; read back as the `:scope` an engine with it gets. */
-    text = hoisted().replaceAll(`:is(${name})`, ':scope');
+    text = hoisted().replaceAll(`:where(${name}):nth-child(n)`, ':scope');
   } finally {
     console.warn = original;
   }
