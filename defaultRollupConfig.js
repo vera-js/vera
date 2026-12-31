@@ -153,8 +153,8 @@ export const defaultRollupConfig = (fileName, dependencies, manglePropsRegex, op
       const calls = code.match(HOST_SHEET) ?? [];
       const wanted = options.kit === 'no sheet' ? 0 : 1;
       if (calls.length !== wanted) this.error(`${options.input}: ${calls.length} calls adopt the host's sheet, where ./behavior takes out ${wanted}`);
-      /** One that asks the root whether its sheet is there (input) puts an empty one there under the same name. */
-      return { code: code.replace(HOST_SHEET, /\bSHEET in\b/.test(code) ? "adoptOwnSheet(host, SHEET, '')" : 'void 0'), map: null };
+      /** One that asks a root whether its sheet is there (input) is told that it is: the kit file's own stands in each root it is in. */
+      return { code: code.replace(HOST_SHEET, 'void 0').replace(/\bSHEET in \w+\.getRootNode\(\)/g, 'true'), map: null };
     },
   });
 

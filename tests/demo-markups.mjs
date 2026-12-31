@@ -3,7 +3,7 @@
  * the states of its `demo.ts` (`componentDemos`, what the components page is generated from), or, for an attribute package,
  * which has none, the markup in its README's examples: an `html` block, or a template literal a script block writes to
  * `innerHTML`. `modules` are the development bundles the markup needs, as paths from the repo root, and `wires` those of the
- * modules a state wires for itself, with the name of the export.
+ * modules a state wires for itself, with the name of the export. `kit` is the file of a component's `./kit`, where it has a tag of its own.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { componentDemos } from '../examples/components/page.mjs';
@@ -14,7 +14,7 @@ export const readmeMarkups = (readme) =>
 
 /**
  * @param {string} root The repo root, with its last slash
- * @returns {Promise<{ name: string, modules: string[], wires: { from: string, name: string }[], states: string[] }[]>} In name order
+ * @returns {Promise<{ name: string, modules: string[], wires: { from: string, name: string }[], states: string[], kit?: string }[]>} In name order
  */
 export const demoMarkups = async (root) => {
   const demos = await componentDemos(root);
@@ -38,6 +38,7 @@ export const demoMarkups = async (root) => {
       const [, component, entry] = wire.from.split('/');
       return { from: bundle(component, `./${entry}`), name: wire.name };
     });
-    return { name, modules: [...used].sort().map((each) => bundle(each)), wires, states };
+    const file = marked.includes(name) ? undefined : manifests.get(name).exports['./kit'];
+    return { name, modules: [...used].sort().map((each) => bundle(each)), wires, states, ...(file === undefined ? {} : { kit: `packages/components/${name}/${file.slice(2)}` }) };
   });
 };

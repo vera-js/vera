@@ -11,7 +11,6 @@ import { options, setup } from '@vera-components/relative-time/behavior';
 export class VeraRelativeTime extends define({ ...options, register: false }, setup) {
   static styles = css`
     :host {
-
     }
   `;
 }

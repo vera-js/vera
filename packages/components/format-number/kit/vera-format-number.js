@@ -11,7 +11,6 @@ import { options, setup } from '@vera-components/format-number/behavior';
 export class VeraFormatNumber extends define({ ...options, register: false }, setup) {
   static styles = css`
     :host {
-
     }
   `;
 }

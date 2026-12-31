@@ -11,7 +11,6 @@ import { options, setup } from '@vera-components/markdown-editor/behavior';
 export class VeraMarkdownEditor extends define({ ...options, register: false }, setup) {
   static styles = css`
     :host {
-
     }
   `;
 }

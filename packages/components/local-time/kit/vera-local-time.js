@@ -11,7 +11,6 @@ import { options, setup } from '@vera-components/local-time/behavior';
 export class VeraLocalTime extends define({ ...options, register: false }, setup) {
   static styles = css`
     :host {
-
     }
   `;
 }

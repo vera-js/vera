@@ -11,7 +11,6 @@ import { options, setup } from '@vera-components/rich-text-editor/behavior';
 export class VeraRichTextEditor extends define({ ...options, register: false }, setup) {
   static styles = css`
     :host {
-
     }
   `;
 }

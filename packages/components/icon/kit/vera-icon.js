@@ -11,7 +11,6 @@ import { options, setup } from '@vera-components/icon/behavior';
 export class VeraIcon extends define({ ...options, register: false }, setup) {
   static styles = css`
     :host {
-
     }
   `;
 }

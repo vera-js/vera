@@ -76,8 +76,14 @@ export const kitOf = async (dir) => {
   if (!tag || (!call && !SHEETLESS.has(tag))) throw new Error(`${dir}: no ${tag ? 'host sheet' : 'tag'} in element.ts`);
   const sheet = !call ? ':host{}' : (await textOf(dir, source, call[1])) + (call[2] ? await textOf(dir, source, call[2]) : '');
   /** A sign written by its number is written as itself, so the file has no backslash and reads the same whatever `css` does with one. */
-  const css = write(parse(sheet), marksOf(tag), BOTH.get(tag), '    ').replace(/\\([\da-f]{1,6}) ?/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)));
+  let css = write(parse(sheet), marksOf(tag), BOTH.get(tag), '    ').replace(/\\([\da-f]{1,6}) ?/gi, (all, code) => {
+    const sign = String.fromCodePoint(parseInt(code, 16));
+    if (/[\p{Cc}"'\\`]/u.test(sign)) throw new Error(`${dir}: ${all} written as itself would end the string it stands in`);
+    return sign;
+  });
   /** `css` reads what stands between the backticks as JavaScript does. */
+  /** An empty rule to begin with has one line of its own. */
+  css = css.replace(/\{\n\s*\n/g, '{\n');
   if (/[\\`]|\$\{/.test(css)) throw new Error(`${dir}: its sheet holds a backslash, a backtick or \${, which a css\`\` text can't carry`);
   const [options, setup] = [/export const (\w*options)\b/i, /export const (\w*setup)\b/i].map((name) => name.exec(source)?.[1]);
   if (!options || !setup) throw new Error(`${dir}: element.ts exports no options or no setup`);

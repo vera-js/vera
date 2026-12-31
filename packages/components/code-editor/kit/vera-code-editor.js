@@ -11,7 +11,6 @@ import { options, setup } from '@vera-components/code-editor/behavior';
 export class VeraCodeEditor extends define({ ...options, register: false }, setup) {
   static styles = css`
     :host {
-
     }
   `;
 }
