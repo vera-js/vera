@@ -52,7 +52,9 @@ What follows is written with the tag's names, and holds for both.
 
 **Branches start open** unless the item is served with `aria-expanded="false"`. A closed branch's group is
 `hidden="until-found"` where the engine has it, so find-in-page reaches its items and opens the branch; elsewhere it is
-`hidden`. Safari's support is partial (it opens the branch but may not scroll to the match).
+`hidden`. Safari's support is partial (it opens the branch but may not scroll to the match). A server writes `until-found`
+always, which an engine without it reads as `hidden`; a `hidden` you wrote on a closed branch's list stays as it is until the
+branch is opened.
 
 **Your say in how one starts:** `tree.isOpen = (item) => boolean`, such as from what was open the last time. It is asked once for each folder that has something to open and no `aria-expanded`, before it is first drawn, and never
 again for one it was asked about: what a person opens or closes stays. An `aria-expanded` you wrote wins, a server render's too. `undefined` leaves the folder as it would be, and so does a function that throws, whose first error the page hears. A lazy one that starts open

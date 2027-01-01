@@ -26,9 +26,12 @@ import { expanded, focusNear, groupOf, hasItem, isHidden, labelOf, nameOf, onBut
 import { serveMove } from './move.js';
 import { renameItem } from './rename.js';
 
-/** `hidden="until-found"` where the engine has it: the event, and the `content-visibility` it hides with (tabs' rule). */
-const UNTIL_FOUND =
-  typeof HTMLElement !== 'undefined' && 'onbeforematch' in HTMLElement.prototype && typeof CSS !== 'undefined' && CSS.supports('content-visibility', 'hidden');
+/**
+ * `hidden="until-found"` where the engine has it: the event, and the `content-visibility` it hides with (tabs' rule). With no
+ * `CSS` to ask, on a server, it is written too: an engine that doesn't know the value hides the branch as `hidden` does, and
+ * the script leaves a `hidden` that is there alone, so a plain one kept find-in-page out of a served page's closed branches.
+ */
+const UNTIL_FOUND = typeof CSS === 'undefined' || (CSS.supports('content-visibility', 'hidden') && 'onbeforematch' in HTMLElement.prototype);
 
 /** The nearest `<li>` from a record's neighbor, past whitespace text and comments. */
 const sibling = (node: Node | null, way: 'nextSibling' | 'previousSibling'): Element | null => {

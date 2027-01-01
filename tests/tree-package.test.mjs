@@ -18,7 +18,16 @@ const LIST = '<ul aria-label="Files"><li><span>src</span><ul><li><span>index.ts<
 /** Checkboxes: one item of the branch's two is served checked. */
 const CHECKS = '<ul aria-label="Files"><li><span>src</span><ul><li aria-checked="true"><span>index.ts</span></li><li><span>tree.ts</span></li></ul></li></ul>';
 
-if (SCENARIO === 'ssr-checkbox') {
+/** Two closed branches: the first's list has nothing on it, the second's has the page's own `hidden`. */
+const CLOSED =
+  '<ul aria-label="Files"><li aria-expanded="false"><span>src</span><ul><li><span>index.ts</span></li></ul></li>' +
+  '<li aria-expanded="false"><span>tests</span><ul hidden><li><span>tree.test.mjs</span></li></ul></li></ul>';
+
+if (SCENARIO === 'ssr-closed') {
+  const { renderToString } = await import('@verajs/ssr');
+  const { html } = await renderToString(distUrl('vera-components/tree'), { tag: TAG, children: CLOSED });
+  process.stdout.write(JSON.stringify({ html }));
+} else if (SCENARIO === 'ssr-checkbox') {
   const { renderToString } = await import('@verajs/ssr');
   const { html } = await renderToString(distUrl('vera-components/tree'), { tag: TAG, attributes: { selection: 'checkbox' }, children: CHECKS });
   process.stdout.write(JSON.stringify({ html }));
@@ -129,6 +138,12 @@ if (SCENARIO === 'ssr-checkbox') {
     assert.ok(html.includes(`<${TAG}`), html);
     assert.ok(html.includes('role="tree" data-vera-part="tree"'), html);
     assert.ok(html.includes('<span data-vera-part="label">index.ts</span>'), html);
+  });
+
+  test('a server closes a branch with until-found, so find-in-page opens it on the served page; a hidden the page wrote stays (CONTROL: both are closed)', () => {
+    const { html } = run('ssr-closed');
+    const groups = [...html.matchAll(/<ul\b([^>]*)>/g)].map(([, attributes]) => attributes).filter((attributes) => attributes.includes('role="group"'));
+    assert.deepEqual(groups.map((attributes) => /\shidden(?:="([^"]*)")?/.exec(attributes)?.[1] ?? (/\shidden/.test(attributes) ? '' : null)), ['until-found', ''], html);
   });
 
   test('a server says every checkbox\'s state, a branch\'s from its items, so nothing changes when the script runs', () => {
