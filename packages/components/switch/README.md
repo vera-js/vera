@@ -40,6 +40,9 @@ development, a host with no checkbox input warns `switch-no-control`, and an inp
 The element writes only marks onto the input (`data-vera-switch`, and the switch's semantics) and takes them off when
 the input leaves it, so an input a framework swaps is served and the old one is left as you wrote it.
 
+**Before the script runs**, and with none, the input looks like a switch and is one to a screen reader where both marks are in the HTML and the sheet is on the page (`switch.css`, or the one
+the kit file carries). `@verajs/ssr` writes both. In HTML that nothing renders, write `data-vera-switch` and `role="switch"` on the input yourself and leave them there: the element keeps what it finds.
+
 ## A switch, not a checkbox
 
 `<vera-switch>` writes `role="switch"` while its look draws the input. With `data-vera-look="none"` on the host it

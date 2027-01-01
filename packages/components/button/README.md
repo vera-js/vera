@@ -128,6 +128,15 @@ Production builds carry none of this.
 Your control is already a working button or link: it can be focused, pressed and submitted before `<vera-button>` is
 defined, and with no script at all.
 
+**Its look comes with it where the mark is in the HTML.** The sheet, `button.css` or the one the kit file carries, dresses the `<button>` or `<a>` that has `data-vera-button`.
+`@verajs/ssr` writes it, with the variant, appearance, scale and shape the tag says; `pending` waits for the script. In HTML that nothing renders, write it yourself and leave it there:
+
+```html
+<vera-button variant="brand"><button type="button" data-vera-button data-vera-variant="brand">Save</button></vera-button>
+```
+
+The element keeps a bare `data-vera-button` as it is. A mark that says what the tag says follows the tag from then on.
+
 ## Icon buttons
 
 `shape="square"` or `"circle"` around a button with only an icon. It needs a name, and development warns without one. With

@@ -44,6 +44,9 @@ development, a host with no checkbox input warns `checkbox-no-control`, and an i
 The element writes only marks onto the input (`data-vera-checkbox`) and takes them off when the input leaves it, so an
 input a framework swaps is served and the old one is left as you wrote it.
 
+**Before the script runs**, and with none, the input has its look where the mark is in the HTML and the sheet is on the page (`checkbox.css`, or the one the kit file carries). `@verajs/ssr`
+writes the mark. In HTML that nothing renders, write `data-vera-checkbox` on the input yourself and leave it there: the element keeps one it finds. Mixed waits for the script.
+
 ## Mixed
 
 `indeterminate` on `<vera-checkbox>` sets the input's `indeterminate` property, which has no attribute of its own. A

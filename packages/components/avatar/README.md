@@ -102,9 +102,10 @@ alone: `online` is a disc, `away` a crescent, `busy` has a bar, `offline` is a r
 
 ### Before the script, and on a server
 
-Your `<img>` shows as the page styles it; a failed one shows its `alt`, as any image does. `@verajs/ssr` renders the
-initials of an avatar that has no image. It cannot know whether an image will fail, so those initials come with the
-script, and so does the look.
+Your `<img>` has its look where its mark is in the HTML and the kit file's sheet is on the page, as `@verajs/ssr` serves it. (`avatar.css` is for an avatar with no tag.) The server writes the mark, and renders the initials of an
+avatar that has no image, or one with no `src`. It cannot know whether an image will fail: that one shows its `alt`, as any image does, and the initials come with the script.
+
+In HTML that nothing renders, write a bare `data-vera-avatar` on the `<img>` yourself. The element writes the image's state into it once it runs.
 
 ### Your own tag
 

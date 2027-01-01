@@ -61,6 +61,9 @@ document.body.innerHTML = `
   </vera-inline-edit>`;
 ```
 
+**Before the script runs**, and with none, the field has its look where the mark is in the HTML and the sheet is on the page (`inline-edit.css`, or the one the kit file carries). `@verajs/ssr`
+writes the mark. In HTML that nothing renders, write `data-vera-inline-edit` on the field yourself and leave it there: the element keeps one it finds.
+
 ## As one file you can edit
 
 `@vera-components/inline-edit/kit` is `<vera-inline-edit>` as one readable file, `kit/vera-inline-edit.js`: a class with its CSS in `static styles`, and what it does imported from

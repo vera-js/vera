@@ -127,7 +127,7 @@ if (SCENARIO === 'ssr-marked') {
   test("a server imports \".\" through @verajs/ssr and renders the element around the author's markup", () => {
     const { html } = run('ssr');
     assert.ok(html.includes('<vera-switch'), html);
-    assert.ok(html.includes('<input type="checkbox" name="n">'), html);
+    assert.match(html, /<label><input type="checkbox" name="n"[^>]*> Label<\/label>/);
   });
 
   test("a server writes the mark on the author's input, so it has its look before the script comes", () => {

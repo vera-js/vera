@@ -85,15 +85,15 @@ const PINS = {
    * 7 → 8 (2026-12-15, the switch split): the shared look's selector builder (components-utils' checkable-look), one
    * caller, run once as the module is evaluated, never per input; raced in the comp batch against main's bytes.
    */
-  'packages/components/checkbox/dist/vera-checkbox-element.min.js': 8,
-  'packages/components/checkbox/dist/vera-checkbox.min.js': 8,
+  'packages/components/checkbox/dist/vera-checkbox-element.min.js': 5, // 8 → 5 (2027-01-01): its finder and its marks have a second caller, the server, so they are no longer pasted in
+  'packages/components/checkbox/dist/vera-checkbox.min.js': 5, // 8 → 5 (2027-01-01): its finder and its marks have a second caller, the server, so they are no longer pasted in
   /**
    * 7 each (2026-12-15, new: switch, split out of checkbox), read in the built bundles: the look's selector builder (once,
    * at module evaluation), and per input served the same one-caller helpers as checkbox's less the mixed listener: the
    * input lookup, the tracking, the serving, the marks, borrow() and borrow()'s store. Raced in the comp batch.
    */
-  'packages/components/switch/dist/vera-switch-element.min.js': 7,
-  'packages/components/switch/dist/vera-switch.min.js': 7,
+  'packages/components/switch/dist/vera-switch-element.min.js': 4, // 7 → 4 (2027-01-01): its finder and its marks have a second caller, the server, so they are no longer pasted in
+  'packages/components/switch/dist/vera-switch.min.js': 4, // 7 → 4 (2027-01-01): its finder and its marks have a second caller, the server, so they are no longer pasted in
   /** 1 each (2026-12-15, new, read in the built bundles): the look alone pastes the look's selector builder, once at module evaluation. */
   'packages/components/checkbox/dist/vera-checkbox-look.min.js': 1,
   'packages/components/switch/dist/vera-switch-look.min.js': 1,
@@ -138,8 +138,8 @@ const PINS = {
   'packages/components/image-cropper/dist/vera-image-cropper-export.min.js': 7, // 6 → 7 (2026-12-23): one toFile() call; 5 → 6: the same arithmetic, once a file
   'packages/components/image-cropper/dist/vera-image-cropper.min.js': 11, // 9 → 11 (2026-12-23): a quarter turn, once a press
   'packages/components/image/dist/vera-image.min.js': 2, // 1 → 2 (2026-12-31), read in the bundle, not raced: the two listeners of a root, a module's function now that ./behavior has it too, once a root
-  'packages/components/inline-edit/dist/vera-inline-edit-element.min.js': 8, // 7 → 8 (2026-12-25), read in the bundle, not raced: the reset it follows, once per element
-  'packages/components/inline-edit/dist/vera-inline-edit.min.js': 8, // 7 → 8 (2026-12-25), read in the bundle, not raced: the reset it follows, once per element
+  'packages/components/inline-edit/dist/vera-inline-edit-element.min.js': 7, // 8 → 7 (2027-01-01): its finder and its marks have a second caller, the server, so they are no longer pasted in; 7 → 8 (2026-12-25), read in the bundle, not raced: the reset it follows, once per element
+  'packages/components/inline-edit/dist/vera-inline-edit.min.js': 7, // 8 → 7 (2027-01-01): its finder and its marks have a second caller, the server, so they are no longer pasted in; 7 → 8 (2026-12-25), read in the bundle, not raced: the reset it follows, once per element
   'packages/components/markdown-editor/dist/vera-markdown-editor-element.min.js': 27, // 18 → 27 (2026-12-25), read in the bundle, not raced: its serving, taken apart for the plain form, once per editor, its reset, and the functions of a page (format, insert, select, reveal), a call each; 22 → 18 (2026-12-23): a helper left, or got a second caller; 20 → 22 (2026-12-23: receive()'s answer before the editor is there, and the write of a text into the textarea, each with one caller and run once per text a page hands in)
   'packages/components/markdown-editor/dist/vera-markdown-editor-live.min.js': 21, // 14 → 21 (2026-12-23): the parts of one command, press or outside write; what runs in a loop or at every key is marked to stay a call; 11 → 14 (2026-12-23: receive()'s steps (the changes between two texts, their places, two sets of changes merged), run once per text that comes from outside, never at a key)
   'packages/components/markdown-editor/dist/vera-markdown-editor-marks.min.js': 5, // 0 → 5 (2026-12-23): its state field, and the difference of two texts and a place's bounds: a script's write of marks, never a key
@@ -255,17 +255,17 @@ const PINS = {
   'packages/components/alert/dist/vera-alert-element.min.js': 7, // 6 → 7 (2026-12-25), read in the bundle, not raced: closeAlert, a press; 4 → 6 (2026-12-16): markEntering (the entering mark off two frames after it is written) adds both, counted on the raced bundles before and after it; raced headed on Chromium, Firefox and WebKit (alert mount, two-frame clock)
   'packages/components/alert/dist/vera-alert.min.js': 7, // 6 → 7 (2026-12-25), read in the bundle, not raced: closeAlert, a press
   /** New (2026-12-24): the ./structure of eight, each its whole element with the look's sheet left out, so its sites are that one's, read there. */
-  'packages/components/button/dist/vera-button-structure.min.js': 4, // 5 → 4 (2026-12-25), read in the bundle, not raced: a helper left, or got a second caller; 4 → 5 (2026-12-24), read by source line, not raced: the mark of a pending button, once a change of pending and never at mount
+  'packages/components/button/dist/vera-button-structure.min.js': 3, // 4 → 3 (2027-01-01): its finder and its marks have a second caller, the server, so they are no longer pasted in; 5 → 4 (2026-12-25), read in the bundle, not raced: a helper left, or got a second caller; 4 → 5 (2026-12-24), read by source line, not raced: the mark of a pending button, once a change of pending and never at mount
   'packages/components/carousel/dist/vera-carousel-structure.min.js': 8,
   'packages/components/combobox/dist/vera-combobox-structure.min.js': 11, // 10 → 11 (2026-12-25), read in the bundle, not raced: its serving, shared with the plain form, once per box; the whole combobox has one more
   'packages/components/dialog/dist/vera-dialog-structure.min.js': 12, // 4 → 12 (2026-12-25), read in the bundle, not raced: eight of what an open or a close does, shared with the plain form: its name, the press and the Escape beside it, the drag's start
   'packages/components/input/dist/vera-input-structure.min.js': 16, // 12 → 16 (2026-12-25), read in the bundle, not raced: six of its serving's, once per input, and of a shortcut's key
   'packages/components/lightbox/dist/vera-lightbox-structure.min.js': 8,
-  'packages/components/switch/dist/vera-switch-structure.min.js': 6, // the whole switch has one more: the selector builder of its look
+  'packages/components/switch/dist/vera-switch-structure.min.js': 3, // 6 → 3 (2027-01-01): its finder and its marks have a second caller, the server, so they are no longer pasted in; the whole switch has one more: the selector builder of its look
   'packages/components/tabs/dist/vera-tabs-structure.min.js': 1, // 2 → 1 (2026-12-24): the scroll that brings the chosen tab whole into its list has a second caller, a press, so it is no longer pasted in; 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
   /** New (2026-12-24): the ./structure of 23 more, read the same way: each has its whole element's sites, or one fewer. */
   'packages/components/calendar/dist/vera-calendar-structure.min.js': 6, // 5 → 6 (2026-12-25), read in the bundle, not raced: whether a day is taken, asked once a press
-  'packages/components/checkbox/dist/vera-checkbox-structure.min.js': 7, // the whole checkbox has one more
+  'packages/components/checkbox/dist/vera-checkbox-structure.min.js': 4, // 7 → 4 (2027-01-01): its finder and its marks have a second caller, the server, so they are no longer pasted in; the whole checkbox has one more
   'packages/components/color-picker/dist/vera-color-picker-structure.min.js': 12, // 10 → 12 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per picker, and the reset it follows
   'packages/components/command-palette/dist/vera-command-palette-structure.min.js': 14,
   'packages/components/date-picker/dist/vera-date-picker-structure.min.js': 14, // 10 → 14 (2026-12-25), read in the bundle, not raced: the serving, shared with the plain form, its popover's place and placing, and what is to run while the element lives, kept on it, once per picker; 11 → 10 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted
@@ -290,13 +290,13 @@ const PINS = {
   /** New (2026-12-24): the ./structure of seven more, read the same way. */
   'packages/components/file-input/dist/vera-file-input-structure.min.js': 8, // 6 → 8 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per input; the whole file-input has one more
   'packages/components/image-cropper/dist/vera-image-cropper-structure.min.js': 11,
-  'packages/components/inline-edit/dist/vera-inline-edit-structure.min.js': 8, // 7 → 8 (2026-12-25), read in the bundle, not raced: the reset it follows, once per element
+  'packages/components/inline-edit/dist/vera-inline-edit-structure.min.js': 7, // 8 → 7 (2027-01-01): its finder and its marks have a second caller, the server, so they are no longer pasted in; 7 → 8 (2026-12-25), read in the bundle, not raced: the reset it follows, once per element
   'packages/components/progress/dist/vera-progress-structure.min.js': 10,
   'packages/components/toc/dist/vera-toc-structure.min.js': 4, // 3 → 4 (2026-12-25), read in the bundle, not raced: the observer of the page's headings, once per list
   'packages/components/toolbar/dist/vera-toolbar-structure.min.js': 4,
   'packages/components/tour/dist/vera-tour-structure.min.js': 8,
-  'packages/components/button/dist/vera-button-element.min.js': 4, // 5 → 4 (2026-12-25), read in the bundle, not raced: a helper left, or got a second caller; 4 → 5 (2026-12-24), read by source line, not raced: the mark of a pending button, once a change of pending and never at mount
-  'packages/components/button/dist/vera-button.min.js': 4, // 5 → 4 (2026-12-25), read in the bundle, not raced: a helper left, or got a second caller; 4 → 5 (2026-12-24), read by source line, not raced: the mark of a pending button, once a change of pending and never at mount
+  'packages/components/button/dist/vera-button-element.min.js': 3, // 4 → 3 (2027-01-01): its finder and its marks have a second caller, the server, so they are no longer pasted in; 5 → 4 (2026-12-25), read in the bundle, not raced: a helper left, or got a second caller; 4 → 5 (2026-12-24), read by source line, not raced: the mark of a pending button, once a change of pending and never at mount
+  'packages/components/button/dist/vera-button.min.js': 3, // 4 → 3 (2027-01-01): its finder and its marks have a second caller, the server, so they are no longer pasted in; 5 → 4 (2026-12-25), read in the bundle, not raced: a helper left, or got a second caller; 4 → 5 (2026-12-24), read by source line, not raced: the mark of a pending button, once a change of pending and never at mount
   'packages/components/textarea/dist/vera-textarea.min.js': 0,
   'packages/components/toast/dist/vera-toast-element.min.js': 6, // 5 → 6 (2026-12-16): markEntering adds it, counted on the raced bundles before and after it; raced headed on Chromium, Firefox and WebKit (toast mount, two-frame clock)
   'packages/components/toast/dist/vera-toast.min.js': 7,
