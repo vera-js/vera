@@ -1491,12 +1491,13 @@ console.log(document.querySelector('p').textContent, Object.hasOwn(Hello, 'depen
 ```
 
 - **It is what the page loads and wires for the tag once it is published**, not what npm installs. What the file imports for itself (a hook, `./behavior`) is not in it. With no build the page's import map names those too: each component's README lists them under "With no build".
-- **`[]` means no script at all**: drawn by the server, the tag looks, reads and works the same with none, so its own file can be left out too. Write it only after you have measured it.
+- **It is what the file needs whenever it runs**, so it is never empty for a file that imports a package of the page's.
+- **`static hydrationOptional = true`, beside it, means no script at all where a server drew the tag**: it looks, reads and works the same with none, so its own file can be left out, and the renderer and `@verajs/renderer/hydration` with it. A tag that a script makes in the browser still needs its list. Read it as the class's own field too. It is never written as `false`: without it, nothing is known. Write it only after you have measured it.
 - **Read it as the class's own field**: `Object.hasOwn(Class, 'dependencies')`. A class that extends another may do more than the other did.
 - **No list means not known**, so load everything the page has. Drop the list when you change the file's code, until it is made again. An edit of `static styles` alone keeps it.
 - **It speaks for the tag alone.** A script or a directive of the page's own that uses the element still needs the element's script.
 - At most one of `@verajs/static`, `@verajs/lite` and `@verajs/core` is in it. Directives are named by entry (`@verajs/directives/interactions`). An option that the page gives one (`interactions({ allowRefresh })`) is the page's own and not in the list.
-- For the components of Vera, an empty list was read in Chromium, Firefox and WebKit, with each attribute in at least one state, not in every combination.
+- For the components of Vera, `hydrationOptional` was read in Chromium, Firefox and WebKit, with each attribute in at least one state, not in every combination.
 
 ## Components, by the words people use for them
 

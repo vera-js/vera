@@ -1,6 +1,7 @@
 /**
  * `static dependencies` as scripts/component-dependencies.mjs makes it: what a page loads for a tag, read out of what the tag's file imports. Each case is
  * a file written here, so what the maker must see, or refuse, is in it by itself. The kit files are held to it by both kit scripts' `--check`.
+ * `static hydrationOptional` stands beside it only for code that was measured, and no kit file says an empty list.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +9,7 @@ import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT } from '../scripts/packages.mjs';
-import { codeHash, dependenciesLine, dependenciesOf, directivePackages, withDependencies } from '../scripts/component-dependencies.mjs';
+import { codeHash, dependenciesLine, dependenciesOf, directivePackages, OPTIONAL, WITHOUT_SCRIPT, withDependencies } from '../scripts/component-dependencies.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'vera-dependencies-'));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -83,26 +84,64 @@ test('a directive in what it imports is refused by name, but for one that is onl
   assert.deepEqual(await dependenciesOf(`import { reads } from './reads.js';\nconsole.log(reads);`, dir), []);
 });
 
-test('a plain element that listens gets no line: [] would leave its script out', async () => {
+test('a plain element that listens gets no line: a list of none is never written', async () => {
   const file = "customElements.define('a-tag', class extends HTMLElement {\n  static styles = css`p {}`;\n  connectedCallback() { this.addEventListener('click', () => this.remove()); }\n});";
   assert.match((await dependenciesLine(file, dir)).why, /imports nothing that a page loads/);
   await assert.rejects(withDependencies(file, dir), /a-tag: it imports nothing that a page loads/);
 });
 
-test('[] holds for the code that was measured, whatever its look', async () => {
+test('hydrationOptional stands for the code that was measured, whatever its look, beside the list of what the file needs when it runs', async () => {
   const file = (body, look) => `import { define } from '@verajs/core';\nimport { css } from '@verajs/styles';\ncustomElements.define('a-tag', class extends define({ tag: 'a-tag' }, (host) => { ${body} }) {\n  static styles = css\`${look}\`;\n});`;
   const measured = new Map([['a-tag', await codeHash(file('', 'p { color: red }'), dir)]]);
   const line = (body, look) => dependenciesLine(file(body, look), dir, measured);
-  assert.equal((await line('', 'p { color: red }')).line, '  static dependencies = [];');
-  assert.equal((await line('', 'p { color: blue; content: "\\\\201c" }')).line, '  static dependencies = [];');
+  const LIST = "  static dependencies = ['@verajs/core', '@verajs/styles'];";
+  const both = `${LIST}\n${OPTIONAL}`;
+  assert.equal(OPTIONAL, '  static hydrationOptional = true;');
+  assert.equal((await line('', 'p { color: red }')).line, both);
+  assert.equal((await line('', 'p { color: blue; content: "\\\\201c" }')).line, both);
   const withList = await withDependencies(file('', 'p {}'), dir, measured);
-  assert.equal((await dependenciesLine(withList, dir, measured)).line, '  static dependencies = [];');
+  assert.ok(withList.includes(`${both}\n\n  static styles`), withList);
+  assert.equal((await dependenciesLine(withList, dir, measured)).line, both, 'made again from a file that has both lines');
   const listens = "host.addEventListener('click', () => host.remove());";
-  const ordinary = { lost: true, line: "  static dependencies = ['@verajs/core', '@verajs/styles'];" };
+  const ordinary = { lost: true, line: LIST };
   assert.deepEqual(await line(listens, 'p { color: red }'), ordinary);
   await assert.rejects(withDependencies(file(listens, 'p {}'), dir, measured), /a-tag: it was measured to need no script, with other code/);
   assert.deepEqual(await line('', 'p { color: ${host.id} }'), ordinary);
-  assert.equal((await dependenciesLine(file(listens, 'p {}'), dir)).line, "  static dependencies = ['@verajs/core', '@verajs/styles'];");
+  assert.equal((await dependenciesLine(file(listens, 'p {}'), dir)).line, LIST);
+  assert.equal((await dependenciesLine(file('', 'p {}'), dir, new Map())).line, LIST, 'a tag that was never measured has its list alone');
+});
+
+/** What a kit file says, as a reader of the two lines takes it. */
+const said = (text) => ({
+  list: /^  static dependencies = \[([^\]]*)\];$/m.exec(text)?.[1].split(',').map((each) => each.trim()).filter((each) => each !== ''),
+  optional: /^  static hydrationOptional = (\w+);$/m.exec(text)?.[1],
+  page: /from '@verajs\/(?:core|lite|static|renderer|styles)(?:\/[\w-]+)?'/.test(text),
+});
+test('no kit file says an empty list, and hydrationOptional is on the measured tags alone, never false (CONTROL: a planted file of each kind is seen)', () => {
+  const kits = globSync('packages/components/*/kit/vera-*.js', { cwd: ROOT });
+  assert.ok(kits.length >= 80, `${kits.length} kit files found`);
+  const faults = (name, text) => {
+    const { list, optional, page } = said(text);
+    const measured = WITHOUT_SCRIPT.has(name);
+    return [
+      list === undefined && 'no list',
+      list?.length === 0 && page && 'an empty list beside an import of a page package',
+      optional !== undefined && optional !== 'true' && `hydrationOptional = ${optional}`,
+      optional === 'true' && !measured && 'hydrationOptional on a tag that was not measured',
+      optional === undefined && measured && 'a measured tag without hydrationOptional',
+    ].filter(Boolean).map((fault) => `${name}: ${fault}`);
+  };
+  const plant = (lines) => `import { define } from '@verajs/core';\nclass A extends define({}) {\n${lines}\n}`;
+  assert.deepEqual(faults('vera-planted', plant('  static dependencies = [];')), ['vera-planted: an empty list beside an import of a page package']);
+  assert.deepEqual(faults('vera-planted', plant("  static dependencies = ['@verajs/core'];\n  static hydrationOptional = false;")), ['vera-planted: hydrationOptional = false']);
+  assert.deepEqual(faults('vera-planted', plant("  static dependencies = ['@verajs/core'];\n  static hydrationOptional = true;")), ['vera-planted: hydrationOptional on a tag that was not measured']);
+  assert.deepEqual(faults('vera-spinner', plant("  static dependencies = ['@verajs/core'];")), ['vera-spinner: a measured tag without hydrationOptional']);
+  assert.deepEqual(faults('vera-planted', plant('')), ['vera-planted: no list']);
+  const found = kits.flatMap((file) => faults(/(vera-[\w-]+)\.js$/.exec(file)[1], readFileSync(join(ROOT, file), 'utf8')));
+  assert.deepEqual(found, []);
+  const optional = kits.filter((file) => said(readFileSync(join(ROOT, file), 'utf8')).optional === 'true');
+  assert.equal(optional.length, WITHOUT_SCRIPT.size, 'every measured tag has a kit file that says it');
+  assert.equal(WITHOUT_SCRIPT.size, 19);
 });
 
 test('the line goes over the look, once', async () => {

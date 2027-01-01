@@ -1,8 +1,11 @@
 /**
  * **What a page must load for a component's tag once it is published**, as the component's own file says it: `static dependencies`, beside `static styles`.
  *
- *   static dependencies = [];                                      drawn by the server it looks, reads and works the same with no script
- *   static dependencies = ['@verajs/core', '@verajs/styles'];      what the page loads and wires for it
+ *   static dependencies = ['@verajs/core', '@verajs/styles'];      what the page loads and wires for the file when it runs
+ *   static hydrationOptional = true;                               drawn by a server, the tag looks, reads and works the same with no script at all
+ *
+ * The list says what the file needs whenever it runs. The second line is another claim, and only a measurement gives it: a page that a server drew may leave the
+ * tag's file out, and the renderer and its hydration with it. A spinner that a script makes in the browser still needs all its list names.
  *
  * The page's packages alone: what the file imports itself (a hook, `./behavior`) is said by the import. Read it as the class's own field
  * (`Object.hasOwn(Class, 'dependencies')`): a class that extends another may do more, and none said is not known, not none.
@@ -12,8 +15,8 @@
  *
  *   node scripts/component-dependencies.mjs <file.js>…      → the list of each file, made from what it imports and the directives in its markup.
  *
- * `[]` it never says by itself. A plain element with a listener imports nothing of the page's either, and `[]` would leave its script out: that a tag needs none
- * is measured (component-dependencies-measure.mjs), and a file that is not gets no line.
+ * `[]` it never says: a file that imports nothing of the page's gets no line, since a list of none can't be told from a file that was never read. That a drawn tag
+ * needs no script is measured (component-dependencies-measure.mjs), and said by the second line alone.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -22,8 +25,8 @@ import { build, transform } from 'esbuild';
 import { ROOT } from './packages.mjs';
 
 /**
- * The tags that need no script, as `component-dependencies-measure.mjs` read them in three engines, each with `codeHash` of what was read: another code by the
- * same tag, ours after a change or somebody's copy with a listener more, is not measured. A tag goes in or out with its reading, which prints the line.
+ * The tags that need no script once a server drew them, as `component-dependencies-measure.mjs` read them in three engines, each with `codeHash` of what was read:
+ * another code by the same tag, ours after a change or somebody's copy with a listener more, is not measured. A tag goes in or out with its reading, which prints the line.
  */
 export const WITHOUT_SCRIPT = new Map([
   ['vera-avatar-group', 'bb0d9c27958cb2f2'],
@@ -46,6 +49,9 @@ export const WITHOUT_SCRIPT = new Map([
   ['vera-textarea', 'd1d1e1d7435e1002'],
   ['vera-timeline', '36e89411a74d7606'],
 ]);
+
+/** The claim that only a measurement gives, as a class has it. */
+export const OPTIONAL = '  static hydrationOptional = true;';
 
 const TIERS = ['@verajs/core', '@verajs/lite', '@verajs/static'];
 /** What a page has once, whoever asks for it. */
@@ -123,11 +129,11 @@ const bundled = (text, dir, options = {}) => build({
 });
 
 /**
- * What a measurement holds for: the code of the file and of all it imports, without its list and without the text of its `static styles`, so an edit of the
+ * What a measurement holds for: the code of the file and of all it imports, without its two lines and without the text of its `static styles`, so an edit of the
  * look keeps it. A look with something filled in is code and stays in. Another esbuild or an edited hook gives another hash, and the tag is measured again.
  */
 export const codeHash = async (text, dir) => {
-  const code = text.replace(/^\s*static dependencies = \[[^\]]*\];$/m, '').replace(/(\bstatic styles = css)`(?:\\[^]|\$(?!\{)|[^\\`$])*`/, '$1``');
+  const code = text.replace(/^\s*static dependencies = \[[^\]]*\];$/m, '').replace(/^\s*static hydrationOptional = true;$/m, '').replace(/(\bstatic styles = css)`(?:\\[^]|\$(?!\{)|[^\\`$])*`/, '$1``');
   const { outputFiles } = await bundled(code, dir, { minifyWhitespace: true });
   return createHash('sha256').update(outputFiles[0].text).digest('hex').slice(0, 16);
 };
@@ -159,19 +165,18 @@ export const dependenciesOf = async (text, dir) => {
 
 const tagOf = (text) => /customElements\.define\(\s*['"]([^'"]+)['"]/.exec(text)?.[1];
 /**
- * The line for the file whose text is `text`, as the class has it; or why there is none. `lost`: the tag was measured to need no script, with other code than
- * this, so its line is the ordinary one.
+ * The lines for the file whose text is `text`, as the class has them; or why there is none. The list is always what the file imports. The second line stands only
+ * where this code was measured. `lost`: the tag was measured to need no script, with other code than this, so it has its list alone.
  */
 export const dependenciesLine = async (text, dir, measured = WITHOUT_SCRIPT) => {
   const hash = measured.get(tagOf(text));
   const lost = hash !== undefined && hash !== (await codeHash(text, dir));
-  const isMeasured = hash !== undefined && !lost;
-  const list = isMeasured ? [] : await dependenciesOf(text, dir);
-  if (list.length === 0 && !isMeasured) return { lost, why: 'it imports nothing that a page loads. [] says that it needs no script, and only component-dependencies-measure.mjs can say that' };
-  return { lost, line: `  static dependencies = [${list.map((name) => `'${name}'`).join(', ')}];` };
+  const list = await dependenciesOf(text, dir);
+  if (list.length === 0) return { lost, why: 'it imports nothing that a page loads, and a list of none can not be told from a file that was never read' };
+  return { lost, line: `  static dependencies = [${list.map((name) => `'${name}'`).join(', ')}];${hash !== undefined && !lost ? `\n${OPTIONAL}` : ''}` };
 };
 const LOOK = '  static styles = css`';
-/** A kit file's text with its line, over the look. Ours have to say it. */
+/** A kit file's text with its lines, over the look. Ours have to say them. */
 export const withDependencies = async (text, dir, measured) => {
   if (text.split(LOOK).length !== 2) throw new Error(`${tagOf(text)}: no one place for its dependencies`);
   const { line, lost, why } = await dependenciesLine(text, dir, measured);

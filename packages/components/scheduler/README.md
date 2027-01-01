@@ -181,7 +181,7 @@ The `wire` line is in a file of its own, imported first: imports run before the 
 page's HTML already would be there without its look.
 
 **What the page loads for it** is in the file, as `static dependencies`: the packages that have to be on the page for the tag once it is
-published, not what npm installs. An empty list means that the tag needs no script at all, not even this file. It speaks for the tag
+published, not what npm installs. `static hydrationOptional = true` beside it means that a tag a server drew needs no script at all, not even this file. It speaks for the tag
 alone: a script or a directive of your own that uses the element still needs the element's script.
 
 **With no build**, the page's import map names all that is imported here, or the browser stops with "Failed to resolve module specifier":

@@ -1,14 +1,15 @@
 /**
- * **Whether `static dependencies` is enough**, read in browsers: each tag's file with what it says and nothing else, beside the same file with everything of Vera's wired.
+ * **Whether `static dependencies` is enough, and whether `static hydrationOptional` is true**, read in browsers: each tag's file with what its list says and nothing else,
+ * beside the same file with everything of Vera's wired; and, drawn by a server, the tag with no script at all beside the live one.
  *
- *   node scripts/component-dependencies-measure.mjs                       → every kit file of ours that says none, and three planted files that lie
- *   node scripts/component-dependencies-measure.mjs --all                 → the others too: as said, and would none do?
+ *   node scripts/component-dependencies-measure.mjs                       → every kit file of ours that says hydrationOptional, and the planted files that lie
+ *   node scripts/component-dependencies-measure.mjs --all                 → every kit file: is its list enough, and would no script do?
  *   node scripts/component-dependencies-measure.mjs <file.js> --states=<file.html>   → somebody's own; the states of its tag, a line `<!-- state -->` between two
  *   --engines=chromium,firefox,webkit    → a run for each engine beside the others is quicker; a tag needs all three
  *
- * A file that says none is drawn by `@verajs/ssr` and read with no script. The two have to agree on every computed value, text and field of each node that is shown, on what a screen
+ * For hydrationOptional the tag is drawn by `@verajs/ssr` and read with no script. The two have to agree on every computed value, text and field of each node that is shown, on what a screen
  * reader is given and on what a form would send: in another language and time zone, 26 hours later, narrow and wide, light and dark, with each image missing, then after hover, focus,
- * click and keys on each of up to ten controls (a state with more is a no for a file that says none) and two minutes of the page's clock; and the live script may listen for nothing a visitor does. In doubt it is no. What it can't see: an attribute is
+ * click and keys on each of up to ten controls (a state with more is a no for hydrationOptional) and two minutes of the page's clock; and the live script may listen for nothing a visitor does. In doubt it is no. What it can't see: an attribute is
  * read in the states it is given, not in every combination, and a page whose own script calls the element needs the element's script whatever this says.
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -39,12 +40,13 @@ const imports = Object.fromEntries(manifests.flatMap(([dir, { name, exports = {}
   })));
 
 /** A component's file: its tag, what it says, and the attributes its manifests name. */
+const claimsOf = (text) => /^\s*static hydrationOptional = true;$/m.test(text);
 const tagOf = (text) => /customElements\.define\(\s*['"]([^'"]+)['"]/.exec(text)?.[1];
 const saidOf = (text) => {
   const list = /^\s*static dependencies = \[([^\]]*)\];/m.exec(text)?.[1];
   if (list === undefined) return null;
   const names = [...list.matchAll(/(['"])([^'"]+)\1/g)].map(([, , name]) => name);
-  /** A list that is read as empty and isn't would be measured as one that needs no script. */
+  /** A list that is read as empty and isn't would be measured with nothing wired. */
   if (names.length !== list.split(',').filter((each) => each.trim() !== '').length) throw new Error(`its dependencies can't be read, names in quotes with commas between: [${list}]`);
   return names;
 };
@@ -286,7 +288,7 @@ const shortIn = async (browser, { file, tag }, packages, markup) => {
 const withMissing = (states) => [...states, ...states.filter((each) => /<img\b/.test(each)).map((each) => each.replace(/(<img\b[^>]*?\ssrc=)(?:"[^"]*"|'[^']*')/g, '$1"/missing.png"'))];
 const seenIn = (states, tag) => new Set(states.flatMap((state) => [...state.matchAll(new RegExp(`<${tag}((?:\\s+[^\\s=>/]+(?:=(?:"[^"]*"|'[^']*'|[^\\s"'>]+))?)*)`, 'g'))].flatMap(([, attributes]) => [...attributes.matchAll(/([^\s=]+)(?:=(?:"[^"]*"|'[^']*'|[^\s"'>]+))?/g)].map(([, name]) => name))));
 
-/** Why `packages` isn't enough for a component, in any state and engine; null where it is. */
+/** Why `packages` isn't enough for a component, in any state and engine; null where it is. None of them is the other question: drawn by a server, with no script at all. */
 const short = async (component, packages, browsers) => {
   const { file, tag, states } = component;
   if (states.length === 0) return 'no state with its tag was given';
@@ -308,7 +310,7 @@ const short = async (component, packages, browsers) => {
   return open.length === 0 ? null : `the same with no script in every state, but ${open.join('; ')}`;
 };
 
-/** Three files that lie, and one whose attribute nobody wrote: each has to be seen, for its own reason. */
+/** Three files that lie, and one whose attribute nobody wrote: each has to be seen, for its own reason. With no package the file claims hydrationOptional, over a list as any file has one. */
 const PLANTS = [
   ['planted-click', [], "host.addEventListener('click', () => host.toggleAttribute('hidden'));", /listens for click/],
   ['planted-late', [], "if (!isServer()) effect(() => { host.firstElementChild.textContent = 'later'; });", /at rest: .*later/],
@@ -318,7 +320,7 @@ const PLANTS = [
   const file = join(DIR, `${tag}.mjs`);
   writeFileSync(file, `import { define, effect, html, isServer } from '@verajs/core';
 class Planted extends define({ tag: '${tag}', ${options}foreignNodes: 'preserve', shadow: false, register: false }, (host) => { void [effect, html, isServer]; ${setup} }) {
-  static dependencies = [${packages.map((name) => `'${name}'`)}];
+  static dependencies = [${(packages.length === 0 ? ['@verajs/core'] : packages).map((name) => `'${name}'`)}];${packages.length === 0 ? '\n  static hydrationOptional = true;' : ''}
 }
 if (!customElements.get('${tag}')) customElements.define('${tag}', Planted);
 `);
@@ -354,17 +356,21 @@ try {
     const text = readFileSync(file, 'utf8');
     const tag = tagOf(text);
     if (tag === undefined) throw new Error(`${basename(file)}: no customElements.define with a tag`);
-    return { file, tag, said: saidOf(text), states: states(tag) };
+    return { file, tag, said: saidOf(text), claims: claimsOf(text), states: states(tag) };
   });
   for (const component of components) {
-    const { tag, said } = component;
-    if (said?.length !== 0 && !all && files.length === 0) continue;
+    const { tag, said, claims } = component;
+    const whole = all || files.length > 0;
+    if (!claims && !whole) continue;
     const from = Date.now();
-    const why = said === null ? 'it says nothing' : await short(component, said, browsers);
-    const none = said?.length === 0 ? why : await short(component, [], browsers);
-    if (why !== null) failed++;
+    /** A list of none would be read as the other question. It is never ours, and somebody's own is told so. */
+    const why = said === null ? 'it says nothing' : said.length === 0 ? 'its list is empty: name what the file imports of the page, and say hydrationOptional where no script is needed' : whole ? await short(component, said, browsers) : null;
+    const none = await short(component, [], browsers);
+    if (why !== null || (claims && none !== null)) failed++;
     if (none === null) without.push(`  ['${tag}', '${await codeHash(readFileSync(component.file, 'utf8'), dirname(component.file))}'],`);
-    console.log(`${why === null ? 'enough' : 'SHORT '} ${tag} ${JSON.stringify(said)}${why === null ? '' : `: ${why}`}${said?.length !== 0 ? `; ${none === null ? 'NONE WOULD DO' : `none would not: ${none}`}` : ''} (${component.states.length} states, ${seconds(from)})`);
+    const list = why === null ? (whole ? 'enough' : 'as said') : 'SHORT ';
+    const optional = claims ? (none === null ? 'hydrationOptional holds' : `hydrationOptional DOES NOT HOLD: ${none}`) : none === null ? 'NO SCRIPT WOULD DO' : `no script would not: ${none}`;
+    console.log(`${list} ${tag} ${JSON.stringify(said)}${why === null ? '' : `: ${why}`}; ${optional} (${component.states.length} states, ${seconds(from)})`);
   }
 } finally {
   for (const [, browser] of browsers) await browser.close();
