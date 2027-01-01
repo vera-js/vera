@@ -113,8 +113,8 @@ test('hydrationOptional stands for the code that was measured, whatever its look
 
 /** What a kit file says, as a reader of the two lines takes it. */
 const said = (text) => ({
-  list: /^  static dependencies = \[([^\]]*)\];$/m.exec(text)?.[1].split(',').map((each) => each.trim()).filter((each) => each !== ''),
-  optional: /^  static hydrationOptional = (\w+);$/m.exec(text)?.[1],
+  list: /^ {2}static dependencies = \[([^\]]*)\];$/m.exec(text)?.[1].split(',').map((each) => each.trim()).filter((each) => each !== ''),
+  optional: /^ {2}static hydrationOptional = (\w+);$/m.exec(text)?.[1],
   page: /from '@verajs\/(?:core|lite|static|renderer|styles)(?:\/[\w-]+)?'/.test(text),
 });
 test('no kit file says an empty list, and hydrationOptional is on the measured tags alone, never false (CONTROL: a planted file of each kind is seen)', () => {
