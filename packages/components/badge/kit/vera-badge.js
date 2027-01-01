@@ -11,7 +11,8 @@ import { css } from '@verajs/styles';
 const options = { tag: 'vera-badge', attributes: ['variant', 'appearance'], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraBadge extends define({ ...options, shadow: false, register: false }, () => undefined) {
-  static dependencies = [];
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+  static hydrationOptional = true;
 
   static styles = css`
     :host {

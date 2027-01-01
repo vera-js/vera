@@ -11,7 +11,8 @@ import { css } from '@verajs/styles';
 const options = { tag: 'vera-timeline', attributes: ['align'], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraTimeline extends define({ ...options, shadow: false, register: false }, () => undefined) {
-  static dependencies = [];
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+  static hydrationOptional = true;
 
   static styles = css`
     :host {

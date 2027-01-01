@@ -4,9 +4,11 @@
  * Where that entry has no tag (a look, or a behavior by a mark) the props are the attributes that the file declares. Written and checked by both kit scripts.
  */
 const STATIC = {
-  dependencies: ['/** The packages that a page loads for the tag; empty where it needs no script. */', 'dependencies: readonly string[]'],
+  dependencies: ['/** The packages that a page loads for the tag: what this file needs when it runs. */', 'dependencies: readonly string[]'],
   styles: ['/** The look, wired by `@verajs/styles`. A class that extends this one may have its own. */', 'styles: unknown'],
 };
+/** Only on a file that says it: where it is absent, nothing is known. */
+const OPTIONAL = ['/** Drawn by a server, the tag needs no script at all: measured in three engines. Read it as the class\'s own field. */', 'hydrationOptional: true'];
 const camel = (name) => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
 
 /** The declaration for the kit file whose text is `text`. `own`: the entry `pack` types the tag itself. */
@@ -14,7 +16,9 @@ export const typesOf = (text, pack, own) => {
   const tag = /customElements\.define\('([^']+)'/.exec(text)?.[1];
   const Class = /^export class (\w+) /m.exec(text)?.[1];
   if (tag === undefined || Class === undefined) throw new Error(`${pack}: its kit file defines no tag, or exports no class`);
-  const statics = (indent, before) => Object.values(STATIC).flatMap(([said, field]) => [`${indent}${said}`, `${indent}${before}${field};`]).join('\n');
+  const { dependencies, styles } = STATIC;
+  const said = /^ {2}static hydrationOptional = true;$/m.test(text) ? [dependencies, OPTIONAL, styles] : [dependencies, styles];
+  const statics = (indent, before) => said.flatMap(([said, field]) => [`${indent}${said}`, `${indent}${before}${field};`]).join('\n');
   if (own)
     return `/** \`<${tag}>\` as the class in \`./${tag}.js\`. Its properties and its events are typed by the package's own entry. */
 import '${pack}';

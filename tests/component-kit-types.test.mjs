@@ -49,6 +49,12 @@ test('a name that is not there is refused, and so is a value that a property doe
   assert.deepEqual(said.map((each) => each.slice(0, 6)), ['TS2305', 'TS2322', 'TS2322', 'TS2339'], said.join('\n'));
 });
 
+test('hydrationOptional is typed on a file that says it, and is no property of one that does not', () => {
+  const said = errorsOf("import { VeraSpinner } from '@vera-components/spinner/kit';\nimport { VeraButton } from '@vera-components/button/kit';\nconst yes: true = VeraSpinner.hydrationOptional;\nvoid [yes, VeraButton.hydrationOptional];", 'bundler');
+  assert.deepEqual(said.map((each) => each.slice(0, 6)), ['TS2339'], said.join('\n'));
+  assert.match(said[0], /hydrationOptional/);
+});
+
 test('CONTROL: with the declarations hidden, each named import is an error', () => {
   const said = errorsOf(NAMED, 'bundler', /\/kit\/vera-[^/]+\.d\.ts$/);
   assert.deepEqual([said.length, said.every((each) => each.startsWith('TS7016'))], [KITS, true], said.slice(0, 3).join('\n'));

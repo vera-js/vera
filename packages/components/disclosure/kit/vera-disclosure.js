@@ -11,7 +11,8 @@ import { css } from '@verajs/styles';
 const options = { tag: 'vera-disclosure', attributes: ['variant', 'accordion'], foreignNodes: 'preserve', ownsChildren: true };
 
 export class VeraDisclosure extends define({ ...options, shadow: false, register: false }, () => undefined) {
-  static dependencies = [];
+  static dependencies = ['@verajs/core', '@verajs/styles'];
+  static hydrationOptional = true;
 
   static styles = css`
     :host {
