@@ -54,11 +54,11 @@ test('a declared change passes on its own element and property alone, and one th
   assert.throws(() => apart(BASE, BASE, [{ element: 'ul', property: 'box' }]), /its property and why/);
 });
 
-test('all 45 races are asked: the check depends on there being a candidate, and on nothing a race declares', () => {
+test('all 47 races are asked: the check depends on there being a candidate, and on nothing a race declares', () => {
   const { stdout, stderr, status } = spawnSync(process.execPath, [RACE], { env: { ...process.env, VERA_RACE_LIST: '1' }, encoding: 'utf8', timeout: 60_000 });
   assert.equal(status, 0, stderr);
   const races = stdout.trim().split('\n');
-  assert.equal(new Set(races).size, 45, 'a race was added or removed: read its DRAWS line once, then move this count');
+  assert.equal(new Set(races).size, 47, 'a race was added or removed: read its DRAWS line once, then move this count');
   const source = readFileSync(RACE, 'utf8');
   const from = source.indexOf("if (CANDIDATE !== undefined && process.env.VERA_RACE_DRY !== '1') {");
   const check = source.slice(from, source.indexOf('DRAWS took', from));
