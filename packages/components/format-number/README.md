@@ -93,5 +93,8 @@ page's HTML already would be there without its look.
 published, not what npm installs. An empty list means that the tag needs no script at all, not even this file. It speaks for the tag
 alone: a script or a directive of your own that uses the element still needs the element's script.
 
+**With no build**, the page's import map names all that is imported here, or the browser stops with "Failed to resolve module specifier":
+`@verajs/core`, `@verajs/styles`, `@vera-components/format-number/behavior` and `@vera-components/format-number/kit`.
+
 It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/format-number` or the kit file.
 `./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

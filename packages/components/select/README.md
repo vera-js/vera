@@ -267,6 +267,9 @@ page's HTML already would be there without its look, or empty.
 published, not what npm installs. An empty list means that the tag needs no script at all, not even this file. It speaks for the tag
 alone: a script or a directive of your own that uses the element still needs the element's script.
 
+**With no build**, the page's import map names all that is imported here, or the browser stops with "Failed to resolve module specifier":
+`@verajs/core`, `@verajs/hooks/light-dismiss`, `@verajs/hooks/selectable`, `@verajs/renderer`, `@verajs/renderer/keyed`, `@verajs/renderer/slots`, `@verajs/renderer/spread`, `@verajs/styles`, `@vera-components/select/behavior`, `@vera-components/select/kit` and `@vera-components/select/window`.
+
 A page that loads the file and does not wire `styles` shows the component without its look, and only the development build says so.
 
 It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/select` or the kit file.

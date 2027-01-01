@@ -1490,7 +1490,7 @@ await new Promise((resolve) => setTimeout(resolve, 0));
 console.log(document.querySelector('p').textContent, Object.hasOwn(Hello, 'dependencies'));
 ```
 
-- **It is what the page loads and wires for the tag once it is published**, not what npm installs. What the file imports for itself (a hook, `./behavior`) is not in it.
+- **It is what the page loads and wires for the tag once it is published**, not what npm installs. What the file imports for itself (a hook, `./behavior`) is not in it. With no build the page's import map names those too: each component's README lists them under "With no build".
 - **`[]` means no script at all**: drawn by the server, the tag looks, reads and works the same with none, so its own file can be left out too. Write it only after you have measured it.
 - **Read it as the class's own field**: `Object.hasOwn(Class, 'dependencies')`. A class that extends another may do more than the other did.
 - **No list means not known**, so load everything the page has. Drop the list when you change the file's code, until it is made again. An edit of `static styles` alone keeps it.

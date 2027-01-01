@@ -356,5 +356,8 @@ page's HTML already would be there without its look.
 published, not what npm installs. An empty list means that the tag needs no script at all, not even this file. It speaks for the tag
 alone: a script or a directive of your own that uses the element still needs the element's script.
 
+**With no build**, the page's import map names all that is imported here, or the browser stops with "Failed to resolve module specifier":
+`@verajs/core`, `@verajs/styles`, `@vera-components/rich-text-editor/behavior`, `@vera-components/rich-text-editor/kit` and `@vera-components/rich-text-editor/live`. `@vera-components/rich-text-editor/live` imports `prosemirror-commands`, `prosemirror-history`, `prosemirror-keymap`, `prosemirror-model`, `prosemirror-schema-list`, `prosemirror-state`, `prosemirror-transform` and `prosemirror-view` too, and those import packages of their own.
+
 It needs `@verajs/styles`, an optional peer that nothing else here needs. A page has one of the two: `@vera-components/rich-text-editor` or the kit file.
 `./behavior` (`options`, `setup`) registers nothing and has no look; what it exports can change in a minor version while this package is below 1.0.

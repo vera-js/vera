@@ -71,6 +71,12 @@ page's HTML already would be there without its look.
 published, not what npm installs. An empty list means that the tag needs no script at all, not even this file. It speaks for the tag
 alone: a script or a directive of your own that uses the element still needs the element's script.
 
+**With no build**, the page's import map names all that is imported here, or the browser stops with "Failed to resolve module specifier":
+`@verajs/core`, `@verajs/styles`, `@vera-components/tooltip/behavior` and `@vera-components/tooltip/kit`.
+
+**A reset of your own that is in no cascade layer** (Tailwind 3's is one) takes its part of this look away. Put it in one, and state the order first:
+`@layer reset, vera;`. Tailwind 4 has its own in a layer.
+
 A page that loads the file and does not wire `styles` shows the component without its look, and only the development build says so.
 
 ```html
