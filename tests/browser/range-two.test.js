@@ -217,7 +217,7 @@ it('an engine without anchor positioning shows two whole sliders, one after the 
   const stacked = () => high.getBoundingClientRect().top >= low.getBoundingClientRect().bottom - 1;
   expect(stacked(), `${ON}: CONTROL`).to.equal(false);
   /** Our sheet again, its question about anchors asked for something no engine has. */
-  const sheets = document.adoptedStyleSheets;
+  const sheets = [...document.adoptedStyleSheets];
   const at = sheets.findIndex((sheet) => [...sheet.cssRules].some((rule) => rule.cssText.includes('data-vera-range-pair')));
   const text = [...sheets[at].cssRules].map((rule) => rule.cssText).join('');
   const without = new CSSStyleSheet();
