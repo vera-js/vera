@@ -206,3 +206,31 @@ for (const [name, [on, marks, html]] of Object.entries(BEFORE))
     await same(after, 'after the script');
     expect(own(after).hasAttribute(`data-vera-${name}`), 'the mark stays').to.equal(true);
   });
+
+/**
+ * A mark in the HTML is the page's: the element cannot tell a server's from an author's. So one moved out of its tag keeps it, and a switch its role, as the READMEs say. Two are the
+ * element's all the same: a button's that says what its tag says, and an image's, whose value is its state. CONTROL: with no mark in the HTML, each comes out as it was written.
+ */
+const LEFT = {
+  avatar: [BEFORE.avatar[1], BEFORE.avatar[2], {}],
+  button: [BEFORE.button[1], BEFORE.button[2], {}],
+  'button with a bare mark': ['data-vera-button', (marks) => `<vera-button><button type="button" ${marks}>A</button></vera-button>`, { 'data-vera-button': '' }],
+  checkbox: [BEFORE.checkbox[1], BEFORE.checkbox[2], { 'data-vera-checkbox': '' }],
+  'inline-edit': [BEFORE['inline-edit'][1], BEFORE['inline-edit'][2], { 'data-vera-inline-edit': '' }],
+  switch: [BEFORE.switch[1], BEFORE.switch[2], { 'data-vera-switch': '', role: 'switch' }],
+};
+for (const [title, [marks, html, kept]] of Object.entries(LEFT))
+  it(`${title}: moved out of its tag, the page's own element keeps the marks that were in the HTML`, async () => {
+    const name = title.split(' ')[0];
+    const left = async (written) => {
+      const { win, doc } = await pageOf(html(written), FILES(name)['kit file']);
+      const node = doc.querySelector(`vera-${name} ${BEFORE[name][0]}`);
+      await until(() => node.hasAttribute(`data-vera-${name}`), `${ON}: marked`, 4000);
+      await drawn(win);
+      doc.body.append(node);
+      await drawn(win);
+      return Object.fromEntries([...node.attributes].filter((each) => each.name.startsWith('data-vera-') || each.name === 'role').map((each) => [each.name, each.value]));
+    };
+    expect(await left(''), `${ON}: CONTROL`).to.deep.equal({});
+    expect(await left(marks), ON).to.deep.equal(kept);
+  });
