@@ -1,5 +1,5 @@
 /**
- * @vera-components/switch 0.2.5
+ * @vera-components/switch 0.2.6
  *
  * <vera-switch>: A switch, also called a toggle, around the author's own <input type="checkbox">.
  * How it looks is `static styles`, here. What it does is @vera-components/switch/behavior.
