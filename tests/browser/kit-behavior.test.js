@@ -12,7 +12,7 @@ const WIRED = `import { wire } from '/packages/core/dist/development/vera.js'; i
 import { styles } from '/packages/styles/dist/development/vera-styles.js'; wire([renderer, styles]);`;
 
 const frames = [];
-/** A page with `body` in its HTML and the module loaded after it. */
+/** A page with `body` in its HTML and the module, if there is one, loaded after it. */
 const pageOf = async (body, path) => {
   const frame = document.createElement('iframe');
   frame.width = '900';
@@ -20,7 +20,7 @@ const pageOf = async (body, path) => {
   /** In view: Firefox and WebKit give no animation frames to a page below the fold. */
   frame.style.cssText = 'position: fixed; inset: 0 auto auto 0; border: 0';
   const loaded = new Promise((done) => frame.addEventListener('load', done, { once: true }));
-  frame.srcdoc = `<!doctype html><body>${body}<script type="module">${WIRED}\nawait import('${path}');\nglobalThis.ready = true;</script>`;
+  frame.srcdoc = `<!doctype html><body>${body}<script type="module">${WIRED}\n${path === undefined ? '' : `await import('${path}');`}\nglobalThis.ready = true;</script>`;
   document.body.append(frame);
   frames.push(frame);
   await loaded;
@@ -155,3 +155,54 @@ for (const [which, path] of Object.entries(FILES('menu')))
         expect(arrow('share').rotate).to.equal(dir === 'rtl' ? '225deg' : '45deg');
       });
     });
+
+/**
+ * Before the script, or with none: the tag is not defined, the kit file's sheet is in the page as a server writes it, and the mark is in the HTML, as a server or the page's author
+ * writes it (each README says which). The page's own element has to look as it does live, and the script, when it comes, leaves that look alone. CONTROLS: with no sheet it looks another
+ * way, and so it does with the sheet and no mark; the page's script did not define the tag.
+ */
+const BEFORE = {
+  avatar: ['img', 'data-vera-avatar', (marks) => `<vera-avatar scale="lg"><img ${marks} alt="A" src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2740%27 height=%2740%27/%3E"></vera-avatar>`],
+  button: ['button', 'data-vera-button="sm" data-vera-variant="brand" data-vera-appearance="filled" data-vera-shape="circle"', (marks) => `<vera-button variant="brand" appearance="filled" scale="sm" shape="circle"><button type="button" ${marks}>A</button></vera-button>`],
+  checkbox: ['input', 'data-vera-checkbox', (marks) => `<vera-checkbox shape="circle"><label><input type="checkbox" checked ${marks}> A</label></vera-checkbox>`],
+  'inline-edit': ['input', 'data-vera-inline-edit', (marks) => `<vera-inline-edit><input aria-label="A" value="Text" ${marks}></vera-inline-edit>`],
+  switch: ['input', 'data-vera-switch role="switch"', (marks) => `<vera-switch><label><input type="checkbox" checked ${marks}> A</label></vera-switch>`],
+};
+/** The text each sheet was made from: a browser writes some rules back in other words (a `background` with a `background-clip` after it). */
+const KEPT = '<script>globalThis.texts = []; const own = CSSStyleSheet.prototype.replaceSync; CSSStyleSheet.prototype.replaceSync = function (text) { texts.push(text); return own.call(this, text); };</scr' + 'ipt>';
+for (const [name, [on, marks, html]] of Object.entries(BEFORE))
+  it(`<vera-${name}> by its kit file, marked in the HTML, looks as it does live before its script comes, and after`, async () => {
+    const path = FILES(name)['kit file'];
+    const own = ({ doc }) => doc.querySelector(`vera-${name} ${on}`);
+    const look = (page) => {
+      const style = page.win.getComputedStyle(own(page));
+      return Object.fromEntries([...style].map((each) => [each, style.getPropertyValue(each)]));
+    };
+    const live = await pageOf(KEPT + html(''), path);
+    await until(() => own(live).hasAttribute(`data-vera-${name}`), `${ON}: marked`, 4000);
+    const css = live.win.texts.join('\n');
+    expect(css, 'CONTROL: its sheet').to.include(`data-vera-${name}`);
+    const apart = (page) => {
+      const [a, b] = [look(live), look(page)];
+      return Object.keys(a).filter((each) => a[each] !== b[each]).map((each) => `${each}: ${a[each]}, here ${b[each]}`);
+    };
+    const same = async (page, when) => {
+      /** An image loads, and a transition ends, in its own time. */
+      await until(() => apart(page).length === 0, `${ON}: the same look`, 1500).catch(() => undefined);
+      expect(apart(page), `${ON}: ${when}`).to.deep.equal([]);
+    };
+    const dressed = (page) => page.doc.head.append(Object.assign(page.doc.createElement('style'), { textContent: css }));
+    const bare = await pageOf(html(''));
+    dressed(bare);
+    const served = await pageOf(html(marks));
+    expect(served.win.customElements.get(`vera-${name}`), 'CONTROL: not defined').to.equal(undefined);
+    expect(apart(served), 'CONTROL: with no sheet').to.have.length.above(0);
+    dressed(served);
+    await same(served, 'before the script');
+    expect(apart(bare), 'CONTROL: the sheet and no mark').to.have.length.above(0);
+    const after = await pageOf(html(marks), path);
+    await until(() => after.win.customElements.get(`vera-${name}`) !== undefined, `${ON}: defined`, 4000);
+    await drawn(after.win);
+    await same(after, 'after the script');
+    expect(own(after).hasAttribute(`data-vera-${name}`), 'the mark stays').to.equal(true);
+  });
