@@ -66,10 +66,14 @@ const controlOf = (host: Element): Control | null => {
 
 /** Nothing was written: the release leaves the attribute alone. */
 const SKIP = 0;
-/** Writes one mark and returns what was there (null for absent), or SKIP when the value is null. */
+/**
+ * Writes one mark and returns what was there (null for absent), or SKIP when the value is null. One that says already what the host says is the host's: a server render wrote it, or a
+ * page for its look before the script, and it follows the host from here.
+ */
 const mark = (control: Control, name: string, value: string | null): string | null | typeof SKIP => {
   if (value === null) return SKIP;
   const was = control.getAttribute(name);
+  if (was === value) return null;
   control.setAttribute(name, value);
   return was;
 };
@@ -208,7 +212,12 @@ const tracking = (host: Element, set: (control: Control | null) => void): (() =>
  * (a framework re-render) gets the marks, the pending mark and the listeners, and the old one is released first.
  */
 export const setup = (host: ButtonHost) => {
-  if (isServer()) return undefined;
+  if (isServer()) {
+    /** The marks go out with the page, so the control has its look before the script comes, and with none. */
+    const served = controlOf(host);
+    if (served !== null) marking(host, served);
+    return undefined;
+  }
   host.setAttribute('data-vera-button-host', '');
   const control = signal<Control | null>(null);
   let waiting: { at: Control; label: string; wait: Wanted; end: () => void } | null = null;

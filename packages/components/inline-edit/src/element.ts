@@ -133,7 +133,11 @@ const editing = (host: HTMLElement): (() => void) | undefined => {
 
 /** The setup: no render (the children are the author's). One effect, before paint, adopts the look into the host's root. */
 export const setup = (host: HTMLElement) => {
-  if (isServer()) return undefined;
+  if (isServer()) {
+    /** The mark goes out with the page, so the field has its look before the script comes, and with none. */
+    fieldOf(host)?.setAttribute(MARK, '');
+    return undefined;
+  }
   effect(
     () => {
       adoptOwnSheet(host, SHEET, RULES);

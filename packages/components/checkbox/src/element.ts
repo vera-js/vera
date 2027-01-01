@@ -10,7 +10,7 @@
  * `<vera-switch>` (`checkable-input.ts` in components-utils); mixed is the checkbox's own.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, labelName, markCheckable, trackCheckable, type CheckableServed } from '@verajs/components-utils';
+import { adoptOwnSheet, checkableIn, labelName, markCheckable, trackCheckable, type CheckableServed } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { RULES, SHEET } from './checkbox/sheet.js';
@@ -80,7 +80,12 @@ const warn = (host: Element, input: HTMLInputElement | null): void => {
  * 200 elements, a settled page: five effects and a signal read 1.36 times core's floor, one effect lower).
  */
 export const checkboxSetup = (host: CheckboxHost) => {
-  if (isServer()) return undefined;
+  if (isServer()) {
+    /** The marks go out with the page, so the input has its look before the script comes, and with none. Without our look there is nothing to mark. */
+    const input = host.getAttribute('data-vera-look') === 'none' ? null : checkableIn(host);
+    if (input !== null) serve(input, null, false);
+    return undefined;
+  }
   const served: CheckableServed = { input: null, release: undefined, timer: undefined };
   effect(
     () => {
