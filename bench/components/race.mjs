@@ -21,7 +21,7 @@
  * shadow roots), and afterwards the page holds N controls of the race's role whose accessible name is the race's name (Playwright's own
  * computation, across shadow roots), so an arm that rendered nothing cannot read as fast.
  *
- * Run (from bench/): node components/race.mjs <field|checkbox|tree|tree-form|tree-select|toolbar|button|icon|spinner|select|listbox|select-long|select-long-grouped|select-long-fonts|dialog|dialog-open> [samples per arm|auto] [chromium|firefox|webkit]
+ * Run (from bench/): node components/race.mjs <field|checkbox|avatar|inline-edit|tree|tree-form|tree-select|toolbar|button|icon|spinner|select|listbox|select-long|select-long-grouped|select-long-fonts|dialog|dialog-open> [samples per arm|auto] [chromium|firefox|webkit]
  *   VERA_ROOT=<a vera checkout with built dist> (default: this one)
  *   VERA_RACE_CANDIDATE=<another built checkout>: each Vera arm runs three times in the same shuffled race, as the base
  *   (`VERA_ROOT`), a byte-identical copy of it (`A/A`) and the candidate (`cand`, its bundles served under `/cand/`), so
@@ -680,6 +680,8 @@ const dirAttr = (kind) => ({
   vera: { [`engine attr ${kind}`]: { load: [], ran: [], mountOwn: true, markup: '', define: dirAttrPage(kind) } },
 });
 
+/** An avatar around the author's image: a 40 px square of one color, in the address itself. */
+const AVATAR = `<vera-avatar name="Ada Lovelace"><img alt="Ada Lovelace" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40'/%3E%3C/svg%3E"></vera-avatar>`;
 const RACES = {
   'dirmove-add': dirMove('add', false),
   'dirmove-reorder': dirMove('reorder', false),
@@ -1281,6 +1283,34 @@ window.mount = async (n) => {
 window.ready = true;`,
     },
     floor: `<svg role="img" aria-label="Saved" viewBox="0 0 20 20"><path d="${CHECK_PATH}"/></svg>`,
+  },
+  /**
+   * 300 avatars, each an image the author wrote, in the tag. Read against the base's bytes alone: what a library's avatar does
+   * with an image is not one operation across them. The image is a data: address, so no network is in the window; it
+   * is still loading when the clock stops, in every arm. The CONTROL counts the images by role and name.
+   */
+  avatar: {
+    n: 300,
+    role: 'img',
+    atStop: 'img[alt="Ada Lovelace"]',
+    name: 'Ada Lovelace',
+    vsBase: true,
+    vera: {
+      'vera avatar': { load: ['avatar'], ran: ['vera-avatar[data-vera-avatar-host]', 'img[data-vera-avatar]'], markup: AVATAR },
+    },
+    competitors: {},
+  },
+  /** 200 titles edited in place, each the author's own field in the tag, against the base's bytes alone. No library here has one. */
+  'inline-edit': {
+    n: 200,
+    role: 'textbox',
+    atStop: 'input[name="title"]',
+    name: 'Title',
+    vsBase: true,
+    vera: {
+      'vera inline-edit': { load: ['inline-edit'], ran: ['input[data-vera-inline-edit]'], markup: '<vera-inline-edit><input name="title" aria-label="Title" value="Quarterly report"></vera-inline-edit>' },
+    },
+    competitors: {},
   },
   /**
    * A loading spinner, as each library writes one. Vera's is decorative to assistive technology on purpose (its label is
