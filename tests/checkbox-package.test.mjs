@@ -14,7 +14,15 @@ const TAG = 'vera-checkbox';
 const SCENARIO = process.env.VERA_PACKAGE_SCENARIO;
 const LABELED = '<label><input type="checkbox" name="n"> Label</label>';
 
-if (SCENARIO === 'ssr') {
+if (SCENARIO === 'ssr-marked') {
+  const { renderToString } = await import('@verajs/ssr');
+  const served = async (children, attributes = {}) => (await renderToString(distUrl('vera-components/checkbox'), { tag: TAG, attributes, children })).html;
+  process.stdout.write(JSON.stringify({
+    one: await served(LABELED),
+    inner: await served(`<x-row>${LABELED}</x-row>`),
+    off: await served(LABELED, { 'data-vera-look': 'none' }),
+  }));
+} else if (SCENARIO === 'ssr') {
   const { renderToString } = await import('@verajs/ssr');
   const { html } = await renderToString(distUrl('vera-components/checkbox'), { tag: TAG, children: LABELED });
   process.stdout.write(JSON.stringify({ html }));
@@ -118,5 +126,13 @@ if (SCENARIO === 'ssr') {
     const { html } = run('ssr');
     assert.ok(html.includes('<vera-checkbox'), html);
     assert.ok(html.includes('<input type="checkbox" name="n">'), html);
+  });
+
+  test("a server writes the mark on the author's input, so it has its look before the script comes", () => {
+    const { one, inner, off } = run('ssr-marked');
+    const input = (html) => /<input\b[^>]*>/.exec(html)?.[0] ?? html;
+    assert.match(input(one), /data-vera-checkbox(?:=""|[\s>])/);
+    assert.ok(!input(inner).includes('data-vera-'), `an input inside another custom element is that element's: ${inner}`);
+    assert.ok(!input(off).includes('data-vera-'), `with no look there is nothing to mark: ${off}`);
   });
 }

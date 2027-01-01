@@ -95,8 +95,8 @@ const marking = (host: ButtonHost, control: Control): (() => void) => {
   const variant = pick(VARIANTS, host.variant);
   const appearance = pick(APPEARANCES, host.appearance);
   const shape = pick(SHAPES, host.shape);
-  /** The host's look opt-out reaches the control, so every rule keys on the control alone. An author's own is theirs. */
-  const look = host.dataVeraLook !== null && !control.hasAttribute('data-vera-look') ? host.dataVeraLook : null;
+  /** The host's look opt-out reaches the control, so every rule keys on the control alone. An author's own is theirs; one equal to the host's is the host's, as a server wrote it. */
+  const look = host.dataVeraLook !== null && (control.getAttribute('data-vera-look') ?? host.dataVeraLook) === host.dataVeraLook ? host.dataVeraLook : null;
   const a = mark(control, 'data-vera-button', scale);
   const b = mark(control, 'data-vera-variant', variant);
   const c = mark(control, 'data-vera-appearance', appearance);

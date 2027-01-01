@@ -12,7 +12,14 @@ import { distUrl, isProduction, load } from './dist.mjs';
 const TAG = 'vera-inline-edit';
 const SCENARIO = process.env.VERA_PACKAGE_SCENARIO;
 
-if (SCENARIO === 'ssr') {
+if (SCENARIO === 'ssr-marked') {
+  const { renderToString } = await import('@verajs/ssr');
+  const served = async (children, attributes = {}) => (await renderToString(distUrl('vera-components/inline-edit'), { tag: TAG, attributes, children })).html;
+  process.stdout.write(JSON.stringify({
+    one: await served('<input name="title" value="A">'),
+    inner: await served('<x-row><input name="title"></x-row>'),
+  }));
+} else if (SCENARIO === 'ssr') {
   const { renderToString } = await import('@verajs/ssr');
   const { html } = await renderToString(distUrl('vera-components/inline-edit'), { tag: TAG });
   process.stdout.write(JSON.stringify({ html }));
@@ -115,5 +122,12 @@ if (SCENARIO === 'ssr') {
   test('a server imports "." through @verajs/ssr and renders the element', () => {
     const { html } = run('ssr');
     assert.ok(html.includes(`<${TAG}`), html);
+  });
+
+  test("a server writes the mark on the author's field, so it has its look before the script comes", () => {
+    const { one, inner } = run('ssr-marked');
+    const input = (html) => /<input\b[^>]*>/.exec(html)?.[0] ?? html;
+    assert.match(input(one), /data-vera-inline-edit/);
+    assert.ok(!input(inner).includes('data-vera-'), `a field inside another custom element is that element's: ${inner}`);
   });
 }

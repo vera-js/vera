@@ -12,7 +12,17 @@ import { distUrl, isProduction, load } from './dist.mjs';
 const TAG = 'vera-button';
 const SCENARIO = process.env.VERA_PACKAGE_SCENARIO;
 
-if (SCENARIO === 'ssr') {
+if (SCENARIO === 'ssr-marked') {
+  const { renderToString } = await import('@verajs/ssr');
+  const served = async (children, attributes = {}) => (await renderToString(distUrl('vera-components/button'), { tag: TAG, attributes, children })).html;
+  process.stdout.write(JSON.stringify({
+    one: await served('<button type="button">Save</button>', { variant: 'brand', scale: 'lg' }),
+    plain: await served('<a href="/x">Go</a>'),
+    sized: await served('<button type="button" data-vera-button="sm">Save</button>'),
+    inner: await served('<x-menu><button type="button">Theirs</button></x-menu>'),
+    off: await served('<button type="button">Save</button>', { 'data-vera-look': 'none' }),
+  }));
+} else if (SCENARIO === 'ssr') {
   const { renderToString } = await import('@verajs/ssr');
   const { html } = await renderToString(distUrl('vera-components/button'), { tag: TAG });
   process.stdout.write(JSON.stringify({ html }));
@@ -119,5 +129,16 @@ if (SCENARIO === 'ssr') {
     const { html } = run('ssr');
     assert.ok(html.includes(`<${TAG}`), html);
     assert.ok(!html.includes('data-vera-'), html);
+  });
+
+  test("a server writes the marks on the author's control, so it has its look before the script comes", () => {
+    const { one, plain, sized, inner, off } = run('ssr-marked');
+    const control = (html, tag = 'button') => new RegExp(`<${tag}\\b[^>]*>`).exec(html)?.[0] ?? html;
+    assert.match(control(one), /data-vera-button="lg"/);
+    assert.match(control(one), /data-vera-variant="brand"/);
+    assert.match(control(plain, 'a'), /data-vera-button(?:=""|[\s>])/);
+    assert.match(control(sized), /data-vera-button="sm"/, 'a size the page wrote stays');
+    assert.ok(!control(inner).includes('data-vera-button'), `a control inside another custom element is that element's: ${inner}`);
+    assert.match(control(off), /data-vera-look="none"/, 'the look opt-out reaches the control');
   });
 }

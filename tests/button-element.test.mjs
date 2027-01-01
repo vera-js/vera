@@ -243,6 +243,24 @@ test('look none on the host is written onto the control; one the author wrote on
   assert.equal(own.querySelector('button').getAttribute('data-vera-look'), 'custom');
 });
 
+test("marks that already say what the host says, as a server writes them, follow the host and go with it; the page's own different ones are put back", async () => {
+  const element = await mount('<vera-button variant="brand" scale="lg" data-vera-look="none"><button type="button" data-vera-button="lg" data-vera-variant="brand" data-vera-look="none">Go</button></vera-button>');
+  const button = element.querySelector('button');
+  element.setAttribute('variant', 'danger');
+  await settle();
+  assert.equal(button.getAttribute('data-vera-variant'), 'danger');
+  for (const name of ['variant', 'scale', 'data-vera-look']) element.removeAttribute(name);
+  await settle();
+  assert.equal(button.hasAttribute('data-vera-variant'), false, 'the served variant does not come back');
+  assert.equal(button.getAttribute('data-vera-button'), '', 'nor the served scale');
+  assert.equal(button.hasAttribute('data-vera-look'), false, 'nor the served opt-out');
+  const own = await mount('<vera-button variant="brand"><button type="button" data-vera-variant="success">Go</button></vera-button>');
+  assert.equal(own.querySelector('button').getAttribute('data-vera-variant'), 'brand');
+  own.removeAttribute('variant');
+  await settle();
+  assert.equal(own.querySelector('button').getAttribute('data-vera-variant'), 'success');
+});
+
 test("the release puts back what the author wrote on the control, and keeps a value the page wrote since", async () => {
   const element = await mount('<vera-button variant="brand" appearance="filled"><button type="button" data-vera-variant="mine">Go</button></vera-button>');
   const control = element.querySelector('button');

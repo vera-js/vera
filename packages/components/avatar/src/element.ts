@@ -50,9 +50,10 @@ const look = (host: AvatarHost): void => {
 export const setup = (host: AvatarHost) => {
   host.setAttribute('data-vera-avatar-host', '');
   const first = imageOf(host);
-  /** Its mark goes out with the page, with no state, which only the script can tell: the image has its look before the script comes, and with none. */
-  if (isServer()) first?.setAttribute('data-vera-avatar', '');
-  const begin = fallbackFor(first, first && (hasSource(first) ? 'loading' : 'failed'));
+  const sourced = first !== null && hasSource(first);
+  /** Its mark goes out with the page, so the image has its look before the script comes, and with none. Whether a source loads only the script can tell: that mark has no state. */
+  if (isServer()) first?.setAttribute('data-vera-avatar', sourced ? '' : 'failed');
+  const begin = fallbackFor(first, first && (sourced ? 'loading' : 'failed'));
   /** Beside the author's nodes it begins with nothing, and the layout effect reads what to show. */
   const fallback = signal<Fallback>(isServer() || beginsAlone(host, 'fallback') ? begin : null);
   effect(

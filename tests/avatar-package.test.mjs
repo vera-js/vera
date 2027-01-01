@@ -16,7 +16,8 @@ if (SCENARIO === 'ssr') {
   const { renderToString } = await import('@verajs/ssr');
   const { html } = await renderToString(distUrl('vera-components/avatar'), { tag: TAG, attributes: { name: 'Ada Lovelace' } });
   const withImage = await renderToString(distUrl('vera-components/avatar'), { tag: TAG, children: '<img src="/ada.png" alt="Ada Lovelace">' });
-  process.stdout.write(JSON.stringify({ html, withImage: withImage.html }));
+  const noSource = await renderToString(distUrl('vera-components/avatar'), { tag: TAG, children: '<img alt="Ada Lovelace">' });
+  process.stdout.write(JSON.stringify({ html, withImage: withImage.html, noSource: noSource.html }));
 } else if (SCENARIO) {
   const { JSDOM } = await import('jsdom');
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
@@ -117,11 +118,12 @@ if (SCENARIO === 'ssr') {
   });
 
   test('a server imports "." through @verajs/ssr: initials where there is no image, the author\'s <img> alone where there is one', () => {
-    const { html, withImage } = run('ssr');
+    const { html, withImage, noSource } = run('ssr');
     assert.ok(html.includes(`<${TAG}`) && html.includes('data-vera-avatar-host'), html);
     assert.match(html, /data-vera-part="fallback"[^>]*role="img"[^>]*aria-label="Ada Lovelace"/);
     assert.match(html.replace(/<!--.*?-->/g, ''), />AL<\/span>/);
-    assert.ok(withImage.includes('<img src="/ada.png" alt="Ada Lovelace">'), withImage);
+    assert.match(withImage, /<img src="\/ada\.png" alt="Ada Lovelace" data-vera-avatar(?:="")?>/, 'marked, so it has its look before the script comes, and with no state, which only the script can tell');
+    assert.match(noSource, /<img alt="Ada Lovelace" data-vera-avatar="failed">/, 'with no source it has failed, and a server can tell');
     assert.equal(withImage.includes('data-vera-part="fallback"'), false, 'a server cannot know the image failed');
   });
 }
