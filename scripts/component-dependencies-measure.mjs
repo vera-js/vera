@@ -2,7 +2,7 @@
  * **Whether `static dependencies` is enough, and whether `static hydrationOptional` is true**, read in browsers: each tag's file with what its list says and nothing else,
  * beside the same file with everything of Vera's wired; and, drawn by a server, the tag with no script at all beside the live one.
  *
- *   node scripts/component-dependencies-measure.mjs                       → every kit file of ours that says hydrationOptional, and the planted files that lie
+ *   node scripts/component-dependencies-measure.mjs                       → every kit file of ours that says hydrationOptional: is its list enough, and does no script do? And the planted files that lie
  *   node scripts/component-dependencies-measure.mjs --all                 → every kit file: is its list enough, and would no script do?
  *   node scripts/component-dependencies-measure.mjs <file.js> --states=<file.html>   → somebody's own; the states of its tag, a line `<!-- state -->` between two
  *   --engines=chromium,firefox,webkit    → a run for each engine beside the others is quicker; a tag needs all three
@@ -364,11 +364,11 @@ try {
     if (!claims && !whole) continue;
     const from = Date.now();
     /** A list of none would be read as the other question. It is never ours, and somebody's own is told so. */
-    const why = said === null ? 'it says nothing' : said.length === 0 ? 'its list is empty: name what the file imports of the page, and say hydrationOptional where no script is needed' : whole ? await short(component, said, browsers) : null;
+    const why = said === null ? 'it says nothing' : said.length === 0 ? 'its list is empty: name what the file imports of the page, and say hydrationOptional where no script is needed' : await short(component, said, browsers);
     const none = await short(component, [], browsers);
     if (why !== null || (claims && none !== null)) failed++;
     if (none === null) without.push(`  ['${tag}', '${await codeHash(readFileSync(component.file, 'utf8'), dirname(component.file))}'],`);
-    const list = why === null ? (whole ? 'enough' : 'as said') : 'SHORT ';
+    const list = why === null ? 'enough' : 'SHORT ';
     const optional = claims ? (none === null ? 'hydrationOptional holds' : `hydrationOptional DOES NOT HOLD: ${none}`) : none === null ? 'NO SCRIPT WOULD DO' : `no script would not: ${none}`;
     console.log(`${list} ${tag} ${JSON.stringify(said)}${why === null ? '' : `: ${why}`}; ${optional} (${component.states.length} states, ${seconds(from)})`);
   }
