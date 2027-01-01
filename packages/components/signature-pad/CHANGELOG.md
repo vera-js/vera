@@ -1,5 +1,11 @@
 # @vera-components/signature-pad
 
+## 0.2.6
+
+### Patch Changes
+
+- 72bc787: An image is called an image, and no longer a picture, in messages and docs, as in the avatar, the image, the cropper and the lightbox before.
+
 ## 0.2.5
 
 ### Patch Changes
