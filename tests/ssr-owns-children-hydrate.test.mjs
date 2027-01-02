@@ -18,7 +18,7 @@ import { renderToString } from '@verajs/ssr';
 import { wire } from '@verajs/core';
 const { slots } = await import('@verajs/renderer/slots');
 wire([slots]);
-const out = await renderToString(new URL('./tests/fixtures/ssr/owns-quiet-ssr.js', 'file://' + process.cwd() + '/'), { children: ${JSON.stringify(CHILDREN)} });
+const out = await renderToString(new URL(${JSON.stringify(new URL('./fixtures/ssr/owns-quiet-ssr.js', import.meta.url).href)}), { children: ${JSON.stringify(CHILDREN)} });
 process.stdout.write(out.html);
 `;
 /** The server in its own process: its shim installs a DOM, which must not meet this file's jsdom. */
