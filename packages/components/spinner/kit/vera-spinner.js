@@ -1,5 +1,5 @@
 /**
- * @vera-components/spinner 0.2.4
+ * @vera-components/spinner 0.2.5
  *
  * <vera-spinner>: Shows that something is busy.
  * How it looks is `static styles`, here. What it does is @vera-components/spinner/behavior.

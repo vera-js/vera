@@ -1,5 +1,5 @@
 /**
- * @vera-components/skeleton 0.2.3
+ * @vera-components/skeleton 0.2.4
  *
  * <vera-skeleton>: A placeholder the shape of what is loading, on the markup you write.
  * How it looks is `static styles`, here. What stands in it is the page's own, and it works with no script.

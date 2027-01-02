@@ -1,5 +1,5 @@
 /**
- * @vera-components/color-swatch 0.2.3
+ * @vera-components/color-swatch 0.2.4
  *
  * <vera-color-swatch>: A look for your own button, checkbox or radio that stands for a color.
  * How it looks is `static styles`, here. What stands in it is the page's own, and it works with no script.
