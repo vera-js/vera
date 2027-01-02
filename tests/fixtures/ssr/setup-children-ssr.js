@@ -1,0 +1,47 @@
+import { init, html } from '@verajs/core';
+/** How many <b> the element holds as its setup runs: what each of these draws, so the served markup says what setup saw. */
+const seen = (host) => [...host.childNodes].filter((node) => node.localName === 'b').length;
+
+/** A shadow host that reads its children in setup, as a select reads its options. */
+customElements.define('sc-shadow', class extends HTMLElement {
+  connectedCallback() { init({ host: this, shadow: 'open' }, () => { const n = seen(this); return () => html`<p>${n}</p><slot></slot>`; }); }
+});
+/** A light host with a slot that reads its children in setup. */
+customElements.define('sc-light', class extends HTMLElement {
+  connectedCallback() { init(this, () => { const n = seen(this); return () => html`<p>${n}</p><main><slot></slot></main>`; }); }
+});
+/** A light host that draws text first: what it is given may end in text. */
+customElements.define('sc-text', class extends HTMLElement {
+  connectedCallback() { init(this, () => () => html`drawn<main><slot></slot></main>`); }
+});
+/** Keeps what it did not draw (`foreignNodes: 'preserve'`), with a slot. */
+customElements.define('sc-keeps', class extends HTMLElement {
+  connectedCallback() { init({ host: this, foreignNodes: 'preserve' }, () => () => html`<main><slot></slot></main>`); }
+});
+/** Its setup takes its first child away. */
+customElements.define('sc-takes', class extends HTMLElement {
+  connectedCallback() { init(this, () => { this.firstChild?.remove(); return () => html`<main><slot></slot></main>`; }); }
+});
+/** Its setup puts its first <b> inside a wrapper of its own making. */
+customElements.define('sc-wraps', class extends HTMLElement {
+  connectedCallback() {
+    init(this, () => {
+      const b = this.querySelector('b');
+      if (b) { const wrap = document.createElement('section'); this.insertBefore(wrap, b); wrap.appendChild(b); }
+      return () => html`<main><slot></slot></main>`;
+    });
+  }
+});
+/** Draws nothing, and says nothing of its children. */
+customElements.define('sc-quiet', class extends HTMLElement {
+  connectedCallback() { init(this, () => undefined); }
+});
+/** Waits a turn before it draws: the asynchronous chain, with a sibling prepared meanwhile. */
+customElements.define('sc-waits', class extends HTMLElement {
+  async connectedCallback() { await null; init(this, () => { const n = seen(this); return () => html`<p>${n}</p><main><slot></slot></main>`; }); }
+});
+/** The page: every case side by side, each with children of its own. */
+export default class ScPage extends HTMLElement {
+  connectedCallback() { init(this, () => () => html`<div></div>`); }
+}
+customElements.define('sc-page', ScPage);

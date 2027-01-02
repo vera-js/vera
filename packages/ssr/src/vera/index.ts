@@ -180,6 +180,18 @@ let turn: Promise<unknown> = Promise.resolve();
 const written = new WeakMap<HTMLElement, { before: string; ours: string }>();
 
 /**
+ * Takes out of a host what it holds as its first render is written, into `source`: its light content, by the client's
+ * rule (at a first render's end, what precedes the render's own range). So a child its setup took away is not among
+ * them, and an element its setup put there is.
+ */
+const heldOut = (host: ElementShim, source: SlotSource): void => {
+  for (const node of [...host.childNodes]) {
+    host.removeChild(node);
+    source.push(node);
+  }
+};
+
+/**
  * A template in, its markup into the container. Anything that is not a template flattens exactly as a
  * child value does — so a returned string is escaped text, as it is on the client.
  */
@@ -191,8 +203,15 @@ const serverRenderer = (template: unknown, container: HTMLElement): void => {
    * The render's own read, markers kept (`markedHTML`), from the shim's containers; a process that also runs the
    * client renderer hands this a real element too (its `innerHTML` holds no marker).
    */
-  const current = typeof (container as unknown as Partial<ElementShim>).markedHTML === 'function' ? (container as unknown as ElementShim).markedHTML() : container.innerHTML;
   const last = written.get(container);
+  /**
+   * A light host whose children wait for its slots: they leave it here, after its setup has read them and before its
+   * first render is written, since this renderer writes markup and a child left in the container would be parsed again
+   * as another node. The client's render leaves them standing until it ends; what is served is the same.
+   */
+  const source = (container as unknown as { _veraSlotSource?: SlotSource })._veraSlotSource;
+  if (source !== undefined && last === undefined) heldOut(container as unknown as ElementShim, source);
+  const current = typeof (container as unknown as Partial<ElementShim>).markedHTML === 'function' ? (container as unknown as ElementShim).markedHTML() : container.innerHTML;
   /** Still shaped as we left it: our range is where we wrote it. Otherwise it is gone; start at the end. */
   const before = last !== undefined && current.startsWith(last.before + last.ours) ? last.before : current;
   const after = before === current ? '' : current.slice(before.length + last!.ours.length);
@@ -316,7 +335,7 @@ const buildInstance = (tag: string, attrString: string, enclosing: ShadowRootShi
 
 /**
  * Before the lifecycle: the marker removed, `props` assigned, children placed — where a
- * client parser would already have put them — and, for light-DOM slots, the host's children held out so
+ * client parser would already have put them — and, for light-DOM slots, the host's children recorded so
  * the slots module can distribute them after the template renders (not those of a class that owns its children).
  */
 const prepareInstance = (
@@ -338,14 +357,13 @@ const prepareInstance = (
     }
   if (children) element.innerHTML = children;
   /**
-   * A class that owns its children (`static ownsChildren = true`, or `define({ ownsChildren: true })`) keeps them where they
-   * were written, as the client's slots module leaves them: its setup reads them, and nothing takes them out of a carrier
-   * in the browser.
+   * Marked, not emptied, as the client's slots module records a host when it comes to life and moves nothing: its
+   * children stay through its setup, so one that reads them (a select its options) finds them on the server as it does
+   * in the browser. A light host's leave it as its first render is written (`serverRenderer`); a shadow host's never
+   * do. A class that owns its children (`static ownsChildren = true`, or `define({ ownsChildren: true })`) is not
+   * marked at all: nothing of its is ever distributed.
    */
-  if (chain('slot').length > 0 && (element.constructor as { ownsChildren?: unknown }).ownsChildren !== true) {
-    element._veraSlotSource = [...element.childNodes];
-    for (const node of element._veraSlotSource) element.removeChild(node);
-  }
+  if (chain('slot').length > 0 && (element.constructor as { ownsChildren?: unknown }).ownsChildren !== true) element._veraSlotSource = [];
   renderedTags.add(tag);
   const previousTag = setRenderingTag(tag);
   element.upgrade();
@@ -354,9 +372,9 @@ const prepareInstance = (
 
 /**
  * After the lifecycle: the `'settle'` insert (the tree is final — `@verajs/directives` evaluates
- * declarative directives into the markup here), then light-DOM slots distributed — or a SHADOW host's
- * children put back as they were, since the platform projects those itself — and the element's two
- * halves, still to be scanned for nested components.
+ * declarative directives into the markup here), then light-DOM slots distributed — a SHADOW host's children
+ * stay as they are, since the platform projects those itself — and the element's two halves, still to be
+ * scanned for nested components.
  */
 const finishInstance = (element: ComponentInstance, tag: string, previousTag: string): Pieces => {
   try {
@@ -368,8 +386,11 @@ const finishInstance = (element: ComponentInstance, tag: string, previousTag: st
   const source = element._veraSlotSource;
   if (source !== undefined) {
     element._veraSlotSource = undefined;
-    if (element._shadowRoot) for (const node of source) element.appendChild(node);
-    else distributeLight(element, source);
+    if (!element._shadowRoot) {
+      /** A host that rendered nothing still holds them: out first (a comment too, which no slot takes), so only a render is distributed into. */
+      if (!written.has(element as unknown as HTMLElement)) heldOut(element, source);
+      distributeLight(element, source);
+    }
   }
   const root = element._shadowRoot;
   return { open: element.openTag(), root, shadow: root?.markedHTML() ?? '', light: element.markedHTML() };

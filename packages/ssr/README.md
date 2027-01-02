@@ -15,6 +15,9 @@ another format renders fresh, its content kept.
 A component that declares `ownsChildren` (it renders no `<slot>` and works on its children as written) is left out of
 this, as on the client: its children are served where they were written, and its host states no light tree.
 
+A component's setup finds its children here as it does in the browser: they are distributed when its first render is
+written, not before, and a shadow component's are never moved.
+
 **Hydrate what this renders: wire `hydration` on the client** (`wire([renderer, hydration])`). Without it the client renders
 beside the server's markup — two copies — except a light-slots host, which re-renders once or, holding light content,
 stands as served with `hydration-unwired`.
