@@ -25,7 +25,7 @@ const { slots } = await import('@verajs/renderer/slots');
 wire([slots]);
 console.warn = () => {};
 const out = {};
-for (const tag of ['st-nothing', 'st-bare', 'st-slotless']) out[tag] = (await renderToString(${JSON.stringify(FIXTURE)}, { tag, children: ${JSON.stringify(WORDS)} })).html;
+for (const tag of ['st-nothing', 'st-bare', 'st-slotless', 'st-finds', 'st-appends']) out[tag] = (await renderToString(${JSON.stringify(FIXTURE)}, { tag, children: ${JSON.stringify(WORDS)} })).html;
 process.stdout.write(JSON.stringify(out));
 `], { cwd: new URL('..', import.meta.url), encoding: 'utf8' })
 );
@@ -89,4 +89,26 @@ test('KNOWN: the markup an earlier server wrote for an element that draws nothin
   assert.equal(shown(host), false, 'the words stay in the hidden element: a page published with that server is as it was');
   assert.equal(host.querySelector('ins > p') !== null, true, host.outerHTML);
   assert.deepEqual(said, [], 'and nothing is said of it');
+});
+
+/** Counted as a reader would: not inside a hidden element. */
+const visible = (host, selector) => [...host.querySelectorAll(selector)].filter((node) => node.closest('[hidden]') === null).length;
+
+test('a component that makes a button unless it finds one, around a slot: served with the button in its light content, and taken up whole', async () => {
+  assert.equal(SERVED['st-finds'], `<st-finds data-vm-light="1:0*2"><!--[-->${WORDS}<button></button><!--]--></st-finds>`);
+  const { host, said } = await take(SERVED['st-finds']);
+  assert.deepEqual([visible(host, 'p'), visible(host, 'button')], [1, 1], host.outerHTML);
+  assert.deepEqual(said, [], 'and nothing said');
+});
+
+/**
+ * KNOWN, and a fault of the take-up that no server can mend: the script makes a second button before the client adopts
+ * the served light content, the adoption falls back, and the render it draws anew has an empty slot. The browser alone
+ * ends with the words and one button. Held here as it is, so the mend has a row that turns.
+ */
+test('KNOWN: a component that makes a button without looking, around a slot: the take-up falls back, says so, and leaves the host empty', async () => {
+  assert.equal(SERVED['st-appends'], `<st-appends data-vm-light="1:0*2"><!--[-->${WORDS}<button></button><!--]--></st-appends>`);
+  const { host, said } = await take(SERVED['st-appends']);
+  assert.deepEqual([visible(host, 'p'), visible(host, 'button')], [0, 0], host.outerHTML);
+  assert.equal(said.filter((line) => line.includes('hydration-fallback')).length, 1, said.join('\n'));
 });

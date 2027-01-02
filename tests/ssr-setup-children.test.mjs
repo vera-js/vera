@@ -72,6 +72,7 @@ for (const [name, [tag, children]] of Object.entries(${JSON.stringify(CASES)})) 
   out[name] = (await renderToString(${JSON.stringify(FIXTURE)}, { tag, children })).html;
   out[name + ' (async)'] = (await renderToStringAsync(${JSON.stringify(FIXTURE)}, { tag, children })).html;
 }
+out.swaps = (await renderToString(${JSON.stringify(FIXTURE)}, { tag: 'sc-swaps', children: ${JSON.stringify(KIDS)} })).html;
 out.shadow = (await renderToString(${JSON.stringify(FIXTURE)}, { tag: 'sc-shadow', children: ${JSON.stringify(KIDS)} })).html;
 out.waits = (await renderToStringAsync(${JSON.stringify(FIXTURE)}, { tag: 'sc-page', children: ${JSON.stringify(`<sc-waits>${KIDS}</sc-waits><sc-waits><b>x</b></sc-waits><sc-light>${KIDS}</sc-light>`)} })).html;
 out.select = (await renderToString(${JSON.stringify(SELECT)}, { children: ${JSON.stringify(OPTIONS)} })).html;
@@ -129,6 +130,19 @@ for (const [name, [tag, children, word]] of Object.entries(CASES))
     assert.equal(SERVED[`${name} (async)`], SERVED[name], 'and the chain that waits serves the same');
     compared++;
   });
+
+/**
+ * As many children as it was written with, the same first and the same last, and one of them another node: the list
+ * made before the setup is not what the host holds, and is not served.
+ */
+test('a setup that changes its middle child for an element of its own: the server serves the new one and not the old', async () => {
+  assert.equal(plain(SERVED.swaps), '<sc-swaps><main><!--[--><b>one</b><i>its own</i><b>two</b><!--]--></main></sc-swaps>');
+  /**
+   * KNOWN: the same three nodes on the client, in another order. Its element was put in after the client listed the
+   * children, and the client places such a one ahead of them; the server lists what the host holds, in its order.
+   */
+  assert.equal(plain(await client('sc-swaps', KIDS)), '<sc-swaps><main><!--[--><i>its own</i><b>one</b><b>two</b><!--]--></main></sc-swaps>');
+});
 
 test('a shadow host that reads its children in setup counts them, and they stay its light children', () => {
   assert.equal(SERVED.shadow, `<sc-shadow><template shadowrootmode="open"><p>2</p><slot></slot></template>${KIDS}</sc-shadow>`);

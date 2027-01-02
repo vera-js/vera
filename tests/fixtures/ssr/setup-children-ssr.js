@@ -33,6 +33,16 @@ customElements.define('sc-wraps', class extends HTMLElement {
     });
   }
 });
+/** Its setup changes its middle child for an element of its own: as many children as before, the same first and last. */
+customElements.define('sc-swaps', class extends HTMLElement {
+  connectedCallback() {
+    init(this, () => {
+      const middle = this.childNodes[1];
+      if (middle) { const own = document.createElement('i'); own.textContent = 'its own'; this.replaceChild(own, middle); }
+      return () => html`<main><slot></slot></main>`;
+    });
+  }
+});
 /** Draws nothing, and says nothing of its children. */
 customElements.define('sc-quiet', class extends HTMLElement {
   connectedCallback() { init(this, () => undefined); }
@@ -88,6 +98,14 @@ customElements.define('st-empty', class extends HTMLElement {
 customElements.define('st-owns', class extends HTMLElement {
   static ownsChildren = true;
   connectedCallback() { init(this, () => undefined); }
+});
+/** Makes a button of its own as it connects, then draws a slot: on a served page the script makes a second. */
+customElements.define('st-appends', class extends HTMLElement {
+  connectedCallback() { this.append(document.createElement('button')); init(this, () => () => html`<slot></slot>`); }
+});
+/** The same, but it looks for the button first, as a component written for a served page does. */
+customElements.define('st-finds', class extends HTMLElement {
+  connectedCallback() { if (!this.querySelector('button')) this.append(document.createElement('button')); init(this, () => () => html`<slot></slot>`); }
 });
 /** Its setup throws. */
 customElements.define('st-throws', class extends HTMLElement {
