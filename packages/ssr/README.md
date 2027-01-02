@@ -15,8 +15,10 @@ another format renders fresh, its content kept.
 A component that declares `ownsChildren` (it renders no `<slot>` and works on its children as written) is left out of
 this, as on the client: its children are served where they were written, and its host states no light tree.
 
-A component's setup finds its children here as it does in the browser: they are distributed when its first render is
-written, not before, and a shadow component's are never moved.
+A component's own code finds its children here as it does in the browser, in `connectedCallback` and in its setup: they
+are distributed when its first render is written, not before, and a shadow component's are never moved. An element
+that renders no template keeps its children as written and states no light tree; one that renders a template with no
+`<slot>` has them in the hidden element, as the browser does.
 
 **Hydrate what this renders: wire `hydration` on the client** (`wire([renderer, hydration])`). Without it the client renders
 beside the server's markup — two copies — except a light-slots host, which re-renders once or, holding light content,

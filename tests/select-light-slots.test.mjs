@@ -320,7 +320,8 @@ test('light: authored options do not eat a slotted trigger', async () => {
  * compared structurally during adoption either, so the client simply commits its own values over
  * the server's without a mismatch.
  */
-test('a served page whose ids are not the client\'s next ones still hydrates cleanly', async () => {
+/** A light-mode select as the server serves its third page, slots wired: with the children given, or none. */
+const servedLight = async (children) => {
   const { execFileSync } = await import('node:child_process');
   const script = `
     import { renderToString } from '@verajs/ssr';
@@ -329,14 +330,18 @@ test('a served page whose ids are not the client\'s next ones still hydrates cle
     const { slots } = await import('@verajs/renderer/slots');
     wire([styles, slots]);
     const page = () => renderToString(process.getBuiltinModule('node:url').pathToFileURL(process.cwd() + '/tests/fixtures/ssr/select-ssr.js'), {
-      tag: 'vera-select', attributes: { light: '', 'aria-label': 'Flavor' },
-      children: '<option value="a">Alpha</option>' });
+      tag: 'vera-select', attributes: { light: '', 'aria-label': 'Flavor' }${children === undefined ? '' : `, children: ${JSON.stringify(children)}`} });
     await page(); await page();
     process.stdout.write((await page()).html);`;
-  const serverHtml = execFileSync(process.execPath, ['--conditions', 'development', '--input-type=module', '-e', script], {
+  return execFileSync(process.execPath, ['--conditions', 'development', '--input-type=module', '-e', script], {
     cwd: new URL('..', import.meta.url),
     encoding: 'utf8',
   });
+};
+
+/** Served with no option of its own: what this row is about is the ids, and a select that holds options is the row after it. */
+test('a served page whose ids are not the client\'s next ones still hydrates cleanly', async () => {
+  const serverHtml = await servedLight();
 
   const prefixes = (markup) => [
     ...new Set([...markup.matchAll(/(?:id|aria-controls)="(vs\d+)-/g)].map(([, prefix]) => prefix)),
@@ -373,5 +378,38 @@ test('a served page whose ids are not the client\'s next ones still hydrates cle
     'and the reference is still well formed');
   assert.ok(trigger.getAttribute('aria-controls').startsWith(after[0]),
     'pointing at THIS instance — internal consistency is the property that matters, not agreement');
+  holder.remove();
+});
+
+/**
+ * **A light-mode select that holds `<option>`s is served with its list, and the client does not take that up.** The
+ * server's select reads its options as the browser's does, so the page shows them before any script runs (it showed
+ * "No options", with the authored option in the hidden element for unassigned content). In light mode the select
+ * consumes its `<option>`s, so the served page holds none for the client's select to read: it draws an empty list,
+ * meets the server's option, and says hydration fell back. Said here as it is, not as it should be: after scripts the
+ * list is empty, as it was before this server read the options at all. The shadow select keeps its `<option>`s as
+ * light children and is taken up whole.
+ */
+test('a light-mode select with an option: served in the list, and the client falls back and says so', async () => {
+  const serverHtml = await servedLight('<option value="a">Alpha</option>');
+  assert.equal((serverHtml.match(/role="option"/g) ?? []).length, 1, 'the served list holds the option');
+  assert.match(serverHtml, /part="option-label">\s*Alpha\s*</, 'by its label');
+  assert.doesNotMatch(serverHtml, /<option\b|data-vm-unassigned/, 'and no authored <option> is left, hidden or otherwise');
+  const holder = dom.window.document.createElement('div');
+  holder.innerHTML = serverHtml;
+  const said = [];
+  const warn = console.warn;
+  console.warn = (...args) => said.push(args.join(' '));
+  try {
+    dom.window.document.body.append(holder);
+    await frame();
+    await frame();
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(said.length, 1, `one thing is said: ${said.join(' | ').slice(0, 300)}`);
+  /** Development says it in words, production by its code. */
+  assert.match(said[0], /\[vera\] hydration: .*(fell back to a client render|hydration-fallback)/);
+  assert.equal(holder.querySelectorAll('[role="option"]').length, 0, 'KNOWN: the client has no option to read, so its list is empty');
   holder.remove();
 });

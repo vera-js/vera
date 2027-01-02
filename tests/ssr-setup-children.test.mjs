@@ -30,6 +30,25 @@ const CASES = {
   'a setup that wraps a child in an element of its own': ['sc-wraps', KIDS, '<section><b>one</b></section>'],
 };
 const OPTIONS = '<option value="v">Vanilla</option><option value="p" selected>Pistachio</option>';
+/**
+ * **A person's own element around their own words**, as an app's pages hold them. Tag, what must be true of the served
+ * markup, and why. `shown`: the words are the element's own child, in no hidden element. `hidden`: they are in the
+ * hidden element for unassigned content, because the browser puts them there too.
+ */
+const WORDS = '<p>Words of a person</p>';
+const OWN = {
+  'a class with nothing in it': ['st-bare', 'shown'],
+  'one that only adds a class': ['st-class', 'shown'],
+  'one that only listens for a click': ['st-click', 'shown'],
+  'init with a setup that gives no render': ['st-nothing', 'shown'],
+  'the same with a sheet of its own': ['st-styled', 'shown'],
+  'a render that gives null': ['st-null', 'hidden'],
+  'one that reads its words in connectedCallback and draws them': ['st-reads', 'hidden'],
+  'a template with no slot': ['st-slotless', 'hidden'],
+  'an empty template': ['st-empty', 'hidden'],
+  'a template with a slot': ['sc-light', 'slotted'],
+  'a class that says its children are its own': ['st-owns', 'shown'],
+};
 
 /** The server in its own process (its shim installs a DOM, which must not meet this file's jsdom): `wired` says whether slots are. */
 const serverRun = (wired, body) =>
@@ -37,6 +56,8 @@ const serverRun = (wired, body) =>
     execFileSync(process.execPath, [...process.execArgv, '--input-type=module', '-e', `
 import { renderToString, renderToStringAsync } from '@verajs/ssr';
 import { wire } from '@verajs/core';
+const { styles } = await import('@verajs/styles');
+wire([styles]);
 ${wired ? "const { slots } = await import('@verajs/renderer/slots'); wire([slots]);" : ''}
 console.warn = () => {};
 const out = {};
@@ -52,8 +73,17 @@ for (const [name, [tag, children]] of Object.entries(${JSON.stringify(CASES)})) 
 out.shadow = (await renderToString(${JSON.stringify(FIXTURE)}, { tag: 'sc-shadow', children: ${JSON.stringify(KIDS)} })).html;
 out.waits = (await renderToStringAsync(${JSON.stringify(FIXTURE)}, { tag: 'sc-page', children: ${JSON.stringify(`<sc-waits>${KIDS}</sc-waits><sc-waits><b>x</b></sc-waits><sc-light>${KIDS}</sc-light>`)} })).html;
 out.select = (await renderToString(${JSON.stringify(SELECT)}, { children: ${JSON.stringify(OPTIONS)} })).html;
+for (const [name, [tag]] of Object.entries(${JSON.stringify(OWN)})) {
+  const page = await renderToString(${JSON.stringify(FIXTURE)}, { tag, children: ${JSON.stringify(WORDS)} });
+  out[name] = page.html;
+  out[name + ' (styles)'] = page.styles;
+}
+try { await renderToString(${JSON.stringify(FIXTURE)}, { tag: 'st-throws', children: ${JSON.stringify(WORDS)} }); out.throws = 'nothing was thrown'; } catch (error) { out.throws = error.message; }
 `);
-const UNWIRED = serverRun(false, `out.select = (await renderToString(${JSON.stringify(SELECT)}, { children: ${JSON.stringify(OPTIONS)} })).html;`);
+const UNWIRED = serverRun(false, `
+out.select = (await renderToString(${JSON.stringify(SELECT)}, { children: ${JSON.stringify(OPTIONS)} })).html;
+try { await renderToString(${JSON.stringify(FIXTURE)}, { tag: 'st-throws', children: ${JSON.stringify(WORDS)} }); out.throws = 'nothing was thrown'; } catch (error) { out.throws = error.message; }
+`);
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
 for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 'Element', 'DocumentFragment', 'Text', 'Comment', 'MutationObserver', 'ShadowRoot', 'CSSStyleSheet', 'Event', 'CustomEvent'])
@@ -115,6 +145,39 @@ test('a select served with slots wired is the select served without them: its va
   assert.equal(SERVED.select, UNWIRED.select);
 });
 
-test('CONTROL: six cases were compared', () => {
+let own = 0;
+for (const [name, [tag, how]] of Object.entries(OWN))
+  test(`a person's words in their own element, ${how}: ${name}`, async () => {
+    const served = SERVED[name];
+    const drawn = plain(await client(tag, WORDS));
+    assert.equal(plain(served), drawn, `the server's, then the client's:\n  ${served}\n  ${drawn}`);
+    if (how === 'shown') {
+      assert.ok(served.endsWith(`>${WORDS}</${tag}>`), `the words are the element's own child: ${served}`);
+      assert.doesNotMatch(served, /<ins\b|data-vm-light|data-vm-unassigned/, `nothing hides them and no light tree is stated: ${served}`);
+    } else if (how === 'hidden') {
+      assert.ok(served.includes(`<ins hidden="" data-vm-unassigned="">${WORDS}</ins>`), `the hidden element holds them, as in the browser: ${served}`);
+      assert.match(served, new RegExp(`^<${tag} data-vm-light="1:0">`), served);
+    } else {
+      assert.ok(served.includes(`<!--[-->${WORDS}<!--]-->`), `in the slot, between its markers: ${served}`);
+    }
+    own++;
+  });
+
+test('the one that reads its words in connectedCallback draws them, so they are read with no script', () => {
+  assert.ok(SERVED['one that reads its words in connectedCallback and draws them'].endsWith('<em>Words of a person</em></st-reads>'));
+});
+
+test('the sheet of a component that draws nothing is still served', () => {
+  assert.match(SERVED['the same with a sheet of its own (styles)'], /st-styled[\s\S]{0,40}color:\s*rebeccapurple/);
+  assert.doesNotMatch(SERVED['init with a setup that gives no render (styles)'], /rebeccapurple/, 'CONTROL: and only its own');
+});
+
+test('a setup that throws reads as it did, slots wired or not', () => {
+  assert.match(UNWIRED.throws, /<st-throws> threw while rendering.*the setup said no/s, 'CONTROL: the error names the tag and the cause');
+  assert.equal(SERVED.throws, UNWIRED.throws);
+});
+
+test('CONTROL: six cases and eleven elements of a person\'s own were compared', () => {
   assert.equal(compared, 6);
+  assert.equal(own, 11);
 });

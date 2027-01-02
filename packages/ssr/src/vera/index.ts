@@ -203,6 +203,10 @@ const heldOut = (host: ElementShim, source: SlotSource): void => {
  * then a component's own code found none either: a select read no options. So they are out only while the other
  * `'init'` inserts run: there in `connectedCallback`, and there again for the setup, as in the browser. Wired the
  * first time a render finds slots wired; a page without them runs no `'init'` insert of this package's.
+ *
+ * **Until the client's capture itself does not run on a server**, which is the thing to say and is the renderer's to
+ * say (it reads the server's mark for its portal and its renderer already): then a marked host's children need not
+ * move here at all, and these two go. They stand because they work beside every release of the renderer a page has.
  */
 const takenOut = (element: ComponentInstance): void => {
   const source = element._veraSlotSource;
