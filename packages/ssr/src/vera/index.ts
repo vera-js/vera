@@ -61,6 +61,8 @@ interface ComponentInstance extends ElementShim {
   connectedCallback?: () => unknown;
   /** The host's own children, held out of the template render for the light-DOM slots module. */
   _veraSlotSource?: SlotSource;
+  /** True while they are out of the host, between this package's two `'init'` inserts. */
+  _veraSlotOut?: boolean;
 }
 
 /** A host's children, held out of its render for the light-DOM slots distributor (`slots.ts`). */
@@ -182,14 +184,46 @@ const written = new WeakMap<HTMLElement, { before: string; ours: string }>();
 /**
  * Takes out of a host what it holds as its first render is written, into `source`: its light content, by the client's
  * rule (at a first render's end, what precedes the render's own range). So a child its setup took away is not among
- * them, and an element its setup put there is.
+ * them, and an element its setup put there is. A host written with no children has no light content, whatever its
+ * setup made since: the client never recorded it.
  */
 const heldOut = (host: ElementShim, source: SlotSource): void => {
+  if (source.length === 0) return;
+  source.length = 0;
   for (const node of [...host.childNodes]) {
     host.removeChild(node);
     source.push(node);
   }
 };
+
+/**
+ * **Two `'init'` inserts around every other one: a marked host's children out, then in again.** The client's slots
+ * module records a host that holds children as it comes to life, with an `'init'` insert of its own; under this DOM it
+ * has always found none and stayed asleep, because the children were taken out before the element was connected. But
+ * then a component's own code found none either: a select read no options. So they are out only while the other
+ * `'init'` inserts run: there in `connectedCallback`, and there again for the setup, as in the browser. Wired the
+ * first time a render finds slots wired; a page without them runs no `'init'` insert of this package's.
+ */
+const takenOut = (element: ComponentInstance): void => {
+  const source = element._veraSlotSource;
+  if (source !== undefined && element._veraSlotOut === undefined) {
+    element._veraSlotOut = true;
+    for (const node of [...element.childNodes]) {
+      element.removeChild(node);
+      source.push(node);
+    }
+  }
+};
+const givenBack = (element: ComponentInstance): void => {
+  if (element._veraSlotOut === true) {
+    element._veraSlotOut = false;
+    for (const node of element._veraSlotSource!) element.appendChild(node);
+  }
+};
+const AROUND_INIT = [
+  { on: 'init' as const, fn: takenOut as unknown as InsertFunctionMap['init'], priority: 1 },
+  { on: 'init' as const, fn: givenBack as unknown as InsertFunctionMap['init'], priority: 90 },
+];
 
 /**
  * A template in, its markup into the container. Anything that is not a template flattens exactly as a
@@ -357,13 +391,16 @@ const prepareInstance = (
     }
   if (children) element.innerHTML = children;
   /**
-   * Marked, not emptied, as the client's slots module records a host when it comes to life and moves nothing: its
-   * children stay through its setup, so one that reads them (a select its options) finds them on the server as it does
-   * in the browser. A light host's leave it as its first render is written (`serverRenderer`); a shadow host's never
-   * do. A class that owns its children (`static ownsChildren = true`, or `define({ ownsChildren: true })`) is not
-   * marked at all: nothing of its is ever distributed.
+   * With slots wired a host is marked, and its children stay: its own code reads them as it does in the browser (a
+   * select its options), but for the moment the other `'init'` inserts run (`takenOut`, `givenBack`). A light host's
+   * leave it as its first render is written (`serverRenderer`) and are distributed at the end; a shadow host's stay,
+   * and so do those of a host that renders nothing. A class that owns its children (`static ownsChildren = true`, or
+   * `define({ ownsChildren: true })`) is left alone: nothing of its is ever distributed.
    */
-  if (chain('slot').length > 0 && (element.constructor as { ownsChildren?: unknown }).ownsChildren !== true) element._veraSlotSource = [];
+  if (chain('slot').length > 0 && (element.constructor as { ownsChildren?: unknown }).ownsChildren !== true) {
+    element._veraSlotSource = [];
+    if (!(inserts.get('init') as unknown[] | undefined)?.includes(givenBack)) wire(AROUND_INIT);
+  }
   renderedTags.add(tag);
   const previousTag = setRenderingTag(tag);
   element.upgrade();
@@ -373,8 +410,8 @@ const prepareInstance = (
 /**
  * After the lifecycle: the `'settle'` insert (the tree is final — `@verajs/directives` evaluates
  * declarative directives into the markup here), then light-DOM slots distributed — a SHADOW host's children
- * stay as they are, since the platform projects those itself — and the element's two halves, still to be
- * scanned for nested components.
+ * stay as they are, since the platform projects those itself, and so do those of a light host that rendered
+ * nothing — and the element's two halves, still to be scanned for nested components.
  */
 const finishInstance = (element: ComponentInstance, tag: string, previousTag: string): Pieces => {
   try {
@@ -386,11 +423,14 @@ const finishInstance = (element: ComponentInstance, tag: string, previousTag: st
   const source = element._veraSlotSource;
   if (source !== undefined) {
     element._veraSlotSource = undefined;
-    if (!element._shadowRoot) {
-      /** A host that rendered nothing still holds them: out first (a comment too, which no slot takes), so only a render is distributed into. */
-      if (!written.has(element as unknown as HTMLElement)) heldOut(element, source);
-      distributeLight(element, source);
-    }
+    /** Another `'init'` insert put the setup off, so ours after it never ran: back where they were written. */
+    if (element._veraSlotOut === true) for (const node of source) element.appendChild(node);
+    /**
+     * Only a light host that rendered: its first render took its light content out, and here it goes into that render's
+     * slots. One that rendered nothing keeps its children where they were written and states no light tree, as the
+     * client leaves them: no render of its ever ended, so nothing was distributed.
+     */
+    if (!element._shadowRoot && written.has(element as unknown as HTMLElement)) distributeLight(element, source);
   }
   const root = element._shadowRoot;
   return { open: element.openTag(), root, shadow: root?.markedHTML() ?? '', light: element.markedHTML() };
