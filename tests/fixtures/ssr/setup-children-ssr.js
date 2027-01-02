@@ -60,7 +60,11 @@ customElements.define('st-styled', class extends HTMLElement {
   static styles = css`:host { color: rebeccapurple; }`;
   connectedCallback() { init(this, () => undefined); }
 });
-/** A render that gives null. */
+/** A setup that gives null: no render at all. */
+customElements.define('st-setup-null', class extends HTMLElement {
+  connectedCallback() { init(this, () => null); }
+});
+/** A render that gives null: a render all the same, which ran and ended with nothing drawn. */
 customElements.define('st-null', class extends HTMLElement {
   connectedCallback() { init(this, () => () => null); }
 });

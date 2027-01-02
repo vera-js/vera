@@ -42,7 +42,8 @@ const OWN = {
   'one that only listens for a click': ['st-click', 'shown'],
   'init with a setup that gives no render': ['st-nothing', 'shown'],
   'the same with a sheet of its own': ['st-styled', 'shown'],
-  'a render that gives null': ['st-null', 'hidden'],
+  'init with a setup that gives null': ['st-setup-null', 'shown'],
+  'a render that gives null (it is a render, and ends)': ['st-null', 'hidden'],
   'one that reads its words in connectedCallback and draws them': ['st-reads', 'hidden'],
   'a template with no slot': ['st-slotless', 'hidden'],
   'an empty template': ['st-empty', 'hidden'],
@@ -177,7 +178,7 @@ test('a setup that throws reads as it did, slots wired or not', () => {
   assert.equal(SERVED.throws, UNWIRED.throws);
 });
 
-test('CONTROL: six cases and eleven elements of a person\'s own were compared', () => {
+test('CONTROL: six cases and twelve elements of a person\'s own were compared', () => {
   assert.equal(compared, 6);
-  assert.equal(own, 11);
+  assert.equal(own, 12);
 });

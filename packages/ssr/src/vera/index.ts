@@ -221,7 +221,9 @@ const takenOut = (element: ComponentInstance): void => {
 const givenBack = (element: ComponentInstance): void => {
   if (element._veraSlotOut === true) {
     element._veraSlotOut = false;
-    for (const node of element._veraSlotSource!) element.appendChild(node);
+    /** Before whatever another `'init'` insert put there meanwhile: where they stood, as they would in the browser. */
+    const first = element.firstChild;
+    for (const node of element._veraSlotSource!) element.insertBefore(node, first);
   }
 };
 const AROUND_INIT = [
