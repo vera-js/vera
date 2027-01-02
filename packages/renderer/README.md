@@ -924,7 +924,7 @@ return () => html`<header>
   development says so.
 - **A component that renders no `<slot>` and reads its own children opts out**, on its class:
   `static ownsChildren = true`, or `define({ tag, ownsChildren: true }, setup)` (tabs wiring its own buttons and panels, a
-  trigger the author wrote and the component wires in place). On a page that wires slots for other components, its children then stay where they were written; without
+  trigger the author wrote and the component wires in place). On a page that wires slots for other components, its children then stay where they were written (and `@verajs/ssr` serves them so); without
   it they wait in the hidden element, since no slot of its takes them. A static rather than an `init` option, so the
   component says it whether or not the page wires slots. One that declares it and renders a `<slot>` anyway gets that
   slot's fallback only, and development says so once.

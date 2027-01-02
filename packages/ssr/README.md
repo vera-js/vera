@@ -12,6 +12,9 @@ with the two comments the client keeps around it (`<!--[-->` … `<!--]-->`), an
 matching releases of `@verajs/ssr` and `@verajs/renderer` — the statement carries a format number, and a page in
 another format renders fresh, its content kept.
 
+A component that declares `ownsChildren` (it renders no `<slot>` and works on its children as written) is left out of
+this, as on the client: its children are served where they were written, and its host states no light tree.
+
 **Hydrate what this renders: wire `hydration` on the client** (`wire([renderer, hydration])`). Without it the client renders
 beside the server's markup — two copies — except a light-slots host, which re-renders once or, holding light content,
 stands as served with `hydration-unwired`.

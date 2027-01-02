@@ -88,7 +88,7 @@ Here the content is moved into the place where the slot stood, so a few things d
 
 ## Read the children yourself
 
-If a component without a shadow root draws no `<slot>` and works on the children as they stand, say so with `static ownsChildren = true` on the class, or `ownsChildren: true` in `define`. The module then leaves them where they are.
+If a component without a shadow root draws no `<slot>` and works on the children as they stand, say so with `static ownsChildren = true` on the class, or `ownsChildren: true` in `define`. The module then leaves them where they are, and so does the server when it renders the component with slots wired.
 
 ## Draw slots on a server
 

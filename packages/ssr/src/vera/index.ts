@@ -317,7 +317,7 @@ const buildInstance = (tag: string, attrString: string, enclosing: ShadowRootShi
 /**
  * Before the lifecycle: the marker removed, `props` assigned, children placed — where a
  * client parser would already have put them — and, for light-DOM slots, the host's children held out so
- * the slots module can distribute them after the template renders.
+ * the slots module can distribute them after the template renders (not those of a class that owns its children).
  */
 const prepareInstance = (
   element: ComponentInstance,
@@ -337,7 +337,12 @@ const prepareInstance = (
       }
     }
   if (children) element.innerHTML = children;
-  if (chain('slot').length > 0) {
+  /**
+   * A class that owns its children (`static ownsChildren = true`, or `define({ ownsChildren: true })`) keeps them where they
+   * were written, as the client's slots module leaves them: its setup reads them, and nothing takes them out of a carrier
+   * in the browser.
+   */
+  if (chain('slot').length > 0 && (element.constructor as { ownsChildren?: unknown }).ownsChildren !== true) {
     element._veraSlotSource = [...element.childNodes];
     for (const node of element._veraSlotSource) element.removeChild(node);
   }

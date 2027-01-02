@@ -631,7 +631,7 @@ component that needs slotting is observed, from its first `<slot>`; `init({ host
 observes it from its first render (default `'lazy'`), and `slots({ observeSlots: 'eager' })` makes that the app's default.
 A light component that renders no `<slot>` and reads its own children (tabs wiring its own buttons and panels) declares
 `static ownsChildren = true`, or `define({ tag, ownsChildren: true }, setup)`: slots never captures its children, so
-they stay where they were written for it to read.
+they stay where they were written for it to read, in the browser and in `@verajs/ssr`'s markup.
 
 **`slotted(host, name?)`** is the accessor a component uses to read what its user gave it — native
 assignment in a shadow root, the capture map in light DOM, so component code does not branch on
