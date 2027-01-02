@@ -189,11 +189,28 @@ const written = new WeakMap<HTMLElement, { before: string; ours: string }>();
  */
 const heldOut = (host: ElementShim, source: SlotSource): void => {
   if (source.length === 0) return;
+  /**
+   * The usual host holds exactly what was put back, node for node: the list in hand is the answer, and the host is
+   * emptied at once. Listing a thousand children again and taking each out by its place was a third of this
+   * package's added work on such a host, in instructions.
+   */
+  if (holdsOnly(host, source)) {
+    host.innerHTML = '';
+    return;
+  }
   source.length = 0;
   for (const node of [...host.childNodes]) {
     host.removeChild(node);
     source.push(node);
   }
+};
+
+/** Whether a host's content is these nodes and nothing else, in this order (markup not yet read is something else). */
+const holdsOnly = (host: ElementShim, nodes: SlotSource): boolean => {
+  const entries = host._entries;
+  if (entries.length !== nodes.length) return false;
+  for (let index = 0; index < entries.length; index++) if (entries[index] !== nodes[index]) return false;
+  return true;
 };
 
 /**
@@ -212,10 +229,10 @@ const takenOut = (element: ComponentInstance): void => {
   const source = element._veraSlotSource;
   if (source !== undefined && element._veraSlotOut === undefined) {
     element._veraSlotOut = true;
-    for (const node of [...element.childNodes]) {
-      element.removeChild(node);
-      source.push(node);
-    }
+    for (const node of element.childNodes) source.push(node);
+    /** Emptied at once where every entry is one of those nodes; a chunk the parser declined stays, as it did. */
+    if (holdsOnly(element as unknown as ElementShim, source)) (element as unknown as ElementShim).innerHTML = '';
+    else for (const node of source) element.removeChild(node);
   }
 };
 const givenBack = (element: ComponentInstance): void => {
