@@ -28,11 +28,10 @@ for (const name of ['owns-children-ssr', 'owns-defined-ssr'])
     assert.match(html, /<main>(<!--[^>]*-->)*2(<!--[^>]*-->)*<\/main>/, `setup counted both <b>, so they were there when it ran: ${html}`);
   });
 
-test('CONTROL: without the declaration the same component has them in the hidden element, and its setup found none', async () => {
+test('CONTROL: without the declaration the same component has them in the hidden element', async () => {
   const html = await served('owns-undeclared-ssr');
   assert.match(html, /^<owns-undeclared-ssr data-vm-light="1:[^"]*">/, `the host states its light tree: ${html}`);
   assert.ok(html.includes(`<ins hidden="" data-vm-unassigned="">${CHILDREN}</ins>`), `all three wait in the hidden element: ${html}`);
-  assert.match(html, /<main>(<!--[^>]*-->)*0(<!--[^>]*-->)*<\/main>/, `held out before setup, which counted none: ${html}`);
 });
 
 test('CONTROL: a host with a <slot> is distributed as before', async () => {

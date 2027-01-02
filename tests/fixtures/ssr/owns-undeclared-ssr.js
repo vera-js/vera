@@ -1,5 +1,5 @@
 import { init, html } from '@verajs/core';
-/** The control: no <slot> and no declaration, so its children wait in the hidden element, and its setup finds none. */
+/** The control: no <slot> and no declaration, so its children wait in the hidden element. */
 export default class OwnsUndeclaredSsr extends HTMLElement {
   connectedCallback() {
     init(this, () => {
