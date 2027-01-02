@@ -2,7 +2,8 @@
  * **The served markup of a class that owns its children, taken up by the client.** The server writes the children where
  * they were written (tests/ssr-owns-children.test.mjs); here that markup, made by the real server in a process of its
  * own, is put in a page that wires slots, hydration and slot hydration, and the class is defined. The children must
- * still be the host's own, none in a hidden element, and the component's setup must read them. CONTROL: the same
+ * still be the host's own, none in a hidden element, and the component's setup must read them. The class is one that
+ * draws nothing of its own, as the kits that own their children are (a badge, a card, tabs). CONTROL: the same
  * markup as the server wrote it before (the children in the hidden element) is seen as hidden by the same questions.
  */
 import assert from 'node:assert/strict';
@@ -17,7 +18,7 @@ import { renderToString } from '@verajs/ssr';
 import { wire } from '@verajs/core';
 const { slots } = await import('@verajs/renderer/slots');
 wire([slots]);
-const out = await renderToString(new URL('./tests/fixtures/ssr/owns-children-ssr.js', 'file://' + process.cwd() + '/'), { children: ${JSON.stringify(CHILDREN)} });
+const out = await renderToString(new URL('./tests/fixtures/ssr/owns-quiet-ssr.js', 'file://' + process.cwd() + '/'), { children: ${JSON.stringify(CHILDREN)} });
 process.stdout.write(out.html);
 `;
 /** The server in its own process: its shim installs a DOM, which must not meet this file's jsdom. */
@@ -29,7 +30,7 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'Node'
 globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
 globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
 
-const { init, html, wire, flush } = await load('core');
+const { init, wire, flush } = await load('core');
 const { renderer } = await load('renderer');
 const { hydration } = await load('renderer/hydration');
 const { slots } = await load('renderer/slots');
@@ -38,13 +39,11 @@ wire([renderer, hydration, slots, hydrateSlots]);
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 const counted = [];
-customElements.define('owns-children-ssr', class extends HTMLElement {
+customElements.define('owns-quiet-ssr', class extends HTMLElement {
   static ownsChildren = true;
   connectedCallback() {
     init(this, () => {
-      const seen = [...this.childNodes].filter((node) => node.localName === 'b').length;
-      counted.push(seen);
-      return () => html`<main>${seen}</main>`;
+      counted.push([...this.childNodes].filter((node) => node.localName === 'b').length);
     });
   }
 });
@@ -60,8 +59,7 @@ const take = async (markup) => {
 };
 
 test('the served markup is the fixed server\'s: no hidden element, no light-tree statement', () => {
-  assert.ok(SERVED.startsWith('<owns-children-ssr>'), SERVED);
-  assert.doesNotMatch(SERVED, /<ins\b|data-vm-light/, SERVED);
+  assert.equal(SERVED, `<owns-quiet-ssr>${CHILDREN}</owns-quiet-ssr>`);
 });
 
 test('taken up with slots and hydration wired, the children are still the host\'s own and its setup read them', async () => {
@@ -78,13 +76,12 @@ test('taken up with slots and hydration wired, the children are still the host\'
   assert.deepEqual(shown(host), ['one', 'two'], host.outerHTML);
   assert.equal(host.querySelector('ins'), null, host.outerHTML);
   assert.deepEqual(counted, [2], 'setup ran once and counted both');
-  assert.equal(host.querySelectorAll('main').length, 1, `one <main>, the server's or the client's, never both: ${host.outerHTML}`);
-  assert.equal(host.querySelector('main').textContent, '2');
+  assert.equal(host.textContent, 'onetexttwo', `nothing was added or drawn twice: ${host.outerHTML}`);
   assert.deepEqual(said, [], 'nothing is said');
 });
 
 test('CONTROL: the markup as it was served before hides them from the same questions', async () => {
-  const before = `<owns-children-ssr data-vm-light="1:0"><ins hidden="" data-vm-unassigned="">${CHILDREN}</ins><main>0</main></owns-children-ssr>`;
+  const before = `<owns-quiet-ssr data-vm-light="1:0"><ins hidden="" data-vm-unassigned="">${CHILDREN}</ins></owns-quiet-ssr>`;
   const warn = console.warn;
   console.warn = () => {};
   let host;

@@ -36,7 +36,7 @@ test('CONTROL: without the declaration the same component has them in the hidden
 
 test('CONTROL: a host with a <slot> is distributed as before', async () => {
   const html = await served('slot-card-ssr');
-  assert.match(html, /^<slot-card-ssr data-vm-light="1:1\*3">/, `three light children in the default slot's range: ${html}`);
+  assert.match(html, /^<slot-card-ssr data-vm-light="1:0\*3">/, `three light children in the one filled range, the default slot's: ${html}`);
   assert.ok(html.includes(`<main><!--[-->${CHILDREN}<!--]--></main>`), `in the default slot, between its markers: ${html}`);
   assert.doesNotMatch(html, /<ins\b/, html);
 });

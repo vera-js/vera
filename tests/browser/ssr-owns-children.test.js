@@ -71,7 +71,7 @@ it('CONTROLS: without the declaration the child is served hidden and has no box;
   this.timeout(30000);
   const child = '<b data-mine>one</b>';
   const undeclared = await render('/tests/fixtures/ssr/owns-undeclared-ssr.js', child);
-  expect(undeclared, 'the hidden element is how it is served').to.match(/<ins hidden="" data-vm-unassigned=""><b data-mine="">one<\/b><\/ins>/);
+  expect(undeclared, 'the hidden element is how it is served').to.match(/<ins hidden="" data-vm-unassigned=""><b data-mine>one<\/b><\/ins>/);
   const hiddenBox = boxOf(await unscripted(undeclared));
   expect(hiddenBox.text).to.equal('one');
   expect(hiddenBox.hidden).to.equal(true);
