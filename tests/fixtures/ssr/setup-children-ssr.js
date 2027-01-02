@@ -68,6 +68,10 @@ customElements.define('st-setup-null', class extends HTMLElement {
 customElements.define('st-null', class extends HTMLElement {
   connectedCallback() { init(this, () => () => null); }
 });
+/** A render that gives undefined: a render too. */
+customElements.define('st-undefined', class extends HTMLElement {
+  connectedCallback() { init(this, () => () => undefined); }
+});
 /** Reads its words in connectedCallback, before `init`, and draws them. */
 customElements.define('st-reads', class extends HTMLElement {
   connectedCallback() { const words = this.textContent; init(this, () => () => html`<em>${words}</em>`); }
